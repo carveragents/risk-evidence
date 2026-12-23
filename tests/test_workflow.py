@@ -1,5 +1,8 @@
 """Integration tests over local disposable fixtures; never imports target code."""
 import copy
+from contextlib import redirect_stdout, redirect_stderr
+from io import StringIO
+from risk_evidence.cli import main
 import json
 import tempfile
 import unittest
@@ -29,6 +32,230 @@ class WorkflowTests(unittest.TestCase):
         self.config=init_system("test-system","Test system",[self.repo],self.out)["config"]
 
     def index(self,full=False):return build_index(self.config,full=full)
+    def inspect_cli(self,*args,expected=0):
+        out,err=StringIO(),StringIO()
+        with redirect_stdout(out),redirect_stderr(err):
+            prefix=2 if args[0]=="findings" else 1
+            code=main([*args[:prefix],"--config",self.config,*args[prefix:],*([] if "--format" in args else ["--format","json"])])
+        self.assertEqual(code,expected,err.getvalue())
+        if code==1: return err.getvalue()
+        if "--format" in args and args[args.index("--format")+1] in ("markdown","table"):
+            return out.getvalue()
+        return json.loads(out.getvalue())
+
+    def test_index_inspection_latest_detail_and_integrity(self):
+        first=self.index(); second=self.index()
+        db=self.out/"registry.sqlite"
+        before=db.read_bytes()
+        show=self.inspect_cli("index","--show")
+        self.assertEqual(show["run_id"],second["run_id"])
+        self.assertEqual(len(show["files"]),2)
+        detail=self.inspect_cli("index","--show","--run",first["run_id"],"--file","README.md")
+        self.assertEqual(detail["files"][0]["method"],"documentation")
+        self.assertTrue(detail["files"][0]["surfaces"])
+        self.assertTrue(self.inspect_cli("index","--validate")["validation"]["complete"])
+        self.assertEqual(db.read_bytes(),before)
+        self.file.write_text("changed")
+        self.assertIn("stale",self.inspect_cli("index","--validate",expected=1))
+        self.assertEqual(self.inspect_cli("index","--show")["run_id"],second["run_id"])
+        Path(second["structural_index"]).write_text("{}")
+        self.assertIn("hash mismatch",self.inspect_cli("index","--show",expected=1))
+
+    def test_index_markdown_formats(self):
+        created=self.inspect_cli("index","--format","markdown")
+        self.assertIn("## Summary",created)
+        self.assertIn("Indexed files",created)
+        show=self.inspect_cli("index","--show","--format","markdown")
+        self.assertIn("## Files",show)
+        self.assertIn("agent.py",show)
+        self.assertIn("python_ast",show)
+        self.assertIn("README.md",show)
+        self.assertEqual(show,self.inspect_cli("index","--show","--format","table"))
+        details=self.inspect_cli("index","--show","--file","agent.py","--format","markdown")
+        self.assertIn("Start line",details)
+        self.assertIn("send_message",details)
+        self.assertNotIn("### README.md",details)
+        validated=self.inspect_cli("index","--validate","--format","markdown")
+        self.assertIn("Valid: yes",validated)
+        self.assertIn("live_source_freshness",validated)
+        self.assertEqual(len(self.inspect_cli("runs")),1)
+        self.file.write_text("changed")
+        self.assertIn("stale",self.inspect_cli("index","--validate","--format","markdown",expected=1))
+
+    def test_consistent_operations_default_table_and_paths(self):
+        def default(*args,expected=0):
+            out,err=StringIO(),StringIO()
+            with redirect_stdout(out),redirect_stderr(err):
+                code=main([args[0],"--config",self.config,*args[1:]])
+            self.assertEqual(code,expected,err.getvalue())
+            return err.getvalue() if code==1 else out.getvalue()
+
+        created=default("index","create")
+        self.assertIn("# Index",created)
+        self.assertIn("source-index.json",created)
+        self.assertIn(str(self.out),created)
+        shown=default("index","show")
+        self.assertEqual(shown,default("index","--show"))
+        self.assertNotIn("## Glossary",shown)
+        self.assertIn("**Glossary — Structural file status**",shown)
+        self.assertIn("fallback: Heuristic extraction only",shown)
+        structural=shown.split("## Structural statuses",1)[1].split("## Structural candidates",1)[0]
+        self.assertLess(structural.index("fallback: Heuristic extraction only"),structural.index("| Type"))
+        parser=shown.split("## Parser methods",1)[1].split("## Structural statuses",1)[0]
+        self.assertLess(parser.index("python_ast: Python abstract"),parser.index("| Type"))
+        self.assertIn(str(self.repo),shown)
+        self.assertIn("Valid: yes",default("index","validate"))
+        self.assertIn("Conflicting operation",default("index","show","--validate",expected=1))
+        self.assertIn("--full requires create",default("index","show","--full",expected=1))
+        self.assertEqual(len(self.inspect_cli("runs")),1)
+        begin=self.inspect_cli("stage","begin","semantic")
+        draft=Path(begin["draft"])/"semantic-index.json"
+        self.assertIn(str(draft),default("stage","show","semantic"))
+        out=self.inspect_cli("stage","show","semantic")
+        self.assertEqual(out["locations"]["output_files"]["semantic-index.json"],str(draft))
+        self.assertIn("Semantic file status",out["glossary"])
+        self.assertIn("Complete: no",default("stage","validate","semantic",expected=2))
+        self.assertIn("# Runs",default("runs"))
+
+    def test_annotated_semantic_formats(self):
+        self.index()
+        index=self.inspect_cli("index","--show")
+        self.assertEqual(next(iter(index)),"explanation")
+        self.assertIn("files",index["section_explanations"])
+        self.assertIn("structural_statuses",index["section_explanations"])
+        begin=self.inspect_cli("stage","begin","semantic")
+        self.assertIn("does not perform the analysis",begin["explanation"])
+        doc=Path(begin["draft"])/"semantic-index.json"
+        pristine=doc.read_bytes()
+        show=self.inspect_cli("stage","show","semantic","--format","markdown")
+        self.assertIn("2 file(s) have only the initial template",show)
+        self.assertIn("Semantic review pending: 2 file(s)",show)
+        semantic=show.split("## Interpretation statuses",1)[1].split("## Files",1)[0]
+        self.assertLess(semantic.index("not_inspected: Awaiting harness analysis"),semantic.index("| Status"))
+        self.assertNotIn("## Glossary",show)
+        self.assertIn("Awaiting harness analysis",show)
+        self.assertIn("README.md",show)
+        self.assertEqual(show,self.inspect_cli("stage","show","semantic","--format","table"))
+        validation=self.inspect_cli("stage","validate","semantic","--format","markdown",expected=2)
+        self.assertIn("Complete: no",validation)
+        self.assertIn("Require exactly one semantic record for every indexed file",validation)
+        self.assertIn("What is not checked",validation)
+        self.assertIn("Resolve the recorded gaps",validation)
+        guide=self.inspect_cli("stage","validate","semantic",expected=2)["validation"]
+        self.assertIn("not_inspected",guide["complete_when"])
+        self.assertIn("No target tests",guide["not_checked"])
+        self.assertIn("live_source_freshness",guide["check_explanations"])
+        self.assertEqual(doc.read_bytes(),pristine)
+        data=read_json(doc)
+        for row in data["files"]:
+            row.update(status="interpreted",summary="Meaning of "+row["source"]["path"],limitations=[])
+        data["files"][0]["dependencies"]=[data["files"][1]["source"]]
+        dump(doc,data)
+        show=self.inspect_cli("stage","show","semantic","--format","markdown")
+        self.assertIn("Summary: Meaning of agent.py",show)
+        self.assertIn("Indexed files cited as dependencies",show)
+        self.assertNotIn("only the initial template",show)
+        self.assertNotIn("Semantic review pending",show)
+        commit=self.inspect_cli("stage","commit","semantic","--format","markdown")
+        self.assertIn("Status: complete",commit)
+        self.assertIn("Committed artifacts",commit)
+        json_show=self.inspect_cli("stage","show","semantic")
+        self.assertIn("semantic_files",json_show["section_explanations"])
+        self.assertEqual(json_show["documents"]["semantic-index.json"],data)
+
+    def test_draft_inspection_does_not_commit(self):
+        rid=self.index()["run_id"]
+        self.assertIn("not started",self.inspect_cli("stage","show","semantic",expected=1))
+        self.inspect_cli("stage","begin","semantic")
+        show=self.inspect_cli("stage","show","semantic")
+        self.assertEqual(show["output_kind"],"draft")
+        self.assertEqual(show["run_id"],rid)
+        result=self.inspect_cli("stage","validate","semantic",expected=2)
+        self.assertTrue(result["validation"]["valid"])
+        self.assertFalse(result["validation"]["complete"])
+        with Workflow(self.config,historical=True,readonly=True) as w:
+            self.assertEqual(w.registry.stage(rid,"semantic")["status"],"running")
+
+    def test_committed_stage_and_snapshot_inspection(self):
+        rid=self.index()["run_id"]
+        self.finish(rid)
+        for name in ("semantic","discover","actions","controls","evidence"):
+            show=self.inspect_cli("stage","show",name)
+            self.assertEqual(show["output_kind"],"committed")
+            self.assertTrue(show["documents"])
+            result=self.inspect_cli("stage","validate",name,expected=2 if name=="evidence" else 0)
+            self.assertTrue(result["validation"]["valid"])
+            markdown=self.inspect_cli("stage","show",name,"--format","markdown")
+            self.assertIn("## Summary",markdown)
+            self.assertIn("## Committed artifacts",markdown)
+        sealed=self.inspect_cli("seal","show","--details")
+        self.assertEqual(sealed,self.inspect_cli("seal","--show","--details"))
+        self.assertTrue(Path(sealed["locations"]["output_files"]["run-manifest.json"]).is_file())
+        self.assertEqual(sealed["status"],"provisional")
+        self.assertEqual(sealed["summary"]["evidence"],1)
+        report=self.inspect_cli("report","--run",rid)
+        self.assertEqual(report["report_kind"],"internal_evidence_report")
+        self.assertFalse(report["disclosure_approved"])
+        self.assertEqual(report["context"]["state"],"incomplete")
+        self.assertEqual(report["context"]["snapshot_status"],"provisional")
+        self.assertEqual(len(report["function_findings"]["findings"]),46)
+        self.assertEqual(len(report["evidence"]),1)
+        self.assertNotIn("config",report["context"])
+
+        self.assertIn("control-inventory.json",sealed["locations"]["output_files"])
+        inventory=sealed["documents"]["system-inventory.json"]["entities"]
+        self.assertEqual({e["type"] for e in inventory},{"business_function","agent","workflow","capability","control"})
+        self.assertIn("Snapshot summary",self.inspect_cli("seal","--show","--format","markdown"))
+        self.assertIn("Complete: no",self.inspect_cli("seal","--validate","--format","markdown",expected=2))
+        self.file.write_text("changed after sealing")
+        self.assertTrue(self.inspect_cli("seal","--validate",expected=2)["validation"]["valid"])
+        self.assertIn("stale",self.inspect_cli("stage","validate","actions",expected=1))
+
+    def test_grouped_findings_default_to_latest_snapshot(self):
+        rid=self.index()["run_id"]
+        self.finish(rid)
+        report=self.inspect_cli("findings","report")
+        self.assertEqual(report,self.inspect_cli("report","--run",rid))
+        self.assertEqual(self.inspect_cli("findings","gaps"),self.inspect_cli("gaps","--run",rid))
+        records=self.inspect_cli("findings","evidence","list")
+        self.assertEqual(records,self.inspect_cli("evidence","list","--run",rid))
+        eid=records[0]["id"]
+        self.assertEqual(self.inspect_cli("findings","evidence","show",eid),records[0])
+        package=self.inspect_cli("findings","export","prepare","--recipient","Test insurer","--include-evidence",eid)
+        self.assertTrue(package["package_id"])
+        newest=self.index()["run_id"]
+        self.assertEqual(self.inspect_cli("status")["selected_run"]["id"],newest)
+        self.assertEqual(self.inspect_cli("stage","show","index")["run_id"],newest)
+        self.assertEqual(self.inspect_cli("findings","report"),report)
+        self.assertEqual(self.inspect_cli("findings","gaps"),self.inspect_cli("gaps","--run",rid))
+        self.assertEqual(self.inspect_cli("findings","evidence","list"),records)
+        self.assertEqual(self.inspect_cli("findings","evidence","show",eid),records[0])
+        new_package=self.inspect_cli("findings","export","prepare","--recipient","Test insurer","--include-evidence",eid)
+        review=self.inspect_cli("findings","export","review",new_package["package_id"])
+        self.assertEqual(review["payload"]["run_id"],rid)
+        for args in (("report",),("gaps",),("evidence","list"),("evidence","show",eid),
+                     ("export","prepare","--recipient","Test insurer","--include-evidence",eid)):
+            error=self.inspect_cli("findings",*args,"--run",newest,expected=1)
+            self.assertIn(newest,error)
+            self.assertIn("stage runs",error)
+        self.assertEqual(report,self.inspect_cli("findings","report","--run",rid))
+        self.assertIn("Snapshot: provisional",self.inspect_cli("findings","report","--format","markdown"))
+        history=self.inspect_cli("stage","runs","capabilities")
+        self.assertEqual(history[0]["run_id"],rid)
+        self.assertEqual(history[0]["stage"],"capabilities")
+
+    def test_findings_without_snapshot_and_compare_defaults(self):
+        first=self.index()["run_id"]
+        self.assertIn("No sealed or provisional snapshot",self.inspect_cli("findings","report",expected=1))
+        self.finish(first)
+        second=self.index()["run_id"]
+        self.finish(second)
+        newest=self.index()["run_id"]
+        self.assertNotEqual(newest,second)
+        self.assertEqual(self.inspect_cli("findings","report")["context"]["run_id"],second)
+        self.assertEqual(self.inspect_cli("findings","compare",first),self.inspect_cli("findings","compare",first,second))
+        self.assertIn(newest,self.inspect_cli("findings","compare",first,newest,expected=1))
+
     def test_incremental_cache_and_change_delta(self):
         first=self.index(); second=self.index()
         self.assertEqual(first["structural_stats"]["parsed"],2)
@@ -80,21 +307,43 @@ class WorkflowTests(unittest.TestCase):
             ref=anchor(source); ref.update(line_start=4,line_end=5)
             doc["functions"]=[{"id":"draft","name":"Draft message","description":"Simulated text send",
                               "sources":[ref],"repository_ids":[source["source_id"]]}]
+            doc["agents"]=[{"id":"draft-agent","name":"Draft agent","description":"Simulated agent","kind":"agent",
+                              "function_ids":["draft"],"sources":[ref],"repository_ids":[source["source_id"]]}]
+            doc["workflows"]=[{"id":"draft-flow","name":"Draft workflow","description":"Simulate reply",
+                                 "agent_ids":["draft-agent"],"function_ids":["draft"],"sources":[ref]}]
             for perspective in doc["perspectives"]:
                 perspective.update(status="complete",rationale="Synthetic known scope",sources=[ref])
             for c in doc["candidates"]:
                 c["disposition"]="mapped";c["function_ids"]=["draft"];c["rationale"]="Synthetic known path"
+            broken=copy.deepcopy(doc)
+            broken["workflows"][0]["agent_ids"]=["unknown-agent"]
+            dump(draft/"function-discovery.json",broken)
+            with self.assertRaisesRegex(EvidenceError,"unknown agent"):w.commit(rid,"discover")
             dump(draft/"function-discovery.json",doc)
             w.commit(rid,"discover")
             b=w.begin(rid,"actions","test-harness","test-model");draft=Path(b["draft"])
             doc=read_json(draft/"action-inventory.json")
-            doc["actions"]=[{"id":"sim-send","function_id":"draft","name":"Simulated send","target":"local return value",
+            doc["actions"]=[{"id":"sim-send","function_ids":["draft"],"agent_ids":["draft-agent"],"workflow_ids":["draft-flow"],"name":"Simulated send","target":"local return value",
                             "effect":"simulation","autonomy":"autonomous","sources":[ref],"description":"Does not send externally"}]
             for s in doc["sinks"]:
                 s["disposition"]="mapped";s["action_ids"]=["sim-send"];s["rationale"]="Synthetic fixture"
             doc["function_coverage"][0].update(status="mapped",rationale="One simulated action")
+            doc["workflow_coverage"][0].update(status="mapped",rationale="One simulated action")
             dump(draft/"action-inventory.json",doc)
             w.commit(rid,"actions")
+            with self.assertRaisesRegex(EvidenceError,"Prerequisite"): w.begin(rid,"evidence")
+            b=w.begin(rid,"controls","test-harness","test-model");draft=Path(b["draft"])
+            doc=read_json(draft/"control-inventory.json")
+            doc["controls"]=[{"id":"local-only","name":"Local simulation","description":"Returns text rather than sending it.",
+                             "target_ids":["sim-send"],"enforcement":"code","implementation_state":"implemented",
+                             "sources":[ref],"limitations":["Synthetic fixture"],"signal_ids":[]}]
+            doc["function_coverage"][0].update(status="inspected",rationale="Reviewed simulated behavior",sources=[ref])
+            broken=copy.deepcopy(doc)
+            broken["controls"][0]["target_ids"]=["unknown-capability"]
+            dump(draft/"control-inventory.json",broken)
+            with self.assertRaisesRegex(EvidenceError,"Control scope"):w.commit(rid,"controls")
+            dump(draft/"control-inventory.json",doc)
+            w.commit(rid,"controls")
             b=w.begin(rid,"evidence","test-harness","test-model");draft=Path(b["draft"])
             eid=stable_id("test-system","agent_capabilities","draft.send")
             record={"schema_version":"1.0","id":eid,"revision":1,"identity_key":"draft.send","category":"agent_capabilities",

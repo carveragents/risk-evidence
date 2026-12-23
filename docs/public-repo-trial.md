@@ -38,7 +38,7 @@ Counts describe evidence, not control quality. Many uncertain rows represent che
 
 ## Reproduction
 
-The original pilot reports were moved out of the application checkout to the temporary external directory /private/tmp/risk-intelligence-pilot.9Z9rZN/public-trial (one subfolder per repo). The historical manifests retain their original recorded output paths. Temporary files may be cleaned up; the curated builder below can reconstruct them from the pinned revisions. No approval or export performed. The manually curated builder examples/public_repo_trial.py reconstructs the same findings from exact clean local clones named cs-demo and executive-assistant. Run with PYTHONPATH=src python3 examples/public_repo_trial.py /path/to/local-clones /path/to/new-output. This is not fresh discovery. It refuses different commits or dirty checkouts.
+The selected-function reports are now regenerated from the pinned public checkouts and available under [examples/public/reports](../examples/public/reports/). See [reproduction instructions](../examples/public/README.md).
 
 ## Incremental index smoke test — 2026-12-23
 

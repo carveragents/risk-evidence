@@ -1,7 +1,10 @@
 """Historical comparison differentiates source and extraction changes."""
 from .workflow import semantic_hash,provenance_hash
+from .contracts import EvidenceError
 
 def compare(workflow,a,b):
+    if workflow.protocol(a)!=workflow.protocol(b):
+        raise EvidenceError("Cannot compare different analysis protocols: business-function identities differ. Retain both runs and establish a new baseline.")
     ma,ia,ea,fa=workflow.snapshot(a)
     mb,ib,eb,fb=workflow.snapshot(b)
     old={(r["source_id"],r["path"]):r["content_hash"] for r in workflow.index(a)["files"]}
@@ -22,8 +25,8 @@ def compare(workflow,a,b):
         evidence.append({"id":eid,"status":status,"revision_before":x["revision"] if x else None,
                          "revision_after":y["revision"] if y else None,"cited_source_bytes_changed":bool(anchors & (changed | (old.keys()-new.keys()) | (new.keys()-old.keys()))),
                          "note":"Failure to rediscover is not proof of removal." if y is None else ""})
-    old_functions={e["id"]:e for e in ia["entities"] if e["type"]=="ai_function"}
-    new_functions={e["id"]:e for e in ib["entities"] if e["type"]=="ai_function"}
+    old_functions={e["id"]:e for e in ia["entities"] if e["type"]=="ai_function"} or {e["id"]:e for e in ia["entities"] if e["type"]=="business_function"}
+    new_functions={e["id"]:e for e in ib["entities"] if e["type"]=="ai_function"} or {e["id"]:e for e in ib["entities"] if e["type"]=="business_function"}
     functions=[{"id":k,"status":"new" if k not in old_functions else "not_rediscovered" if k not in new_functions else "changed" if old_functions[k]!=new_functions[k] else "unchanged"} for k in sorted(old_functions.keys()|new_functions.keys())]
     return {"from":a,"to":b,"source":source,"evidence":evidence,"functions":functions,
             "scope_changed":ma["config_hash"]!=mb["config_hash"],

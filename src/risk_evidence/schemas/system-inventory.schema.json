@@ -26,7 +26,10 @@
               "test",
               "review",
               "operational_evidence",
-              "ai_function"
+              "ai_function",
+              "application",
+              "workflow",
+              "capability"
             ]
           },
           "name": {
@@ -58,6 +61,19 @@
         ],
         "additionalProperties": false
       }
+    },
+    "schema_version": {
+      "enum": [
+        "1.0"
+      ]
+    },
+    "tool_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "producer_code_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
   },
   "required": [

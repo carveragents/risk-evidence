@@ -191,23 +191,149 @@
           "type": "object",
           "properties": {
             "semantic": {
-              "type": "string",
-              "minLength": 1
+              "type": [
+                "string",
+                "object"
+              ],
+              "minLength": 1,
+              "properties": {
+                "model": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "provider": {
+                  "enum": [
+                    "openai",
+                    "openrouter"
+                  ]
+                }
+              },
+              "required": [
+                "model",
+                "provider"
+              ],
+              "additionalProperties": false
             },
             "discover": {
-              "type": "string",
-              "minLength": 1
+              "type": [
+                "string",
+                "object"
+              ],
+              "minLength": 1,
+              "properties": {
+                "model": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "provider": {
+                  "enum": [
+                    "openai",
+                    "openrouter"
+                  ]
+                }
+              },
+              "required": [
+                "model",
+                "provider"
+              ],
+              "additionalProperties": false
             },
             "actions": {
-              "type": "string",
-              "minLength": 1
+              "type": [
+                "string",
+                "object"
+              ],
+              "minLength": 1,
+              "properties": {
+                "model": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "provider": {
+                  "enum": [
+                    "openai",
+                    "openrouter"
+                  ]
+                }
+              },
+              "required": [
+                "model",
+                "provider"
+              ],
+              "additionalProperties": false
             },
             "evidence": {
+              "type": [
+                "string",
+                "object"
+              ],
+              "minLength": 1,
+              "properties": {
+                "model": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "provider": {
+                  "enum": [
+                    "openai",
+                    "openrouter"
+                  ]
+                }
+              },
+              "required": [
+                "model",
+                "provider"
+              ],
+              "additionalProperties": false
+            },
+            "controls": {
+              "type": [
+                "string",
+                "object"
+              ],
+              "minLength": 1,
+              "properties": {
+                "model": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "provider": {
+                  "enum": [
+                    "openai",
+                    "openrouter"
+                  ]
+                }
+              },
+              "required": [
+                "model",
+                "provider"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "execution": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "enum": [
+                "harness",
+                "api"
+              ]
+            },
+            "provider": {
+              "enum": [
+                "openai",
+                "openrouter"
+              ]
+            },
+            "model": {
               "type": "string",
               "minLength": 1
             }
           },
-          "required": [],
           "additionalProperties": false
         }
       },
@@ -238,7 +364,7 @@
     "output": {
       "type": "string",
       "minLength": 1,
-      "description": "Absolute path, or path relative to system.yaml. Defaults to ~/.risk-intelligence/systems/<system_id>. Must be outside source and application checkouts."
+      "description": "Absolute path, or path relative to system.yaml. Defaults to ~/.risk-evidence/systems/<system_id>. Must be outside source and application checkouts."
     }
   },
   "required": [

@@ -17,6 +17,7 @@ snapshots/
 *.tmp
 
 # Private evidence data (normally outside the checkout)
+.risk-evidence/
 .risk-intelligence/
 registry.sqlite*
 disclosures/

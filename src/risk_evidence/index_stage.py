@@ -4,8 +4,8 @@ from pathlib import Path
 from uuid import uuid4
 
 from . import __version__
-from .contracts import canonical, digest, dump
-from .inventory import inventory, load_config, validate_output_directory
+from .contracts import canonical, digest, dump_artifact as dump
+from .inventory import inventory, load_config, validate_system_output
 from .registry import Registry
 from .structural import build_structural
 from .provenance import source_fingerprint
@@ -20,9 +20,7 @@ def build_index(config_path, full=False):
     config = load_config(config_path)
     started = utc_now()
     run_id = started.strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:12]
-    output = validate_output_directory(config["output"], [
-        loc["path"] for loc in config["repositories"] + config["additional_evidence"]
-    ])
+    output = validate_system_output(config["output"], config["repositories"], config["additional_evidence"])
     # Fail explicitly if the configured directory is not writable; never fall
     # back to an implicit output directory inside the application or source.
     with Registry(output, config["system_id"]):
@@ -34,6 +32,7 @@ def build_index(config_path, full=False):
         "schema_version": "1.0",
         "stage": "file_census",
         "stage_version": "1.0",
+        "analysis_protocol": "2.0",
         "tool_version": __version__,
         "system_id": config["system_id"],
         "run_id": run_id,
@@ -111,6 +110,7 @@ def build_index(config_path, full=False):
         "system_id": config["system_id"],
         "run_id": run_id,
         "stage": "file_census",
+        "analysis_protocol": manifest["analysis_protocol"],
         "status": manifest["status"],
         "source_index": str(source_path),
         "index_manifest": str(manifest_path),

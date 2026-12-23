@@ -3,7 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 import sys
 import zipfile
-from .contracts import EvidenceError,canonical,digest,dump,read_json
+from .contracts import EvidenceError,canonical,digest,dump_artifact as dump,read_json,versioned_artifact
 from .inventory import validate_output_directory
 from .security import reject_secrets
 from .workflow import now
@@ -32,6 +32,7 @@ def prepare(w,rid,recipient,evidence_ids):
              "snapshot_status":manifest["scope"]["snapshot_status"],"level":"summary",
              "limitations":["Selected evidence only; omitted items are private. No inference of completeness, effectiveness or production activation.",
                             "No source excerpts or artifacts included. Human review required."],"evidence":summaries}
+    payload=versioned_artifact(payload)
     reject_secrets(payload)
     pid="pkg-"+uuid4().hex
     directory=packet_dir(w,pid);directory.mkdir(parents=True,mode=0o700,exist_ok=False)
@@ -71,6 +72,7 @@ def _record_approval(w,pid,reviewer,confirmation):
     require(not r["already_approved"] and reviewer and confirmation==r["manifest"]["sha256"],"Invalid approval")
     record={"package_id":pid,"sha256":confirmation,"recipient":r["manifest"]["recipient"],
             "reviewer":reviewer,"approved_at":now(),"method":"local interactive operator attestation"}
+    record=versioned_artifact(record)
     path=packet_dir(w,pid)/"approval.json"
     with path.open("x",encoding="utf-8") as f:f.write(canonical(record).decode()+"\n")
     return record

@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from risk_evidence.contracts import EvidenceError, digest
 from risk_evidence.index_stage import build_index
-from risk_evidence.inventory import inventory, load_config
+from risk_evidence.inventory import eligible, inventory, load_config
 
 
 class IndexStageTests(unittest.TestCase):
@@ -31,8 +31,13 @@ class IndexStageTests(unittest.TestCase):
         self.write_config()
         with patch("risk_evidence.inventory.Path.home",return_value=self.root/"home"):
             config=load_config(self.config_path)
-        self.assertEqual(Path(config["output"]),self.root/"home"/".risk-intelligence"/"systems"/"example")
+        self.assertEqual(Path(config["output"]),self.root/"home"/".risk-evidence"/"systems"/"example")
         self.assertFalse(Path(config["output"]).exists())
+
+    def test_private_storage_directories_are_excluded(self):
+        for name in (".risk-evidence",".risk-intelligence"):
+            self.assertFalse(eligible(f"{name}/systems/example/system.yaml",{}))
+            self.assertFalse(eligible(f"nested/{name}/registry.sqlite",{}))
 
     def test_override_and_read_only_output(self):
         self.config["output"]="state"

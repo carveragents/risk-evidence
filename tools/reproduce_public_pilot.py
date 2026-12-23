@@ -1,14 +1,14 @@
 """Reconstruct manually curated pilot (NOT automated discovery). Requires exact clean local revisions."""
 from risk_evidence.contracts import *
 from risk_evidence.inventory import inventory, validate_output_directory
-from risk_evidence.function_findings import catalog,signals,validate_findings,markdown_report
+from risk_evidence.function_findings import catalog,signals,validate_findings,markdown_report,machine_report
 from datetime import datetime,timezone
 from pathlib import Path
 from collections import Counter
 import subprocess,sys
 
 root=Path(sys.argv[1] if len(sys.argv)>1 else '/tmp/risk-evidence-public-trial')
-out=validate_output_directory(sys.argv[2] if len(sys.argv)>2 else Path.home()/'.risk-intelligence'/'public-trial', [root/'cs-demo',root/'executive-assistant'])
+out=validate_output_directory(sys.argv[2] if len(sys.argv)>2 else Path.home()/'.risk-evidence'/'public-trial', [root/'cs-demo',root/'executive-assistant'])
 now=datetime.now(timezone.utc).isoformat()
 today='2026-12-22'
 def run(repo,functions,scope_paths,excluded):
@@ -55,6 +55,7 @@ def run(repo,functions,scope_paths,excluded):
         for name,doc in [('run-manifest',manifest),('system-inventory',system_inventory),('file-inventory',inv),('function-findings',report)]: dump(dest/(name+'.json'),doc)
         write_jsonl(dest/'evidence.jsonl',records)
         (dest/'internal-report.md').write_text(markdown_report(report,system_inventory,records))
+        dump(dest/'internal-report.json',machine_report(report,system_inventory,records,manifest))
         stats={fid:dict(Counter((r['status'] or 'not_applicable') for r in rows.values() if r['function_id']==fid)) for fid in functions}
         dump(dest/'summary.json',{'commit':commit,'files':len(inv['files']),'evidence_records':len(records),'function_counts':stats})
         print(json.dumps(stats),len(records))

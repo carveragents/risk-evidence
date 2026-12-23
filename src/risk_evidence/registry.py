@@ -33,24 +33,33 @@ def encode(v):
     return canonical(v).decode("utf-8")
 
 class Registry:
-    def __init__(self, output, system_id):
+    def __init__(self, output, system_id, readonly=False):
         self.root = Path(output)
-        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if not readonly: self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.path = self.root / "registry.sqlite"
         if self.path.is_symlink():
             raise EvidenceError("Registry may not be a symlink")
-        self.db = sqlite3.connect(self.path, timeout=30, isolation_level=None)
+        if readonly and not self.path.is_file():
+            raise EvidenceError("No registry found; run index first")
+        self.db = sqlite3.connect(self.path.as_uri()+"?mode=ro" if readonly else self.path,
+                                  uri=readonly, timeout=30, isolation_level=None)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute("PRAGMA busy_timeout=30000")
-        self.db.executescript(DDL)
-        with self.transaction():
-            self.db.execute("INSERT OR IGNORE INTO metadata VALUES ('system_id',?)",(system_id,))
-            self.db.execute("INSERT OR IGNORE INTO metadata VALUES ('schema_version','1')")
-            if self.db.execute("SELECT value FROM metadata WHERE key='system_id'").fetchone()[0] != system_id:
+        try:
+            if not readonly:
+                self.db.executescript(DDL)
+                with self.transaction():
+                    self.db.execute("INSERT OR IGNORE INTO metadata VALUES ('system_id',?)",(system_id,))
+                    self.db.execute("INSERT OR IGNORE INTO metadata VALUES ('schema_version','1')")
+            metadata=dict(self.db.execute("SELECT key,value FROM metadata"))
+            if metadata.get("system_id") != system_id:
                 raise EvidenceError("Output directory is registered to a different system")
-            if self.db.execute("SELECT value FROM metadata WHERE key='schema_version'").fetchone()[0] != "1":
+            if metadata.get("schema_version") != "1":
                 raise EvidenceError("Unsupported registry schema version")
+        except BaseException:
+            self.db.close()
+            raise
 
     def __enter__(self):
         return self

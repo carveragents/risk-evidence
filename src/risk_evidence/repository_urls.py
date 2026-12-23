@@ -48,7 +48,7 @@ def validate_url(value):
 
 def checkout_path(output,url):
     output=Path(output).resolve()
-    root=output.parent/(output.name+"-checkouts")
+    root=output/"checkouts"
     return root/("repo-"+digest(url.encode())[:16])
 
 
@@ -57,7 +57,8 @@ def clone_repository(url,output,existing_inputs=()):
     if protocol=="file" and not Path(unquote(urlsplit(url).path)).is_dir():
         raise EvidenceError("File URL must identify an existing local Git repository directory")
     dest=checkout_path(output,url)
-    validate_output_directory(dest,[output,*existing_inputs])
+    validate_output_directory(output)
+    validate_output_directory(dest,existing_inputs)
     if dest.exists() or dest.is_symlink():
         raise EvidenceError("Managed checkout already exists; register its local path instead of overwriting it")
     if dest.parent.is_symlink():

@@ -2,12 +2,19 @@
 import hashlib
 import json
 import re
+from functools import lru_cache
+from . import __version__
 from pathlib import Path
 
 ASSETS = Path(__file__).parent
 VERSION = "1.0"
 
 class EvidenceError(ValueError):
+    pass
+
+
+class ApiBudgetExceeded(EvidenceError):
+    """Explicit per-invocation API request or serialized-input budget exhausted."""
     pass
 
 def read_json(path):
@@ -21,8 +28,14 @@ def read_yaml(path):
         try:
             import yaml
         except ImportError as exc:
-            raise EvidenceError("Non-JSON YAML requires PyYAML; install .[standards] or use JSON-compatible YAML.") from exc
-        return yaml.safe_load(raw)
+            raise EvidenceError("YAML requires PyYAML; install risk-evidence with its dependencies.") from exc
+        try:return yaml.safe_load(raw)
+        except yaml.YAMLError:raise EvidenceError("Invalid YAML configuration") from None
+
+def dump_yaml(path,value):
+    try:import yaml
+    except ImportError as exc:raise EvidenceError("YAML requires PyYAML; install risk-evidence with its dependencies.") from exc
+    Path(path).write_text(yaml.safe_dump(value,sort_keys=False,allow_unicode=True,default_flow_style=False),encoding="utf-8")
 
 def dump(path, value):
     Path(path).write_text(json.dumps(value, indent=2, ensure_ascii=False, sort_keys=True, allow_nan=False)+"\n", encoding="utf-8")
@@ -98,3 +111,33 @@ def write_jsonl(path, records):
     with Path(path).open("w", encoding="utf-8") as f:
         for record in records:
             f.write(canonical(record).decode()+"\n")
+
+
+@lru_cache(maxsize=1)
+def producer_code_sha256():
+    """Fingerprint the executing package (including contracts/taxonomy), not target repos."""
+    files=sorted(p for p in ASSETS.rglob("*") if p.is_file() and p.suffix in (".py",".json",".yaml") and "__pycache__" not in p.parts)
+    return digest(canonical([(p.relative_to(ASSETS).as_posix(),digest(p.read_bytes())) for p in files]))
+
+
+def versioned_artifact(value):
+    """Stamp a newly written JSON document. Existing legacy files are never rewritten."""
+    if not isinstance(value,dict):raise EvidenceError("Versioned artifact must be an object")
+    return {"schema_version":"1.0",**value,"tool_version":__version__,"producer_code_sha256":producer_code_sha256()}
+
+
+def artifact_versions(value):
+    """Report absent historical producer metadata as unknown, not current version."""
+    return {key:value.get(key) for key in ("schema_version","tool_version","producer_code_sha256")}
+
+
+def without_producer_metadata(value):
+    return {k:v for k,v in value.items() if k not in ("tool_version","producer_code_sha256")}
+
+
+def dump_artifact(path,value):
+    dump(path,versioned_artifact(value))
+
+
+def write_artifact_jsonl(path,records):
+    write_jsonl(path,(versioned_artifact(r) for r in records))

@@ -16,11 +16,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Test source checkout (standard library)
+      - name: Install YAML dependency
+        run: python -m pip install "PyYAML>=6"
+      - name: Test source checkout
         run: PYTHONPATH=src python -m unittest discover -s tests -v
       - name: Install package with standards dependencies
         run: python -m pip install '.[standards]'
       - name: Test installed package
         run: |
           python -m unittest discover -s tests -v
+          risk-evidence --version
+          python -c 'import risk_evidence, importlib.metadata; assert risk_evidence.__version__ == importlib.metadata.version("risk-evidence")'
           risk-evidence --help

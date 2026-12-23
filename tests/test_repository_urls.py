@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-from risk_evidence.contracts import EvidenceError, read_json
+from risk_evidence.contracts import read_yaml,EvidenceError, read_json, dump
 from risk_evidence.index_stage import build_index
 from risk_evidence.repository_urls import validate_url
 from risk_evidence.systems import init_system, repos
@@ -39,7 +39,7 @@ class RepositoryURLTests(unittest.TestCase):
         local = Path(record["path"])
         self.assertEqual(record["url"], origin.as_uri())
         self.assertNotEqual(local, origin)
-        self.assertFalse(local.is_relative_to(output))
+        self.assertEqual(local.parent,output/"checkouts")
         self.assertEqual((local / "README.md").read_bytes(), (origin / "README.md").read_bytes())
         first = build_index(config)
         second = build_index(config)
@@ -69,7 +69,62 @@ class RepositoryURLTests(unittest.TestCase):
         with self.assertRaisesRegex(EvidenceError, "Git clone failed"):
             init_system("demo", "Demo", [first.as_uri(), invalid.as_uri()], state)
         self.assertFalse((state / "system.yaml").exists())
-        self.assertEqual(list((self.root / "state-checkouts").iterdir()), [])
+        self.assertEqual(list((state / "checkouts").iterdir()), [])
+
+    def test_migrate_legacy_checkout_preserves_identity_and_cache(self):
+        origin = self.origin("legacy-origin")
+        output = self.root / "state"
+        config = init_system("demo", "Demo", [origin.as_uri()], output)["config"]
+        record = repos(config, "list")[0]
+        new = Path(record["path"])
+        legacy_root = self.root / "state-checkouts"
+        legacy_root.mkdir()
+        old = legacy_root / new.name
+        new.rename(old)
+        repos(config, "move", str(old), repo_id=record["id"])
+        first = build_index(config)
+        old.rename(new)
+        changed = repos(config, "move", str(new), repo_id=record["id"])[0]
+        self.assertEqual(changed["id"], record["id"])
+        self.assertEqual(changed["url"], record["url"])
+        later = build_index(config)
+        self.assertEqual(later["structural_stats"]["reused"], 1)
+        self.assertEqual(read_json(first["source_index"])["repositories"][0]["id"], changed["id"])
+
+    def test_only_canonical_url_checkouts_can_overlap_store(self):
+        source = self.origin("external")
+        output = self.root / "state"
+        config = init_system("demo", "Demo", [source], output)["config"]
+        rogue = output / "checkouts" / "unregistered"
+        rogue.mkdir(parents=True)
+        with self.assertRaisesRegex(EvidenceError, "overlap"):
+            repos(config, "add", str(rogue))
+        with self.assertRaisesRegex(EvidenceError, "overlap"):
+            repos(config, "add", str(rogue), url="https://example.org/repo.git")
+        data=read_yaml(config)
+        data["additional_evidence"]=[{"id":"rogue","path":str(rogue)}]
+        dump(config,data)
+        with self.assertRaisesRegex(EvidenceError, "overlap"):
+            build_index(config)
+
+    def test_reject_symlink_checkout_directory(self):
+        source = self.origin("external")
+        output = self.root / "state"
+        output.mkdir()
+        (output / "checkouts").symlink_to(source, target_is_directory=True)
+        with self.assertRaisesRegex(EvidenceError, "real directory"):
+            init_system("demo", "Demo", [source.as_uri()], output)
+
+    def test_reject_output_symlink_into_checkout(self):
+        origin = self.origin("origin")
+        output = self.root / "state"
+        config = init_system("demo", "Demo", [origin.as_uri()], output)["config"]
+        checkout = Path(repos(config, "list")[0]["path"])
+        before={p.name for p in checkout.iterdir()}
+        (output / "runs").symlink_to(checkout, target_is_directory=True)
+        with self.assertRaisesRegex(EvidenceError, "must not be symlinks"):
+            build_index(config)
+        self.assertEqual({p.name for p in checkout.iterdir()},before)
 
     def test_http_registration_clones_then_indexes(self):
         origin = self.origin("origin")

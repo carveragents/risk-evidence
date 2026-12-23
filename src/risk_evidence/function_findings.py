@@ -21,7 +21,12 @@ def check_date(value, field):
     except (TypeError, ValueError):
         raise EvidenceError(f"{field}: expected date YYYY-MM-DD")
 
-def validate_findings(report, inventory, records, manifest):
+def assessed_functions(inventory):
+    entities=inventory["entities"]
+    legacy={e["id"]:e for e in entities if e["type"]=="ai_function"}
+    return legacy or {e["id"]:e for e in entities if e["type"]=="business_function"}
+
+def validate_findings(report, inventory, records, manifest, *, require_complete=True):
     validate("function-findings", report)
     validate("system-inventory", inventory)
     validate("run-manifest", manifest)
@@ -32,9 +37,9 @@ def validate_findings(report, inventory, records, manifest):
     entities = {e["id"]: e for e in inventory["entities"]}
     if len(entities) != len(inventory["entities"]):
         raise EvidenceError("Duplicate entity ID")
-    functions = {k: v for k, v in entities.items() if v["type"] == "ai_function"}
+    functions = assessed_functions(inventory)
     if not functions:
-        raise EvidenceError("No AI functions discovered; record scope limitations before publishing findings")
+        raise EvidenceError("No assessed functions discovered; record scope limitations before publishing findings")
     evidence = {}
     for record in records:
         validate("evidence", record)
@@ -52,7 +57,7 @@ def validate_findings(report, inventory, records, manifest):
         label = f"{fid}/{sid}"
         def require(condition, message):
             if not condition: raise EvidenceError(f"{label}: {message}")
-        require(key in expected, "unknown AI function or signal")
+        require(key in expected, "unknown assessment function or signal")
         require(key not in seen, "duplicate finding")
         seen.add(key)
         context, method, test = finding["context"], finding["method"], finding["test"]
@@ -68,7 +73,7 @@ def validate_findings(report, inventory, records, manifest):
         for ref in finding["proof"]:
             record = evidence.get(ref["evidence_id"])
             require(record is not None, "unknown proof evidence ID")
-            require(fid in record["entity_ids"], "proof is not explicitly linked to this AI function")
+            require(fid in record["entity_ids"], "proof is not explicitly linked to this assessment function")
             require(bool(record["sources"]), "proof must have source references")
             for source in record["sources"]:
                 origin = source_map.get(source["source_id"])
@@ -148,7 +153,7 @@ def validate_findings(report, inventory, records, manifest):
         require(finding["conflicting"] == bool(proof_by_role.get("contradiction")),
                 "conflict flag and contradiction proof must agree")
     missing=expected-seen
-    if missing:
+    if missing and require_complete:
         sample=", ".join(f"{f}/{s}" for f,s in sorted(missing)[:5])
         raise EvidenceError(f"{len(missing)} missing function/signal findings: {sample}")
     return report
@@ -157,14 +162,37 @@ def _cell(value):
     # Internal Markdown (plain text values, no unescaped table delimiters).
     return str(value).replace("\\","\\\\").replace("|","\\|").replace("\n"," ").replace("\r"," ").replace("<","&lt;").replace(">","&gt;")
 
-def markdown_report(report, inventory, records):
-    functions={e["id"]:e for e in inventory["entities"] if e["type"]=="ai_function"}
+def machine_report(report, inventory, records, manifest):
+    """Internal report bundle; canonical findings and their linked proof.
+
+    Include run context but not the local storage paths or complete system
+    configuration. This is not a disclosure package or a new evidence schema.
+    """
+    context = {key: manifest.get(key) for key in
+               ("system_id","run_id","state","tool_version","skill_version","taxonomy_version",
+                "started_at","completed_at","harness","model","limitations")}
+    for kind in ("repositories","additional_evidence"):
+        context[kind] = [{k:s.get(k) for k in ("id","commit","branch","url") if k in s}
+                         for s in manifest.get(kind,[])]
+    for key in ("selected_functions","out_of_scope"):
+        if key in manifest.get("scope",{}):
+            context[key] = manifest["scope"][key]
+    return {"schema_version":"1.0","report_kind":"internal_evidence_report",
+            "disclosure_approved":False,"context":context,
+            "system_inventory":inventory,"function_findings":report,"evidence":records}
+
+
+def markdown_report(report, inventory, records, *, snapshot_context=None):
+    functions=assessed_functions(inventory)
     evidence={r["id"]:r for r in records}
     idx={(f["function_id"],f["signal_id"]):f for f in report["findings"]}
     lines=["# Function-level insurer evidence review (internal only)",
            "",f"System: {_cell(report['system_id'])} · Run: {_cell(report['run_id'])}",
            "", "Statuses describe evidence, not risk, compliance, control effectiveness or production activation.",
            "This report contains INTERNAL source references; it is not an approved disclosure package.",""]
+    if snapshot_context:
+        lines += [f"Snapshot: {_cell(snapshot_context['status'])} · Started: {_cell(snapshot_context['started'])} · Sealed: {_cell(snapshot_context['sealed'])}",
+                  "A provisional snapshot has accepted coverage gaps; neither snapshot state establishes factual accuracy or production effectiveness.", ""]
     for fid, entity in sorted(functions.items()):
         lines += [f"## {_cell(entity['name'])} ({_cell(fid)})",""]
         for group in catalog()["groups"]:

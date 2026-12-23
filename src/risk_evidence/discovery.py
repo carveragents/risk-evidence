@@ -1,5 +1,6 @@
 """Structured semantic handoffs and discovery coverage validation."""
 from .contracts import EvidenceError,validate
+from . import topology
 
 CANDIDATE_KINDS={"entrypoint","agent_registration","tool_registration","model_call","action_sink"}
 
@@ -21,22 +22,29 @@ def semantic_template(index):
          "dependencies":[],"limitations":["Semantic review not performed"]} for f in index["files"]],
         "limitations":[]}
 
-def discovery_template(index,structural):
-    return {**base(index["system_id"],index["run_id"]),"functions":[],
+def discovery_template(index,structural,protocol="1.0"):
+    doc={**base(index["system_id"],index["run_id"]),"functions":[],
             "candidates":[{"id":sid,"perspective":"structural","kind":s["kind"],
                            "sources":[anchor(f,s)],"disposition":"unresolved","function_ids":[],
                            "rationale":"Awaiting investigation"} for sid,(f,s) in surfaces(structural).items()],
             "perspectives":[{"perspective":name,"status":"not_inspected","rationale":"Awaiting independent discovery pass","sources":[]} for name in ("intent","forward","backward")],
             "entities":[],"limitations":[]}
+    if protocol=="2.0":
+        doc.update(schema_version="2.0", agents=[], workflows=[])
+    return doc
 
 def actions_template(index,structural,discovery):
-    return {**base(index["system_id"],index["run_id"]),"actions":[],
+    doc={**base(index["system_id"],index["run_id"]),"actions":[],
             "sinks":[{"id":sid,"disposition":"unresolved","action_ids":[],
                       "rationale":"Awaiting investigation","sources":[anchor(f,s)]}
                      for sid,(f,s) in surfaces(structural,{"action_sink"}).items()],
             "function_coverage":[{"function_id":f["id"],"status":"unresolved",
                                   "rationale":"Awaiting investigation","sources":f["sources"]}
                                  for f in discovery["functions"]],"limitations":[]}
+    if discovery["schema_version"]=="2.0":
+        doc["schema_version"]="2.0"
+        doc["workflow_coverage"]=[{"workflow_id":w["id"],"status":"unresolved","rationale":"Awaiting capability investigation","sources":w["sources"]} for w in discovery["workflows"]]
+    return doc
 
 def require(condition,message):
     if not condition: raise EvidenceError(message)
@@ -67,11 +75,12 @@ def validate_semantic(document,index,verifier):
     require(seen==set(verifier.index),"Semantic index must account for every indexed file")
     return not incomplete
 
-def validate_discovery(document,index,structural,verifier):
-    validate("function-discovery",document); identity(document,index)
+def validate_discovery(document,index,structural,verifier,protocol="1.0"):
+    validate("business-discovery" if protocol=="2.0" else "function-discovery",document); identity(document,index)
     funcs=unique(document["functions"],"id"); candidates=unique(document["candidates"],"id")
     expected=surfaces(structural)
-    require(set(expected)<=set(candidates),"Missing structural candidate dispositions")
+    missing=sorted(set(expected)-set(candidates))
+    require(not missing,f"Missing structural candidate dispositions: {len(missing)} of {len(expected)} (examples: {', '.join(missing[:5])})")
     repo_ids={r["id"] for r in index["repositories"]}
     for f in funcs.values():
         check_refs(f["sources"],verifier)
@@ -98,21 +107,30 @@ def validate_discovery(document,index,structural,verifier):
             require(bool(c["function_ids"]),"Mapped candidate needs function IDs")
             mapped.update(c["function_ids"])
         if c["disposition"]=="unresolved": incomplete=True
-    require(mapped==set(funcs),"Every discovered function needs mapped candidate evidence")
+    if mapped!=set(funcs):
+        require(bool(document["limitations"]),"Unmapped business functions need explicit limitations")
+        incomplete=True
     if not funcs:
         require(bool(document["limitations"]),"No discovered functions requires explicit limitations")
         incomplete=True
+    if protocol=="2.0":
+        incomplete = not topology.validate_topology(document,index,verifier) or incomplete
     return not incomplete
 
 def validate_actions(document,index,structural,discovery,verifier):
-    validate("action-inventory",document); identity(document,index)
+    modern=discovery["schema_version"]=="2.0"
+    validate("capability-inventory" if modern else "action-inventory",document); identity(document,index)
     acts=unique(document["actions"],"id"); sinks=unique(document["sinks"],"id")
     funcs={f["id"] for f in discovery["functions"]}; coverage=unique(document["function_coverage"],"function_id")
     expected=surfaces(structural,{"action_sink"})
     require(set(expected)<=set(sinks),"Missing action sink dispositions")
     require(set(coverage)==funcs,"Each discovered function needs action coverage")
+    if modern:
+        occupied={e["id"] for key in ("functions","agents","workflows","entities") for e in discovery.get(key,[])}
+        require(not set(acts) & occupied,"Capability identifiers collide with topology")
     for a in acts.values():
-        require(a["function_id"] in funcs,"Unknown action function")
+        require(set(topology.functions_for(a))<=funcs,"Unknown action function")
+        if modern: topology.validate_capability_scope(a,discovery)
         check_refs(a["sources"],verifier)
     incomplete=False
     for sid,s in sinks.items():
@@ -125,8 +143,18 @@ def validate_actions(document,index,structural,discovery,verifier):
         elif s["disposition"]=="unresolved": incomplete=True
     for fid,c in coverage.items():
         check_refs(c["sources"],verifier)
-        present=any(a["function_id"]==fid for a in acts.values())
+        present=any(fid in topology.functions_for(a) for a in acts.values())
         if c["status"]=="mapped": require(present,"Function coverage needs an action")
         elif c["status"]=="no_actions": require(not present,"No-actions declaration conflicts with actions")
         else: incomplete=True
+    if modern:
+        workflows={w["id"] for w in discovery["workflows"]}
+        review=unique(document["workflow_coverage"],"workflow_id")
+        require(set(review)==workflows,"Each discovered workflow needs capability coverage")
+        for wid,c in review.items():
+            check_refs(c["sources"],verifier)
+            present=any(wid in a["workflow_ids"] for a in acts.values())
+            if c["status"]=="mapped": require(present,"Workflow coverage needs a capability")
+            elif c["status"]=="no_actions": require(not present,"No-actions declaration conflicts with capabilities")
+            else: incomplete=True
     return not incomplete

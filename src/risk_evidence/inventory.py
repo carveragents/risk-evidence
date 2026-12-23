@@ -14,7 +14,7 @@ DEFAULT_EXCLUDES = [".git", ".git/**", "**/.git/**", ".env", ".env.*", "**/.env"
     "node_modules", "**/node_modules/**", "node_modules/**", ".venv", ".venv/**", "**/.venv/**",
     "**/__pycache__/**", "__pycache__/**", "dist/**", "**/dist/**", "build/**", "**/build/**",
     "risk-evidence-output/**", "**/risk-evidence-output/**", ".DS_Store", "**/.secrets/**", ".secrets/**", "id_rsa", "**/id_rsa", "id_ed25519", "**/id_ed25519", "*.keystore"]
-HARD_DIRS = {".git", "node_modules", ".venv", "__pycache__", "dist", "build", "risk-evidence-output", ".secrets", ".risk-intelligence"}
+HARD_DIRS = {".git", "node_modules", ".venv", "__pycache__", "dist", "build", "risk-evidence-output", ".secrets", ".risk-evidence", ".risk-intelligence"}
 LANG = {".py":"Python",".ts":"TypeScript",".tsx":"TypeScript",".js":"JavaScript",".jsx":"JavaScript",
         ".rs":"Rust",".go":"Go",".java":"Java",".cs":"C#",".fs":"F#",".rb":"Ruby",".php":"PHP",
         ".cpp":"C++",".c":"C",".h":"C/C++",".kt":"Kotlin",".swift":"Swift",".sql":"SQL"}
@@ -55,9 +55,14 @@ def eligible(path, config):
         return False
     return not config.get("include") or matched(path,config["include"])
 
+def systems_roots():
+    """Current storage first, followed by the historical location."""
+    return (Path.home() / ".risk-evidence" / "systems",
+            Path.home() / ".risk-intelligence" / "systems")
+
 def default_output(system_id):
     # system_id is a validated identifier, not a relative path.
-    return (Path.home() / ".risk-intelligence" / "systems" / system_id).resolve()
+    return (systems_roots()[0] / system_id).resolve()
 
 def validate_output_directory(output, sources=()):
     out = Path(output).expanduser().resolve()
@@ -73,6 +78,31 @@ def validate_output_directory(output, sources=()):
     if any((p / ".git").exists() for p in (out, *out.parents)):
         raise EvidenceError("Output must be outside Git working trees")
     return out
+
+def validate_system_output(output, repositories, additional_evidence=()):
+    """Allow only canonical managed URL checkouts under the system directory.
+
+    All other inputs must remain disjoint from the store. Run artifacts,
+    registry and disclosures have separate fixed locations, outside checkouts.
+    """
+    from .repository_urls import checkout_path
+    out=validate_output_directory(output)
+    checkout_root=out/"checkouts"
+    if checkout_root.is_symlink() or (checkout_root.exists() and not checkout_root.is_dir()):
+        raise EvidenceError("Managed checkout directory must be a real directory")
+    # Never allow reserved output paths to redirect writes into checkouts.
+    for name in ("runs","disclosures","registry.sqlite","system.yaml"):
+        if (out/name).is_symlink():
+            raise EvidenceError("System output locations must not be symlinks")
+    external=[loc["path"] for loc in additional_evidence]
+    for loc in repositories:
+        source=Path(loc["path"]).expanduser().resolve()
+        if loc.get("url") and source==checkout_path(out,loc["url"]):
+            if source.parent!=checkout_root or source.is_symlink():
+                raise EvidenceError("Unsafe managed checkout location")
+        else:
+            external.append(source)
+    return validate_output_directory(out,external)
 
 def load_config(path, check_inputs=True):
     path=Path(path).resolve()
@@ -101,8 +131,15 @@ def load_config(path, check_inputs=True):
         if check_inputs and not Path(loc["path"]).exists(): raise EvidenceError(f"Missing input: {loc['id']}")
     for loc in config["repositories"]:
         if check_inputs and not Path(loc["path"]).is_dir(): raise EvidenceError(f"Repository must be a directory: {loc['id']}")
-    out = (path.parent / Path(config["output"]).expanduser()) if "output" in config else default_output(config["system_id"])
-    config["output"]=str(validate_output_directory(out, [loc["path"] for loc in locs]))
+    if "output" in config:
+        out = path.parent / Path(config["output"]).expanduser()
+    elif path == (systems_roots()[1] / config["system_id"] / "system.yaml").resolve():
+        # Preserve the effective output of older canonical configs even if
+        # written manually without an explicit output field.
+        out = path.parent
+    else:
+        out = default_output(config["system_id"])
+    config["output"]=str(validate_system_output(out,config["repositories"],config["additional_evidence"]))
     return config
 
 def safe_path(root, relative):
