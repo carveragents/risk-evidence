@@ -81,10 +81,20 @@ class FindingsTests(unittest.TestCase):
         validate_findings(*args)
         rendered=markdown_report(*args[:3])
         self.assertIn("Stop test failed",rendered)
-        self.assertIn("found and tested",rendered)
+        self.assertIn("Found and tested",rendered)
         self.assertIn("internal only",rendered)
         entry["test"]["same_version"]="unknown"
         with self.assertRaisesRegex(EvidenceError,"assessed version"): validate_findings(*args)
+
+    def test_markdown_source_links_are_pinned_and_safe(self):
+        from risk_evidence.findings_markdown import source_location, plain
+        source={"source_id":"repo","path":"a [test].py","commit":"a"*40,
+                "line_start":1,"line_end":3}
+        url=source_location(source,{"repo":"https://github.com/example/repo.git"})
+        self.assertIn("https://github.com/example/repo/blob/"+"a"*40+"/a%20%5Btest%5D.py#L1-L3",url)
+        self.assertNotIn("](",source_location(source,{"repo":"https://github.com@example.com/repo"}))
+        self.assertNotIn("](",source_location({**source,"commit":"main"},{"repo":"https://github.com/example/repo"}))
+        self.assertEqual(plain("a|b <tag>"),r"a\|b &lt;tag&gt;")
 
     def test_test_definition_not_execution(self):
         args=base(); setup_found(args,tested=True)

@@ -375,4 +375,4 @@ class Workflow:
             result=machine_report(f,i,e,m)
             result["context"]["snapshot_status"]=self.registry.run(rid)["status"]
             return result
-        return markdown_report(f,i,e,snapshot_context=self.registry.run(rid))
+        return markdown_report(f,i,e,snapshot_context=self.registry.run(rid),repositories=m["repositories"])

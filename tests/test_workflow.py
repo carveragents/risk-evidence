@@ -239,7 +239,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn(newest,error)
             self.assertIn("stage runs",error)
         self.assertEqual(report,self.inspect_cli("findings","report","--run",rid))
-        self.assertIn("Snapshot: provisional",self.inspect_cli("findings","report","--format","markdown"))
+        self.assertIn("**Snapshot:** provisional",self.inspect_cli("findings","report","--format","markdown"))
         history=self.inspect_cli("stage","runs","capabilities")
         self.assertEqual(history[0]["run_id"],rid)
         self.assertEqual(history[0]["stage"],"capabilities")

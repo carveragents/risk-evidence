@@ -158,10 +158,6 @@ def validate_findings(report, inventory, records, manifest, *, require_complete=
         raise EvidenceError(f"{len(missing)} missing function/signal findings: {sample}")
     return report
 
-def _cell(value):
-    # Internal Markdown (plain text values, no unescaped table delimiters).
-    return str(value).replace("\\","\\\\").replace("|","\\|").replace("\n"," ").replace("\r"," ").replace("<","&lt;").replace(">","&gt;")
-
 def machine_report(report, inventory, records, manifest):
     """Internal report bundle; canonical findings and their linked proof.
 
@@ -182,44 +178,8 @@ def machine_report(report, inventory, records, manifest):
             "system_inventory":inventory,"function_findings":report,"evidence":records}
 
 
-def markdown_report(report, inventory, records, *, snapshot_context=None):
-    functions=assessed_functions(inventory)
-    evidence={r["id"]:r for r in records}
-    idx={(f["function_id"],f["signal_id"]):f for f in report["findings"]}
-    lines=["# Function-level insurer evidence review (internal only)",
-           "",f"System: {_cell(report['system_id'])} · Run: {_cell(report['run_id'])}",
-           "", "Statuses describe evidence, not risk, compliance, control effectiveness or production activation.",
-           "This report contains INTERNAL source references; it is not an approved disclosure package.",""]
-    if snapshot_context:
-        lines += [f"Snapshot: {_cell(snapshot_context['status'])} · Started: {_cell(snapshot_context['started'])} · Sealed: {_cell(snapshot_context['sealed'])}",
-                  "A provisional snapshot has accepted coverage gaps; neither snapshot state establishes factual accuracy or production effectiveness.", ""]
-    for fid, entity in sorted(functions.items()):
-        lines += [f"## {_cell(entity['name'])} ({_cell(fid)})",""]
-        for group in catalog()["groups"]:
-            refs=", ".join(group["insurer_reference_codes"]) or "None supplied"
-            lines += [f"### {group['id']} — {group['name']}", f"Insurer references: {refs}", "",
-                      "| Signal | Status | Finding and context |", "|---|---|---|"]
-            for signal in group["signals"]:
-                f=idx[fid,signal["id"]]; test=f["test"]; ctx=f["context"]; method=f["method"]
-                status=(f["status"] or "not applicable").replace("_"," ")
-                if f["conflicting"]: status+="; conflicting evidence"
-                proof=[]
-                for ref in f["proof"]:
-                    row=evidence[ref["evidence_id"]]
-                    for src in row["sources"]:
-                        loc=f"{src['source_id']}:{src['path']}"
-                        if "line_start" in src: loc+=f":{src['line_start']}-{src['line_end']}"
-                        elif "page" in src: loc+=f" p.{src['page']}"
-                        elif "section" in src: loc+=f" §{src['section']}"
-                        proof.append(f"{row['id']} ({ref['role']}; {loc}; {src.get('commit') or 'no Git commit'}; SHA256 {src['content_hash']})")
-                scope="; ".join(f"{s['source_id']}@{s['commit'] or 'no commit'}: {', '.join(s['locations'])} (production: {s['production_alignment']})" for s in ctx["scope"])
-                details=[f["finding"],f"Mechanism: {f.get('mechanism_state','not recorded')}; inspection: {f.get('inspection_state','not recorded')}",f"Proof: {'; '.join(proof) or 'none'}",
-                         f"Scope: {scope or 'none'}; complete: {ctx['scope_complete']}",
-                         f"Review date: {ctx['review_date']}",
-                         f"Method: {method['found_by']} ({method['tool_or_person']}); human review: {method['human_review']} ({method['reviewer'] or 'none'}, {method['review_date'] or 'no date'})",
-                         f"Test: {test['result']}; version: {test['tested_version'] or 'unknown'}; date: {test['executed_on'] or 'unknown'}; same version: {test['same_version']}; {test['notes']}",
-                         f"Out of scope: {'; '.join(ctx['out_of_scope']) or 'none recorded'}",
-                         f"Limitations: {'; '.join(ctx['limitations']) or 'none recorded'}"]
-                lines.append("| "+" | ".join(_cell(v) for v in (signal["question"],status,"; ".join(details)))+" |")
-            lines.append("")
-    return "\n".join(lines)+"\n"
+def markdown_report(report, inventory, records, *, snapshot_context=None, repositories=(), title=True):
+    """Render a readable internal review without duplicating provenance in table cells."""
+    from .findings_markdown import render
+    return render(report, inventory, records, snapshot_context=snapshot_context,
+                  repositories=repositories, title=title)

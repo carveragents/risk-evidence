@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Reformat findings Markdown into a per-function summary, compact signal tables, linked evidence register and deduplicated review contexts. Regenerate public Markdown examples from unchanged JSON.
+
 ## 0.4.0 — 2026-12-23 (early public release)
 
 Changes since the previously published 0.2.0 release:

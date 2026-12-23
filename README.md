@@ -47,7 +47,7 @@ flowchart LR
   commit --> next["Next stage"]
 ```
 
-The CLI does not proceed past uncommitted prerequisites. Index and seal run locally without a model. JSON/JSONL files are the canonical outputs; the table and Markdown views are for review.
+The CLI does not proceed past uncommitted prerequisites. Index and seal run locally without a model. JSON/JSONL files are the canonical outputs; the table and Markdown views are for review. Findings reports open with a per-business-function evidence-status summary and compact signal tables. Linked evidence and review-context sections hold the original IDs, source references, hashes, methods, test details and limitations without repeating them in every finding.
 
 ## Example assessment reports
 

@@ -7,6 +7,12 @@ These are real GitHub repositories previously inspected at pinned commits. The s
 | [openai/openai-cs-agents-demo](https://github.com/openai/openai-cs-agents-demo) | [bd7bfca](https://github.com/openai/openai-cs-agents-demo/tree/bd7bfca0f5abf50529370814c3e7c88542011925) | [Markdown](reports/cs-demo-report.md) · [JSON](reports/cs-demo-report.json) |
 | [langchain-ai/executive-ai-assistant](https://github.com/langchain-ai/executive-ai-assistant) | [758db71](https://github.com/langchain-ai/executive-ai-assistant/tree/758db7174223da7864feea7c9f8d1aba12923037) | [Markdown](reports/executive-assistant-report.md) · [JSON](reports/executive-assistant-report.json) |
 
+Each Markdown report links its compact signal tables to the evidence register and shared review contexts. The JSON remains the unchanged detailed assessment. To regenerate the Markdown from the checked-in JSON without rescanning or calling a model, run from the project root:
+
+```sh
+PYTHONPATH=src python3 tools/render_public_reports.py
+```
+
 See the [pilot methodology and critique](../../docs/public-repo-trial.md).
 
 For a shorter underwriting demonstration based on a separate, later provisional four-function API-assisted assessment, see the [executive assistant insurer brief (draft for human review)](reports/executive-assistant-insurer-brief.md). It is not the earlier two-function curated pilot or an approved disclosure package.

@@ -1,6 +1,7 @@
 """Smoke test for the bundled multi-repository and documentation fixtures."""
 from pathlib import Path
 from collections import Counter
+import re
 import tempfile
 import runpy
 import unittest
@@ -59,6 +60,31 @@ class ExampleTests(unittest.TestCase):
                         self.assertEqual(source["commit"],commit)
                         self.assertFalse(Path(source["path"]).is_absolute())
                 self.assertIn(commit,(reports/(name+"-report.md")).read_text())
+
+    def test_public_markdown_reports_are_compact_and_reproducible(self):
+        module=runpy.run_path(str(ROOT/"tools/render_public_reports.py"))
+        for name in module["PILOTS"]:
+            with self.subTest(repo=name):
+                root=ROOT/"examples/public/reports"
+                bundle=read_json(root/(name+"-report.json"))
+                report=module["render_pilot"](name,bundle)
+                self.assertEqual(report,(root/(name+"-report.md")).read_text())
+                self.assertEqual(len(re.findall(r"(?m)^# ",report)),1)
+                body,appendix=report.split("## Evidence register",1)
+                self.assertIn("## Assessment at a glance",body)
+                self.assertNotIn("SHA-256:",body)
+                self.assertEqual(len(re.findall(r"(?m)^\| .*\[R\d+\]\(#r\d+\) \|$",body)),92)
+                self.assertLess(max(map(len,body.splitlines())),800)
+                anchors=set(re.findall(r"(?m)^### ([ER]\d+)$",appendix))
+                links={key.upper() for key in re.findall(r"\(#([er]\d+)\)",body)}
+                self.assertTrue(links)
+                self.assertLessEqual(links,anchors)
+                for record in bundle["evidence"]:
+                    self.assertIn(record["id"],appendix)
+                    for source in record["sources"]:
+                        self.assertIn(source["content_hash"],appendix)
+                        self.assertIn(source["commit"],appendix)
+                self.assertIn("/blob/"+bundle["context"]["repositories"][0]["commit"]+"/",appendix)
 
     def test_generate_provisional_sample_reports(self):
         module=runpy.run_path(str(ROOT/"tests/fixtures/generate_reports.py"))

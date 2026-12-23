@@ -240,7 +240,7 @@ def main(argv=None):
         if cmd in ("validate-findings","report-findings"):
             f=read_json(args.findings);i=read_json(args.inventory);e=list(jsonl(args.evidence));m=read_json(args.manifest)
             validate_findings(f,i,e,m)
-            if cmd=="report-findings":print(markdown_report(f,i,e),end="")
+            if cmd=="report-findings":print(markdown_report(f,i,e,repositories=m["repositories"]),end="")
             else:print_utility(args,{"validated":len(f["findings"]),"scope":"structure and linkage only"})
             return 0
         inspecting=(cmd in ("index","seal") and (args.show or args.validate)) or (cmd=="stage" and args.operation in ("show","validate"))
