@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "system_id": "example-marketing",
+  "name": "Example marketing",
+  "repositories": [
+    {"id": "marketing", "path": "multi-repo/marketing", "role": "workflow"},
+    {"id": "shared", "path": "multi-repo/shared", "role": "shared controls"}
+  ],
+  "analysis": {
+    "models": {
+      "semantic": "inherit",
+      "discover": "inherit",
+      "actions": "inherit",
+      "evidence": "inherit"
+    },
+    "max_files": 20000,
+    "max_file_bytes": 2000000
+  },
+  "data_handling": {"allow_excerpts": false}
+}

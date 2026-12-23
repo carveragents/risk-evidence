@@ -1,0 +1,309 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verification-engineering.github.io/risk-evidence/schemas/function-findings.schema.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "enum": [
+        "1.0"
+      ]
+    },
+    "catalog_version": {
+      "enum": [
+        "insurer-v1.0"
+      ]
+    },
+    "system_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "function_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "signal_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "applicability": {
+            "enum": [
+              "applicable",
+              "not_applicable",
+              "unknown"
+            ]
+          },
+          "status": {
+            "enum": [
+              "found_and_tested",
+              "found_but_not_tested",
+              "stated_by_company_only",
+              "not_found",
+              "could_not_be_determined",
+              null
+            ]
+          },
+          "finding": {
+            "type": "string",
+            "minLength": 1
+          },
+          "proof": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "evidence_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+                },
+                "role": {
+                  "enum": [
+                    "direct",
+                    "test_execution",
+                    "company_statement",
+                    "deployment",
+                    "contradiction",
+                    "context"
+                  ]
+                },
+                "applicability": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "evidence_id",
+                "role",
+                "applicability"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "context": {
+            "type": "object",
+            "properties": {
+              "review_date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "scope": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "source_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+                    },
+                    "commit": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "locations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "production_alignment": {
+                      "enum": [
+                        "confirmed_match",
+                        "confirmed_different",
+                        "company_stated_match",
+                        "unknown",
+                        "not_applicable"
+                      ]
+                    },
+                    "production_evidence_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "source_id",
+                    "commit",
+                    "locations",
+                    "production_alignment",
+                    "production_evidence_ids"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "scope_complete": {
+                "type": "boolean"
+              },
+              "out_of_scope": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "limitations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "review_date",
+              "scope",
+              "scope_complete",
+              "out_of_scope",
+              "limitations"
+            ],
+            "additionalProperties": false
+          },
+          "method": {
+            "type": "object",
+            "properties": {
+              "found_by": {
+                "enum": [
+                  "tool",
+                  "person",
+                  "both"
+                ]
+              },
+              "tool_or_person": {
+                "type": "string",
+                "minLength": 1
+              },
+              "human_review": {
+                "enum": [
+                  "not_checked",
+                  "checked",
+                  "disputed"
+                ]
+              },
+              "reviewer": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "review_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "found_by",
+              "tool_or_person",
+              "human_review",
+              "reviewer",
+              "review_date"
+            ],
+            "additionalProperties": false
+          },
+          "test": {
+            "type": "object",
+            "properties": {
+              "result": {
+                "enum": [
+                  "passed",
+                  "failed",
+                  "mixed",
+                  "unknown",
+                  "not_observed"
+                ]
+              },
+              "tested_version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "executed_on": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "same_version": {
+                "enum": [
+                  "yes",
+                  "no",
+                  "unknown",
+                  "not_applicable"
+                ]
+              },
+              "notes": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "result",
+              "tested_version",
+              "executed_on",
+              "same_version",
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "conflicting": {
+            "type": "boolean"
+          },
+          "mechanism_state": {
+            "enum": [
+              "present",
+              "partial",
+              "absent_on_inspected_path",
+              "adverse_behavior",
+              "unknown",
+              "not_applicable",
+              "descriptive"
+            ]
+          },
+          "inspection_state": {
+            "enum": [
+              "inspected",
+              "not_inspected",
+              "inconclusive",
+              "inaccessible",
+              "external_only"
+            ]
+          }
+        },
+        "required": [
+          "function_id",
+          "signal_id",
+          "applicability",
+          "status",
+          "finding",
+          "proof",
+          "context",
+          "method",
+          "test",
+          "conflicting"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "catalog_version",
+    "system_id",
+    "run_id",
+    "findings"
+  ],
+  "additionalProperties": false
+}

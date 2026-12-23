@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "risk-evidence"
+version = "0.2.0"
+description = "Harness-first technical evidence collection for AI systems"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []
+
+[project.optional-dependencies]
+standards = ["PyYAML>=6", "jsonschema>=4.18"]
+
+[project.scripts]
+risk-evidence = "risk_evidence.cli:main"
+
+[tool.setuptools.package-data]
+risk_evidence = ["schemas/*.json", "taxonomy/*.yaml"]

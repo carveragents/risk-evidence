@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verification-engineering.github.io/risk-evidence/schemas/coverage.schema.json",
+  "type": "object",
+  "properties": {
+    "functions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "signal_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+                },
+                "status": {
+                  "enum": [
+                    "found_and_tested",
+                    "found_but_not_tested",
+                    "stated_by_company_only",
+                    "not_found",
+                    "could_not_be_determined",
+                    null
+                  ]
+                },
+                "inspection_state": {
+                  "enum": [
+                    "inspected",
+                    "not_inspected",
+                    "inconclusive",
+                    "inaccessible",
+                    "external_only"
+                  ]
+                },
+                "mechanism_state": {
+                  "enum": [
+                    "present",
+                    "partial",
+                    "absent_on_inspected_path",
+                    "adverse_behavior",
+                    "unknown",
+                    "not_applicable",
+                    "descriptive"
+                  ]
+                }
+              },
+              "required": [
+                "signal_id",
+                "status",
+                "inspection_state",
+                "mechanism_state"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "signals"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "functions",
+    "limitations"
+  ],
+  "additionalProperties": false
+}

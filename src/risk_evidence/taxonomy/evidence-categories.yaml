@@ -1,0 +1,467 @@
+{
+  "version": "1.0",
+  "categories": [
+    {
+      "id": "product_requirements",
+      "name": "Product requirements",
+      "evidence": "PRDs, acceptance criteria, user journeys",
+      "locations": [
+        "docs",
+        "README",
+        "specs",
+        "tickets exported locally"
+      ],
+      "strategy": "Trace explicit requirements and distinguish reconstructed intent",
+      "attributes": [
+        "requirement_id",
+        "acceptance_criteria",
+        "documented_or_inferred"
+      ],
+      "relationships": [
+        "architecture",
+        "testing_verification"
+      ],
+      "false_positives": "Examples or roadmap treated as commitments",
+      "limitations": "Requirements may be stale or incomplete"
+    },
+    {
+      "id": "operating_boundaries",
+      "name": "Operating boundaries",
+      "evidence": "Supported use cases, prohibited actions, constraints",
+      "locations": [
+        "policy",
+        "PRD",
+        "configs",
+        "user guide"
+      ],
+      "strategy": "Find scope restrictions and follow enforcement",
+      "attributes": [
+        "allowed",
+        "prohibited",
+        "assumptions"
+      ],
+      "relationships": [
+        "risk_management",
+        "agent_capabilities"
+      ],
+      "false_positives": "A descriptive warning mistaken for enforcement",
+      "limitations": "Production policies may differ"
+    },
+    {
+      "id": "system_architecture",
+      "name": "System architecture",
+      "evidence": "Agents, services, workflows, trust and data boundaries",
+      "locations": [
+        "architecture",
+        "IaC",
+        "entrypoints",
+        "API specs"
+      ],
+      "strategy": "Trace call paths and cross-repo interfaces",
+      "attributes": [
+        "components",
+        "flows",
+        "trust_boundaries"
+      ],
+      "relationships": [
+        "agent_capabilities",
+        "third_party_dependencies"
+      ],
+      "false_positives": "Unused modules mistaken for deployed services",
+      "limitations": "Deployment topology may be external"
+    },
+    {
+      "id": "agent_capabilities",
+      "name": "Agent capabilities",
+      "evidence": "Tools, permissions, accessible resources, autonomy",
+      "locations": [
+        "tool registries",
+        "prompts",
+        "auth",
+        "orchestration"
+      ],
+      "strategy": "Trace registration, dispatch and external side effects",
+      "attributes": [
+        "actions",
+        "permissions",
+        "autonomy",
+        "resources"
+      ],
+      "relationships": [
+        "risk_management",
+        "financial_exposure"
+      ],
+      "false_positives": "Library import mistaken for enabled tool",
+      "limitations": "Effective permissions depend on deployment"
+    },
+    {
+      "id": "risk_management",
+      "name": "Risk management",
+      "evidence": "Stops, approval, escalation, alerts, limits, locks, breakers",
+      "locations": [
+        "dispatch",
+        "middleware",
+        "configs",
+        "policy",
+        "tests"
+      ],
+      "strategy": "Trace trigger, enforcement, bypass, defaults and tests",
+      "attributes": [
+        "control_name",
+        "mechanism_type",
+        "purpose",
+        "affected_actions",
+        "trigger",
+        "action",
+        "initiation",
+        "enforcement_location",
+        "configuration",
+        "permissions",
+        "activation",
+        "deactivation",
+        "failure_behavior",
+        "bypass",
+        "escalation_destination",
+        "recovery",
+        "tests",
+        "reviews",
+        "production_activation"
+      ],
+      "relationships": [
+        "human_oversight",
+        "testing_verification",
+        "operational_resilience"
+      ],
+      "false_positives": "Named flag or unused function mistaken for active control",
+      "limitations": "Repository evidence cannot establish activation or effectiveness"
+    },
+    {
+      "id": "security",
+      "name": "Security",
+      "evidence": "Threat models, review, access controls, scans, secrets management",
+      "locations": [
+        "security docs",
+        "auth",
+        "scan reports",
+        "CI"
+      ],
+      "strategy": "Distinguish report findings from remediations and trace controls",
+      "attributes": [
+        "review_date",
+        "reviewer",
+        "scope",
+        "findings"
+      ],
+      "relationships": [
+        "change_management",
+        "data_governance"
+      ],
+      "false_positives": "Security package presence mistaken for secure configuration",
+      "limitations": "External reviews or vulnerabilities may be missing"
+    },
+    {
+      "id": "testing_verification",
+      "name": "Testing and verification",
+      "evidence": "Tests, evaluations, execution results, coverage",
+      "locations": [
+        "tests",
+        "evals",
+        "artifacts",
+        "CI"
+      ],
+      "strategy": "Inspect assertions and separate definitions from results",
+      "attributes": [
+        "test_kind",
+        "target",
+        "assertion",
+        "result",
+        "run_date"
+      ],
+      "relationships": [
+        "risk_management",
+        "product_requirements"
+      ],
+      "false_positives": "Test filename mistaken for meaningful assertion",
+      "limitations": "Definitions do not prove passing or exhaustive tests"
+    },
+    {
+      "id": "operational_resilience",
+      "name": "Operational resilience",
+      "evidence": "Timeouts, retry, fallback, recovery, rollback, idempotency",
+      "locations": [
+        "clients",
+        "queues",
+        "deployment docs",
+        "tests"
+      ],
+      "strategy": "Trace failure handling and retry bounds",
+      "attributes": [
+        "trigger",
+        "fallback",
+        "recovery",
+        "bounds"
+      ],
+      "relationships": [
+        "risk_management",
+        "observability"
+      ],
+      "false_positives": "Retry call mistaken for recovery guarantee",
+      "limitations": "Disaster response may be external"
+    },
+    {
+      "id": "observability",
+      "name": "Observability",
+      "evidence": "Logs, traces, audit records, alerts",
+      "locations": [
+        "logging",
+        "telemetry",
+        "dashboards",
+        "artifacts"
+      ],
+      "strategy": "Trace emitted events and sinks",
+      "attributes": [
+        "event",
+        "destination",
+        "retention"
+      ],
+      "relationships": [
+        "historical_incidents",
+        "risk_management"
+      ],
+      "false_positives": "Logger imported but never invoked",
+      "limitations": "Retention and alerts may be external"
+    },
+    {
+      "id": "data_governance",
+      "name": "Data governance",
+      "evidence": "Sensitive data lifecycle, deletion, access, transfers",
+      "locations": [
+        "schemas",
+        "storage",
+        "privacy",
+        "clients"
+      ],
+      "strategy": "Trace data from input to persistence and recipients",
+      "attributes": [
+        "data_type",
+        "retention",
+        "recipient",
+        "access"
+      ],
+      "relationships": [
+        "security",
+        "regulatory_contractual"
+      ],
+      "false_positives": "Privacy documentation mistaken for deletion code",
+      "limitations": "Actual data flows require runtime evidence"
+    },
+    {
+      "id": "model_dependencies",
+      "name": "Model dependencies",
+      "evidence": "Models, providers, prompts, adapters, fallbacks",
+      "locations": [
+        "model config",
+        "clients",
+        "prompts"
+      ],
+      "strategy": "Locate model selection and change policy",
+      "attributes": [
+        "provider",
+        "model",
+        "version",
+        "fallback"
+      ],
+      "relationships": [
+        "agent_capabilities",
+        "change_management"
+      ],
+      "false_positives": "Default model mistaken for production version",
+      "limitations": "Hosted model versions may change"
+    },
+    {
+      "id": "third_party_dependencies",
+      "name": "Third-party dependencies",
+      "evidence": "APIs, libraries, SaaS, integrations",
+      "locations": [
+        "manifests",
+        "lockfiles",
+        "clients"
+      ],
+      "strategy": "Distinguish declared dependencies from exercised integrations",
+      "attributes": [
+        "dependency",
+        "version",
+        "interface"
+      ],
+      "relationships": [
+        "security",
+        "system_architecture"
+      ],
+      "false_positives": "Transitive package mistaken for direct integration",
+      "limitations": "External service behavior not visible"
+    },
+    {
+      "id": "financial_exposure",
+      "name": "Financial exposure",
+      "evidence": "Budgets, commitments, duplicate prevention, limits",
+      "locations": [
+        "payments",
+        "billing",
+        "purchasing",
+        "configs"
+      ],
+      "strategy": "Trace side effects and transaction gates",
+      "attributes": [
+        "currency",
+        "limit",
+        "action",
+        "idempotency"
+      ],
+      "relationships": [
+        "risk_management",
+        "agent_capabilities"
+      ],
+      "false_positives": "UI budget display mistaken for enforcement",
+      "limitations": "Actual volume and losses not established"
+    },
+    {
+      "id": "human_oversight",
+      "name": "Human oversight",
+      "evidence": "Approval flows, operator roles, intervention",
+      "locations": [
+        "workflow",
+        "UI",
+        "playbooks",
+        "permissions"
+      ],
+      "strategy": "Trace blocking approval vs post-hoc notification",
+      "attributes": [
+        "role",
+        "approval",
+        "escalation",
+        "intervention"
+      ],
+      "relationships": [
+        "risk_management",
+        "governance"
+      ],
+      "false_positives": "Notification mistaken for approval",
+      "limitations": "Staffing and response efficacy unknown"
+    },
+    {
+      "id": "change_management",
+      "name": "Change management",
+      "evidence": "Reviews, CI, deployments, config and release approvals",
+      "locations": [
+        "CI",
+        "CODEOWNERS",
+        "Git history",
+        "release docs"
+      ],
+      "strategy": "Check workflow gates and available review artifacts",
+      "attributes": [
+        "gate",
+        "owner",
+        "deployment",
+        "approval"
+      ],
+      "relationships": [
+        "security",
+        "testing_verification"
+      ],
+      "false_positives": "CI workflow existence mistaken for required checks",
+      "limitations": "Branch protections may not be in repo"
+    },
+    {
+      "id": "historical_incidents",
+      "name": "Historical incidents",
+      "evidence": "Postmortems, issues, defects, remediations",
+      "locations": [
+        "incident docs",
+        "history",
+        "exported defects"
+      ],
+      "strategy": "Capture dated incidents and remediation links",
+      "attributes": [
+        "date",
+        "impact",
+        "remediation",
+        "status"
+      ],
+      "relationships": [
+        "observability",
+        "operational_resilience"
+      ],
+      "false_positives": "Hypothetical scenario mistaken for incident",
+      "limitations": "Missing incident records are not incident-free evidence"
+    },
+    {
+      "id": "governance",
+      "name": "Governance",
+      "evidence": "Owners, policies, operating responsibilities",
+      "locations": [
+        "ownership",
+        "runbooks",
+        "policy",
+        "CODEOWNERS"
+      ],
+      "strategy": "Find accountable roles and documented responsibilities",
+      "attributes": [
+        "owner",
+        "responsibility",
+        "policy"
+      ],
+      "relationships": [
+        "human_oversight",
+        "change_management"
+      ],
+      "false_positives": "CODEOWNERS mistaken for business accountability",
+      "limitations": "Actual ownership may be external"
+    },
+    {
+      "id": "regulatory_contractual",
+      "name": "Regulatory and contractual requirements",
+      "evidence": "Documented obligations, commitments, restrictions",
+      "locations": [
+        "contracts supplied",
+        "policies",
+        "compliance docs"
+      ],
+      "strategy": "Link exact documented obligation to controls without legal conclusions",
+      "attributes": [
+        "obligation",
+        "jurisdiction",
+        "commitment"
+      ],
+      "relationships": [
+        "data_governance",
+        "product_requirements"
+      ],
+      "false_positives": "Framework reference mistaken for compliance",
+      "limitations": "No legal assessment or certification"
+    },
+    {
+      "id": "operational_scale_exposure",
+      "name": "Operational scale and exposure",
+      "evidence": "Volumes, customers, environments, geographies",
+      "locations": [
+        "metrics exports",
+        "deployments",
+        "reports"
+      ],
+      "strategy": "Distinguish targets from observed scale",
+      "attributes": [
+        "volume",
+        "period",
+        "environment",
+        "geography"
+      ],
+      "relationships": [
+        "financial_exposure",
+        "system_architecture"
+      ],
+      "false_positives": "Capacity target mistaken for utilization",
+      "limitations": "Production figures may be absent"
+    }
+  ]
+}
