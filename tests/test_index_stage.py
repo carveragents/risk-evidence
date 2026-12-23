@@ -59,10 +59,33 @@ class IndexStageTests(unittest.TestCase):
                 load_config(self.config_path)
 
     def test_reject_application_checkout(self):
-        self.config["output"]=str(Path(__file__).resolve().parents[1]/"output")
+        # Isolate the source-checkout guard from the location where this test
+        # happens to run (source tree or installed wheel).
+        application=self.root/"application"
+        assets=application/"src"/"risk_evidence"
+        assets.mkdir(parents=True)
+        (application/"pyproject.toml").write_text("[project]\nname = 'risk-evidence'\n")
+        self.config["output"]=str(application/"output")
         self.write_config()
-        with self.assertRaisesRegex(EvidenceError,"application checkout"):
-            load_config(self.config_path)
+        with patch("risk_evidence.inventory.ASSETS",assets):
+            with self.assertRaisesRegex(EvidenceError,"application checkout"):
+                load_config(self.config_path)
+        self.assertFalse((application/"output").exists())
+
+    def test_reject_git_worktree_with_installed_package(self):
+        # An installed package cannot infer the original application checkout
+        # from its own path. The independent Git worktree guard must still apply.
+        checkout=self.root/"unrelated-checkout"
+        checkout.mkdir()
+        subprocess.run(["git","init","-q",str(checkout)],check=True)
+        assets=self.root/"venv"/"lib"/"site-packages"/"risk_evidence"
+        assets.mkdir(parents=True)
+        self.config["output"]=str(checkout/"output")
+        self.write_config()
+        with patch("risk_evidence.inventory.ASSETS",assets):
+            with self.assertRaisesRegex(EvidenceError,"Git working trees"):
+                load_config(self.config_path)
+        self.assertFalse((checkout/"output").exists())
 
     def test_budget_is_an_explicit_gap(self):
         self.config["output"]="state"
