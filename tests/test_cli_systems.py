@@ -198,6 +198,7 @@ class CliSystemTests(unittest.TestCase):
         config=read_yaml(reg["config"])
         self.assertEqual(len(config["repositories"]),2)
         self.assertEqual(config["analysis"]["execution"]["provider"],"openai")
+        self.assertEqual(config["analysis"]["execution"]["model"],"gpt-6.1-terra")
         self.assertEqual(config["analysis"]["models"]["semantic"],"inherit")
         self.call("config","--system","multi","model","semantic","openai/example","--provider","openrouter")
         self.assertEqual(read_yaml(reg["config"])["analysis"]["models"]["semantic"],{"provider":"openrouter","model":"openai/example"})
@@ -205,8 +206,27 @@ class CliSystemTests(unittest.TestCase):
         self.assertEqual(read_yaml(reg["config"])["analysis"]["models"]["semantic"]["provider"],"openrouter")
         self.call("config","--system","multi","provider","openrouter")
         self.assertEqual(read_yaml(reg["config"])["analysis"]["execution"]["provider"],"openrouter")
+        self.assertEqual(read_yaml(reg["config"])["analysis"]["execution"]["model"],"inherit")
+        self.call("systems","config","--system","multi","model","default","gpt-6.1-terra","--provider","openai")
+        updated=read_yaml(reg["config"])["analysis"]
+        self.assertEqual(updated["execution"]["model"],"gpt-6.1-terra")
+        self.assertEqual(updated["execution"]["provider"],"openai")
+        self.assertEqual(updated["models"]["semantic"],{"provider":"openrouter","model":"openai/example"})
         index=json.loads(self.call("index","--system","multi"))
         self.assertTrue(index["run_id"])
+
+    def test_document_intake_is_local_explicit_and_removable(self):
+        reg=self.register("documents")
+        doc=self.root/"architecture.md";doc.write_text("Architecture: local test only")
+        result=json.loads(self.call("systems","documents","--system","documents","add",str(doc),"--id","architecture","--role","architecture"))
+        self.assertFalse(result["documents"][0]["allow_api"])
+        self.assertEqual(json.loads(self.call("systems","documents","--system","documents","list"))[0]["id"],"architecture")
+        rid=json.loads(self.call("stage","run","index","--system","documents"))["run_id"]
+        self.assertIn("explicit allow_api",self.call("stage","run","semantic","--system","documents","--run",rid,expected=1))
+        self.call("systems","documents","--system","documents","remove","architecture")
+        self.assertTrue(doc.is_file())
+        result=json.loads(self.call("systems","documents","--system","documents","add",str(doc),"--allow-api"))
+        self.assertTrue(result["documents"][0]["allow_api"])
 
     def test_selector_not_allowed_with_config(self):
         with redirect_stderr(StringIO()),self.assertRaises(SystemExit) as exc:

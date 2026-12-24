@@ -13,8 +13,9 @@ def populate_analysis_defaults(config):
     for key,value in (("depth","standard"),("max_files",20000),("max_file_bytes",2000000)):
         analysis.setdefault(key,value)
     execution=analysis.setdefault("execution",{})
-    for key,value in (("mode","harness"),("provider","openai"),("model","inherit")):
+    for key,value in (("mode","harness"),("provider","openai")):
         execution.setdefault(key,value)
+    execution.setdefault("model","gpt-6.1-terra" if execution["provider"]=="openai" else "inherit")
     models=analysis.setdefault("models",{})
     for name in ("semantic","discover","actions","controls","evidence"):
         models.setdefault(name,"inherit")
@@ -184,7 +185,11 @@ def configure(config_path,operation,stage=None,model=None,provider=None):
     data=validate("system-config",read_yaml(path))
     if operation in ("defaults","model","provider"):
         populate_analysis_defaults(data)
-    if operation=="model":
+    if operation=="model" and stage=="default":
+        execution=data["analysis"]["execution"]
+        if provider is not None:execution["provider"]=provider
+        execution["model"]=model
+    elif operation=="model":
         if stage=="capabilities":stage="actions"
         models=data["analysis"]["models"]
         previous=models.get(stage)
@@ -203,3 +208,38 @@ def configure(config_path,operation,stage=None,model=None,provider=None):
         dump_yaml(temp,data);temp.replace(path)
     finally:temp.unlink(missing_ok=True)
     return {"system_id":data["system_id"],"config":str(path),"operation":operation,"note":"Analysis configuration changes require a new index run. Formatting alone preserves configuration identity."}
+
+
+def documents(config_path,operation,path=None,document_id=None,role=None,allow_api=False):
+    """Register explicitly selected local documents; removal never deletes inputs."""
+    cp=Path(config_path).expanduser()
+    if cp.is_symlink() or not cp.is_file():raise EvidenceError("Invalid configuration path")
+    cp=cp.resolve();data=validate("system-config",read_yaml(cp));effective=load_config(cp,check_inputs=False)
+    if operation=="list":return effective["additional_evidence"]
+    if cp.parent!=Path(effective["output"]):raise EvidenceError("Document management requires the registered system.yaml")
+    items=data.setdefault("additional_evidence",[])
+    if operation=="add":
+        source=Path(path).expanduser()
+        if source.is_symlink() or not (source.is_file() or source.is_dir()):raise EvidenceError("Provide an existing non-symlink local file or directory")
+        source=source.resolve()
+        if any(x["path"]==str(source) for x in effective["repositories"]+effective["additional_evidence"]):raise EvidenceError("Input is already registered")
+        item={"id":document_id or "doc-"+digest(str(source).encode())[:12],"path":str(source),"allow_api":allow_api}
+        if role:item["role"]=role
+        items.append(item)
+    elif operation=="remove":
+        selected=next((x for x in items if x["id"]==document_id),None)
+        if selected is None:raise EvidenceError("Unknown document ID")
+        items.remove(selected)
+    else:raise EvidenceError("Unknown document operation")
+    validate("system-config",data)
+    ids=[x["id"] for x in data["repositories"]+items]
+    if len(ids)!=len(set(ids)):raise EvidenceError("Duplicate input ID")
+    # Use canonical absolute input paths for overlap checks, including existing
+    # configs that use relative paths.
+    resolved=[{**x,"path":str((cp.parent/Path(x["path"]).expanduser()).resolve())} for x in items]
+    validate_system_output(effective["output"],effective["repositories"],resolved)
+    tmp=cp.with_suffix(".yaml.tmp")
+    if tmp.exists() or tmp.is_symlink():raise EvidenceError("Pending configuration update exists")
+    try:dump_yaml(tmp,data);tmp.replace(cp)
+    finally:tmp.unlink(missing_ok=True)
+    return {"documents":resolved,"note":"Input scope changed; create a fresh index run. Documents remain local unless API transmission was explicitly authorized."}

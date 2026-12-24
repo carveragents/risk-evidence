@@ -2,7 +2,39 @@
 from .index_report import cell, table
 
 
+def markdown_disclosure_review(result):
+    """Show the verified brief, with review metadata outside the ZIP content."""
+    from .underwriting import render
+    meta=result["manifest"]
+    payload=result["payload"]
+    lines=["# Disclosure review","",
+           "**Approval status:** "+("Approved" if result["already_approved"] else "Pending human approval"),
+           f"**Recipient:** {cell(meta['recipient'])}",
+           f"**Package ID:** {cell(meta['package_id'])}",
+           f"**Draft ZIP:** {cell(result['draft'])}",
+           f"**SHA-256:** {cell(meta['sha256'])}",
+           "",
+           "The brief below matches the verified package. Review the full assessment JSON and information request files inside the ZIP before approving; use `--format json` for the exact brief payload on the terminal.",
+           ""]
+    # Present the topology links for review with human names, without modifying
+    # the recipient-bound package or changing its approved Markdown bytes.
+    functions={r["id"]:r["name"] for r in payload["functions"]}
+    agents={r["id"]:r["name"] for r in payload["agents"]}
+    workflows=payload["workflows"]
+    if workflows and payload.get("schema_version") not in ("1.3","1.4"):
+        lines += ["## Workflow relationships (from package JSON)",""]
+        lines += table(["Workflow","Business functions","Agents / applications"],
+                       [(w["name"],", ".join(functions.get(f,f) for f in w["function_ids"]),
+                         ", ".join(agents.get(a,a) for a in w["agent_ids"])) for w in workflows])
+        lines.append("")
+    lines += ["---","",render(payload,portable="portable_manifest" in result).rstrip(),""]
+    return "\n".join(lines)
+
+
 def markdown_utility(command, description, result):
+    if (command=="export" and isinstance(result,dict) and isinstance(result.get("payload"),dict)
+            and result["payload"].get("report_kind")=="underwriting_brief"):
+        return markdown_disclosure_review(result)
     lines = ["# " + command.capitalize(), "", description, ""]
 
     if command == "status":
@@ -25,7 +57,7 @@ def markdown_utility(command, description, result):
 
     def render(value, label=None, level=2):
         if label is not None:
-            lines.extend(["#" * min(level, 6) + " " + cell(label), "", "Recorded values for this section.", ""])
+            lines.extend(["#" * min(level, 6) + " " + cell(label), ""])
         if isinstance(value, dict):
             rows = [(k, v) for k, v in value.items() if scalar(v)]
             if rows:

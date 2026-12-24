@@ -54,9 +54,33 @@ def setup_found(args, function="pay", tested=False):
 
 class FindingsTests(unittest.TestCase):
     def test_catalog_coverage(self):
-        self.assertEqual(len(catalog()["groups"]),13)
-        self.assertEqual(len(signals()),46)
-        self.assertEqual(len(validate_findings(*base())["findings"]),92)
+        self.assertEqual(len(catalog()["groups"]),19)
+        self.assertEqual(len(signals()),66)
+        self.assertEqual(len(validate_findings(*base())["findings"]),132)
+
+    def test_legacy_catalog_and_separate_evidence_requests(self):
+        from risk_evidence.dispositions import projection
+        from risk_evidence.evidence_requests import requests
+        self.assertEqual(len(signals("insurer-v1.0")),46)
+        args=base();row=setup_found(args);row.update(status="could_not_be_determined",mechanism_state="absent_on_inspected_path",inspection_state="inconclusive")
+        row["context"]["limitations"]=["Need deployed stop configuration"]
+        validate_findings(*args)
+        p=projection(row)
+        self.assertEqual(p["source_observation"],row["finding"])
+        self.assertIn("Need deployed stop configuration",p["follow_up"])
+        gap=args[0]["findings"][0];gap.update(collection_issue="proof_scope_mismatch",mechanism_state="unknown",inspection_state="not_inspected")
+        validate_findings(*args)
+        self.assertEqual(projection(gap)["collection_state"],"validation_failed")
+        req=requests([row,gap]);self.assertEqual({r["kind"] for r in req},{"scanner_follow_up","additional_evidence"})
+
+    def test_uninvestigated_rows_not_negative_evidence(self):
+        from risk_evidence.dispositions import projection
+        row=base()[0]["findings"][0]
+        row={**row,"status":"could_not_be_determined","finding":"Need CI execution record"}
+        for state,expected in (("external_only","pending_evidence"),("inconclusive","inconclusive"),
+                               ("not_inspected","not_assessed")):
+            with self.subTest(state=state):
+                self.assertEqual(projection({**row,"inspection_state":state})["evidence_disposition"],expected)
 
     def test_missing_and_duplicate_rows(self):
         args=base(); args[0]["findings"].pop()
@@ -81,7 +105,8 @@ class FindingsTests(unittest.TestCase):
         validate_findings(*args)
         rendered=markdown_report(*args[:3])
         self.assertIn("Stop test failed",rendered)
-        self.assertIn("Found and tested",rendered)
+        self.assertIn("Observed in sources",rendered)
+        self.assertIn("Test evidence: failed",rendered)
         self.assertIn("internal only",rendered)
         entry["test"]["same_version"]="unknown"
         with self.assertRaisesRegex(EvidenceError,"assessed version"): validate_findings(*args)

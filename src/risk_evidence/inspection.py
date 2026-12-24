@@ -4,6 +4,7 @@ from .contracts import canonical, digest, read_json, validate, artifact_versions
 from .function_findings import validate_findings
 from .provenance import assert_fresh, source_fingerprint
 from .workflow import STAGES, require
+from .stage_coverage import coverage_gaps
 
 
 def latest_run(workflow, run_id=None, *, snapshot=False):
@@ -83,6 +84,7 @@ def inspect_index(w, rid, *, validating=False, details=False, file=None):
               "repositories": index["repositories"], "additional_evidence": index["additional_evidence"],
               "gaps": index["gaps"], "structural_errors": structural["errors"], "delta": delta,
               "limitations": manifest["limitations"]}
+    result["coverage_gaps"]=coverage_gaps(w,rid,"index",docs,{},complete=stage["status"]=="complete")
     if validating:
         result["validation"] = {"valid": True, "complete": stage["status"] == "complete",
                                 "checks": ["artifact_hashes", "index_identity", "file_coverage", "manifest_linkage",
@@ -149,8 +151,11 @@ def inspect_stage(w, rid, name, *, validating=False):
                                 "checks": ["prerequisite_artifact_hashes", "input_linkage", "live_source_freshness",
                                            "commit_validation_rules"],
                                 "scope": "Same deterministic validation as commit; not independent verification of AI claims"}
+        result["coverage_gaps"]=coverage_gaps(w,rid,name,docs,stage["inputs"],complete=complete)
     else:
         result["documents"] = docs
+        if stage["status"] in ("complete","incomplete"):
+            result["coverage_gaps"]=coverage_gaps(w,rid,name,docs,stage["inputs"],complete=stage["status"]=="complete")
     return result
 
 

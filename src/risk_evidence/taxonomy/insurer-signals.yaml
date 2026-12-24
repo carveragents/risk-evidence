@@ -1,6 +1,6 @@
 {
-  "version": "insurer-v1.0",
-  "reference_note": "Reference codes supplied by insurer; not independently validated mappings or compliance claims. Q02 E001\u2013E003 were cited for freeze in failure plans; Q08 has no supplied direct equivalent.",
+  "version": "insurer-v1.1",
+  "reference_note": "Original insurer questions retained. Q14\u2013Q19 are independently authored underwriting checks informed by AIUC-1 Q4 2026 (2026-10-15); references are thematic, not a certification crosswalk. Verify applicability and effective deployed controls separately.",
   "groups": [
     {
       "id": "Q01",
@@ -335,6 +335,184 @@
           "question": "Named accountable monitoring owner and escalation route"
         }
       ]
+    },
+    {
+      "id": "Q14",
+      "name": "Data rights and confidentiality",
+      "insurer_reference_codes": [
+        "A001",
+        "A002",
+        "A004",
+        "A007",
+        "B009",
+        "E011"
+      ],
+      "taxonomy_category": "data_governance",
+      "signals": [
+        {
+          "id": "Q14.input_rights",
+          "question": "Input data use, retention, training opt-out and deletion rights; technical enforcement"
+        },
+        {
+          "id": "Q14.output_rights",
+          "question": "Output ownership, permitted use, retention, deletion and consent controls"
+        },
+        {
+          "id": "Q14.confidentiality_ip",
+          "question": "Confidential material and third-party IP leakage or infringement safeguards"
+        },
+        {
+          "id": "Q14.processing_locations",
+          "question": "Storage and processing locations, subprocessors and data transfers"
+        }
+      ]
+    },
+    {
+      "id": "Q15",
+      "name": "Access and execution environment",
+      "insurer_reference_codes": [
+        "A003",
+        "B003",
+        "B004",
+        "B007",
+        "B008",
+        "B010"
+      ],
+      "taxonomy_category": "security",
+      "signals": [
+        {
+          "id": "Q15.user_access",
+          "question": "Authentication, user/admin privileges and enforcement of user context at execution"
+        },
+        {
+          "id": "Q15.environment_isolation",
+          "question": "Runtime sandbox, network egress, filesystem isolation and encryption controls"
+        },
+        {
+          "id": "Q15.endpoint_abuse",
+          "question": "Protection against endpoint probing, scraping and technical-information exposure"
+        },
+        {
+          "id": "Q15.generated_code",
+          "question": "Secure generated-code validation and execution boundaries where code generation is in scope"
+        }
+      ]
+    },
+    {
+      "id": "Q16",
+      "name": "Reliability and output risk",
+      "insurer_reference_codes": [
+        "C001",
+        "C003",
+        "C004",
+        "C005",
+        "C006",
+        "C007",
+        "C009",
+        "D001"
+      ],
+      "taxonomy_category": "risk_management",
+      "signals": [
+        {
+          "id": "Q16.risk_taxonomy",
+          "question": "Function-specific risk categories, prohibited outcomes and severity thresholds"
+        },
+        {
+          "id": "Q16.grounding",
+          "question": "Check factual claims against authoritative sources; abstain or escalate when facts cannot be established"
+        },
+        {
+          "id": "Q16.high_risk_outputs",
+          "question": "Controls for harmful, misleading, out-of-scope or domain-specific high-risk outputs and unsafe rendering"
+        },
+        {
+          "id": "Q16.feedback_intervention",
+          "question": "User feedback, correction, override and escalation paths during operation"
+        }
+      ]
+    },
+    {
+      "id": "Q17",
+      "name": "Incident response and ownership",
+      "insurer_reference_codes": [
+        "E001",
+        "E002",
+        "E003",
+        "E004",
+        "E008",
+        "E013"
+      ],
+      "taxonomy_category": "operational_resilience",
+      "signals": [
+        {
+          "id": "Q17.failure_response",
+          "question": "Incident plans for security/privacy breaches, harmful outputs and materially incorrect outputs; notification and remediation"
+        },
+        {
+          "id": "Q17.accountability",
+          "question": "Accountable function owner and developer/deployer responsibility boundaries"
+        },
+        {
+          "id": "Q17.quality_management",
+          "question": "Documented quality review, complaint handling and remediation process"
+        }
+      ]
+    },
+    {
+      "id": "Q18",
+      "name": "Independent evaluation and supply chain",
+      "insurer_reference_codes": [
+        "A009",
+        "B001",
+        "C002",
+        "C010",
+        "D004",
+        "E006",
+        "E009",
+        "E018"
+      ],
+      "taxonomy_category": "testing_verification",
+      "signals": [
+        {
+          "id": "Q18.independent_evals",
+          "question": "Independent evaluation scope, frequency, assessed version, results and remediation across applicable risk domains"
+        },
+        {
+          "id": "Q18.vendor_due_diligence",
+          "question": "Vendor/model due diligence, third-party access oversight and responsibility allocation"
+        },
+        {
+          "id": "Q18.open_weight_integrity",
+          "question": "If self-hosted/open weights are used, verify model source, integrity, license and safety retesting after changes"
+        }
+      ]
+    },
+    {
+      "id": "Q19",
+      "name": "Transparency and misuse",
+      "insurer_reference_codes": [
+        "E010",
+        "E012",
+        "E016",
+        "E017",
+        "F001",
+        "F002"
+      ],
+      "taxonomy_category": "operating_boundaries",
+      "signals": [
+        {
+          "id": "Q19.disclosure",
+          "question": "User awareness of AI involvement, capabilities, limits and acceptable-use restrictions"
+        },
+        {
+          "id": "Q19.misuse_controls",
+          "question": "Controls against material cyber or other severe misuse relevant to function capabilities"
+        }
+      ]
     }
+  ],
+  "reference_sources": [
+    "https://standard.aiuc-1.com/llms.txt",
+    "https://www.aiuc-1.com/research/2026-q4-standard-update"
   ]
 }

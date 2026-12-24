@@ -7,6 +7,9 @@ def compare(workflow,a,b):
         raise EvidenceError("Cannot compare different analysis protocols: business-function identities differ. Retain both runs and establish a new baseline.")
     ma,ia,ea,fa=workflow.snapshot(a)
     mb,ib,eb,fb=workflow.snapshot(b)
+    mode_a=fa.get("analysis_mode","exhaustive"); mode_b=fb.get("analysis_mode","exhaustive")
+    if mode_a!=mode_b:
+        raise EvidenceError("Cannot compare flow-first risk scenarios to exhaustive clause findings; establish a new baseline with the same profile.")
     old={(r["source_id"],r["path"]):r["content_hash"] for r in workflow.index(a)["files"]}
     new={(r["source_id"],r["path"]):r["content_hash"] for r in workflow.index(b)["files"]}
     changed={k for k in old.keys()&new.keys() if old[k]!=new[k]}
@@ -30,4 +33,5 @@ def compare(workflow,a,b):
     functions=[{"id":k,"status":"new" if k not in old_functions else "not_rediscovered" if k not in new_functions else "changed" if old_functions[k]!=new_functions[k] else "unchanged"} for k in sorted(old_functions.keys()|new_functions.keys())]
     return {"from":a,"to":b,"source":source,"evidence":evidence,"functions":functions,
             "scope_changed":ma["config_hash"]!=mb["config_hash"],
+            "catalog_before":fa["catalog_version"],"catalog_after":fb["catalog_version"],"catalog_changed":fa["catalog_version"]!=fb["catalog_version"],
             "limitations":["Source difference is not necessarily a semantic change; changed claims with unchanged cited bytes may reflect extraction or uncited dependencies."]}

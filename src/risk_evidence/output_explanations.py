@@ -58,10 +58,13 @@ STAGE_SECTIONS = {
 
 # Non-pipeline utilities keep their established JSON/list/scalar shapes.
 UTILITY_PURPOSE = {
+    "scan": "Automated API scan and private report generation; accepted machine-validated drafts are not human-reviewed or approved for disclosure.",
     "models": "List model identifiers visible to the selected API provider. Visibility does not guarantee Responses API compatibility.",
     "config": "Format or update the registered system configuration.",
     "init": "Register a system and initialize its private configuration and registry.",
     "systems": "List registered systems and their configuration paths.",
+    "documents": "Inspect or register supplemental local evidence; API transmission requires explicit authorization.",
+    "requests": "List consolidated evidence requests and scanner follow-up for the selected snapshot.",
     "repos": "Inspect or update the repositories registered in the system's scope.",
     "signals": "Display the versioned insurer signal catalog used by evidence collection.",
     "runs": "List historical runs from newest to oldest; optionally filter to a pipeline stage.",
@@ -71,7 +74,7 @@ UTILITY_PURPOSE = {
     "gaps": "List unresolved, absent, conflicting or partially implemented findings; this is not an exhaustive risk list.",
     "compare": "Compare historical snapshots and changes in recorded evidence.",
     "evidence": "List evidence, inspect an individual record or review its revision history.",
-    "export": "Prepare, review, approve or generate recipient-specific disclosure; this never transmits data.",
+    "export": "Export directly without human approval, or prepare, review and approve a recipient-specific disclosure. This never transmits data.",
     "id": "Derive a stable evidence identity from system, category and identity key.",
     "validate-findings": "Validate standalone findings structure and evidence linkage, not factual correctness.",
     "report-findings": "Render standalone draft findings as an internal report.",

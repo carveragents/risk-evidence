@@ -38,7 +38,7 @@ Counts describe evidence, not control quality. Many uncertain rows represent che
 
 ## Reproduction
 
-The selected-function reports are now regenerated from the pinned public checkouts and available under [examples/public/reports](../examples/public/reports/). See [reproduction instructions](../examples/public/README.md).
+The former selected-function example reports have been replaced by four current-format provisional packages. The historical pilot can still be reconstructed with `tools/reproduce_public_pilot.py` from the exact clean commits listed above into an external output directory. See the [current examples and pinned revisions](../examples/public/README.md).
 
 ## Incremental index smoke test — 2026-12-23
 

@@ -1,71 +1,45 @@
 # Public repository examples
 
-These are real GitHub repositories previously inspected at pinned commits. The sample reports cover only a selected subset of business functions, using manually curated static source evidence. They are not exhaustive, production assessments or approved insurer disclosures.
+The four packages below are provisional source-only assessments produced by the light, flow-first API pipeline. No target code or tests were executed by the scanner. They are not complete assessments, human-verified findings, production attestations or underwriting decisions.
 
-| Git repository | Reviewed commit | Sample |
-| --- | --- | --- |
-| [openai/openai-cs-agents-demo](https://github.com/openai/openai-cs-agents-demo) | [bd7bfca](https://github.com/openai/openai-cs-agents-demo/tree/bd7bfca0f5abf50529370814c3e7c88542011925) | [Markdown](reports/cs-demo-report.md) · [JSON](reports/cs-demo-report.json) |
-| [langchain-ai/executive-ai-assistant](https://github.com/langchain-ai/executive-ai-assistant) | [758db71](https://github.com/langchain-ai/executive-ai-assistant/tree/758db7174223da7864feea7c9f8d1aba12923037) | [Markdown](reports/executive-assistant-report.md) · [JSON](reports/executive-assistant-report.json) |
+| Public repository | Pinned commit | Functions / workflows | Observations / requests | Package |
+| --- | --- | ---: | ---: | --- |
+| [Airline customer service](https://github.com/openai/openai-cs-agents-demo) | [7115e7e](https://github.com/openai/openai-cs-agents-demo/tree/7115e7e47a342d98364ff03141e4f1638c9568ef) | 4 / 5 | 11 / 14 | [Brief](reports/airline-risk/brief.md) · [JSON](reports/airline-risk/assessment.json) · [Requests](reports/airline-risk/information-request.md) · [Manifest](reports/airline-risk/manifest.json) · [Package README](reports/airline-risk/README.md) |
+| [Executive assistant](https://github.com/langchain-ai/executive-ai-assistant) | [758db71](https://github.com/langchain-ai/executive-ai-assistant/tree/758db7174223da7864feea7c9f8d1aba12923037) | 4 / 4 | 10 / 13 | [Brief](reports/executive-risk/brief.md) · [JSON](reports/executive-risk/assessment.json) · [Requests](reports/executive-risk/information-request.md) · [Manifest](reports/executive-risk/manifest.json) · [Package README](reports/executive-risk/README.md) |
+| [Trading agent](https://github.com/isianioui/Alpaca-AI-Trading-Agent) | [312f490](https://github.com/isianioui/Alpaca-AI-Trading-Agent/tree/312f490eaa0b1b6cf2ee902c7f36971618eb205a) | 5 / 4 | 12 / 15 | [Brief](reports/trading-risk/brief.md) · [JSON](reports/trading-risk/assessment.json) · [Requests](reports/trading-risk/information-request.md) · [Manifest](reports/trading-risk/manifest.json) · [Package README](reports/trading-risk/README.md) |
+| [CRM / deal flow](https://github.com/bobaoxu2001/dealflow-ai-agent) | [08d73b2](https://github.com/bobaoxu2001/dealflow-ai-agent/tree/08d73b26bc71b33561c76451b7758c7ce1d3059f) | 4 / 3 | 12 / 15 | [Brief](reports/crm-risk/brief.md) · [JSON](reports/crm-risk/assessment.json) · [Requests](reports/crm-risk/information-request.md) · [Manifest](reports/crm-risk/manifest.json) · [Package README](reports/crm-risk/README.md) |
 
-Each Markdown report links its compact signal tables to the evidence register and shared review contexts. The JSON remains the unchanged detailed assessment. To regenerate the Markdown from the checked-in JSON without rescanning or calling a model, run from the project root:
+## How to read a package
 
-```sh
-PYTHONPATH=src python3 tools/render_public_reports.py
-```
+Start with its README and underwriting brief. The brief describes business functions, workflows, capabilities, controls, selected source observations and confidence. The information request identifies deployment and business-context evidence needed to refine the assessment. Each package has matching JSON, schemas and a manifest recording revision, method, coverage and hashes.
 
-See the [pilot methodology and critique](../../docs/public-repo-trial.md).
+The working-tree alignment and scan limitations are recorded in each manifest. Counts describe recorded scope and selected observations, not independent verification or completeness. No private registry, raw execution logs or source excerpts are included.
 
-For a shorter underwriting demonstration based on a separate, later provisional four-function API-assisted assessment, see the [executive assistant insurer brief (draft for human review)](reports/executive-assistant-insurer-brief.md). It is not the earlier two-function curated pilot or an approved disclosure package.
+## Reproduce or refresh
 
-## Run the current CLI on real repositories
-
-After [installation](../../README.md#install), register each unrelated product as a separate system. The HTTPS URL triggers an explicit one-time Git clone into a managed local checkout.
-
-```sh
-risk-evidence systems init --system example-customer-service \
-  --repo https://github.com/openai/openai-cs-agents-demo.git
-
-risk-evidence systems init --system example-executive-assistant \
-  --repo https://github.com/langchain-ai/executive-ai-assistant.git
-```
-
-Follow the [complete example command walkthrough](../README.md) for all seven stages, reports, history and approved disclosure. Configure an authorized API provider and preferred available model (`gpt-6.1-terra` for the OpenAI examples) **before indexing**. For the initial index:
-
-```sh
-SYSTEM=example-customer-service
-risk-evidence stage run index --system "$SYSTEM"
-risk-evidence stage show index --system "$SYSTEM"
-risk-evidence stage validate index --system "$SYSTEM"
-```
-
-For model-assisted stages use `stage run STAGE` in API mode or `stage begin STAGE` followed by the harness's analysis. Always inspect, validate and commit each draft before proceeding. [Every example stage and command](../README.md#complete-cli-walkthrough).
-
-The managed clone initially uses the remote's default branch; its current HEAD may differ from the pinned revisions above. To analyze the exact historical commits, use the reproduction checkout commands below and register the local directories. Do not expect identical findings across models or revisions.
-
-## Reproduce the historical pilot reports offline
-
-Clone and pin the inputs first:
+Follow the [complete CLI walkthrough](../README.md) to register, scan, inspect and export these repositories. For a fresh analysis at the exact pinned revision, clone and detach at that commit before registering the local checkout; a URL registration alone checks out current HEAD. For example:
 
 ```sh
 CHECKOUTS="$(mktemp -d)"
-git clone https://github.com/openai/openai-cs-agents-demo.git "$CHECKOUTS/cs-demo"
-git -C "$CHECKOUTS/cs-demo" checkout --detach bd7bfca0f5abf50529370814c3e7c88542011925
-git clone https://github.com/langchain-ai/executive-ai-assistant.git "$CHECKOUTS/executive-assistant"
-git -C "$CHECKOUTS/executive-assistant" checkout --detach 758db7174223da7864feea7c9f8d1aba12923037
+git clone https://github.com/openai/openai-cs-agents-demo.git "$CHECKOUTS/airline-risk"
+git -C "$CHECKOUTS/airline-risk" checkout --detach 7115e7e47a342d98364ff03141e4f1638c9568ef
+risk-evidence systems init --system pinned-airline-risk --repo "$CHECKOUTS/airline-risk"
+git clone https://github.com/langchain-ai/executive-ai-assistant.git "$CHECKOUTS/executive-risk"
+git -C "$CHECKOUTS/executive-risk" checkout --detach 758db7174223da7864feea7c9f8d1aba12923037
+risk-evidence systems init --system pinned-executive-risk --repo "$CHECKOUTS/executive-risk"
+git clone https://github.com/isianioui/Alpaca-AI-Trading-Agent.git "$CHECKOUTS/trading-risk"
+git -C "$CHECKOUTS/trading-risk" checkout --detach 312f490eaa0b1b6cf2ee902c7f36971618eb205a
+risk-evidence systems init --system pinned-trading-risk --repo "$CHECKOUTS/trading-risk"
+git clone https://github.com/bobaoxu2001/dealflow-ai-agent.git "$CHECKOUTS/crm-risk"
+git -C "$CHECKOUTS/crm-risk" checkout --detach 08d73b26bc71b33561c76451b7758c7ce1d3059f
+risk-evidence systems init --system pinned-crm-risk --repo "$CHECKOUTS/crm-risk"
+
+risk-evidence scan --system pinned-airline-risk --profile light \
+  --provider openai --model gpt-6.1-terra --allow-partial
 ```
 
-From the Risk Evidence project root, regenerate the selected-function pilot reports into a new external output directory:
+Repeat the scan for other pinned systems if desired. The model must be accessible to your provider account. New scans may differ even at the same commit; the example bundles retain the actual recorded run. To regenerate selected export files from existing accepted snapshots, use the [refresh commands](../README.md#refresh-the-four-public-packages) without another API call.
 
-```sh
-OUTPUT="$(mktemp -d)"
-python tools/reproduce_public_pilot.py "$CHECKOUTS" "$OUTPUT"
-```
+## Historical methodology
 
-The historical pilot generator verifies the exact clean commit and each cited byte hash/line range. It validates the findings matrix and renders Markdown without calling a model or executing the target. It is **not** the current protocol-2 pipeline. For a new full run at these exact revisions, register local paths instead:
-
-```sh
-risk-evidence systems init --system pinned-cs-demo --repo "$CHECKOUTS/cs-demo"
-risk-evidence systems init --system pinned-executive-assistant --repo "$CHECKOUTS/executive-assistant"
-risk-evidence stage run index --system pinned-cs-demo
-risk-evidence stage run index --system pinned-executive-assistant
-```
+The older two-function curated pilot reports have been replaced by these four current-format packages. Their methodology and limitations remain documented in the [historical public repository trial](../../docs/public-repo-trial.md).

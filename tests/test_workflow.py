@@ -6,6 +6,7 @@ from risk_evidence.cli import main
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from risk_evidence.contracts import EvidenceError,dump,read_json,stable_id,write_jsonl
@@ -198,7 +199,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertFalse(report["disclosure_approved"])
         self.assertEqual(report["context"]["state"],"incomplete")
         self.assertEqual(report["context"]["snapshot_status"],"provisional")
-        self.assertEqual(len(report["function_findings"]["findings"]),46)
+        self.assertEqual(len(report["function_findings"]["findings"]),66)
         self.assertEqual(len(report["evidence"]),1)
         self.assertNotIn("config",report["context"])
 
@@ -210,6 +211,79 @@ class WorkflowTests(unittest.TestCase):
         self.file.write_text("changed after sealing")
         self.assertTrue(self.inspect_cli("seal","--validate",expected=2)["validation"]["valid"])
         self.assertIn("stale",self.inspect_cli("stage","validate","actions",expected=1))
+
+    def test_scan_resumes_committed_stages_and_writes_reports(self):
+        from risk_evidence.scan import scan
+        from unittest.mock import patch
+        rid=self.index()["run_id"]
+        # Exercise real commit/seal/report code via the existing fixture workflow.
+        # Stop before seal, simulating an interrupted unattended run.
+        original_seal=Workflow.seal
+        def defer_seal(w,run_id,allow_partial=False):
+            if not allow_partial:
+                return original_seal(w,run_id,allow_partial)
+            return {"status":"provisional"}
+        with patch.object(Workflow,"seal",defer_seal):
+            self.finish(rid)
+        progress=StringIO()
+        with patch("risk_evidence.scan.run_stage") as api,redirect_stderr(progress):
+            result=scan(self.config,run_id=rid,allow_partial=True)
+        api.assert_not_called()
+        self.assertIn("evidence: already committed (incomplete)",progress.getvalue())
+        self.assertIn("65/66 function-criterion findings without resolved inspection",progress.getvalue())
+        self.assertEqual(result["status"],"provisional")
+        self.assertFalse(result["disclosure_approved"])
+        self.assertTrue(Path(result["brief_report"]).is_file())
+        self.assertTrue(Path(result["assessment_manifest"]).is_file())
+        self.assertTrue(Path(result["execution_log"]).is_file())
+        self.assertIn("Not assessed",Path(result["markdown_report"]).read_text())
+        machine=read_json(result["json_report"])
+        self.assertEqual(machine["run_id"],rid)
+        self.assertEqual(len(machine["findings"]),66)
+        self.assertTrue(machine["open_questions"])
+        self.assertEqual([s["state"] for s in machine["scope_summary"]], ["partially_assessed","not_provided","not_provided"])
+        # A crash after sealing is recoverable without rerunning any model stage.
+        with patch("risk_evidence.scan.run_stage") as api:
+            second=scan(self.config,run_id=rid,allow_partial=True)
+        api.assert_not_called()
+        self.assertEqual(second["assessment_json"],result["assessment_json"])
+
+    def test_scan_auto_commits_in_pipeline_order(self):
+        from risk_evidence.scan import scan
+        from unittest.mock import patch, MagicMock
+        from risk_evidence.workflow import STAGES
+        rid="mock-run"
+        (self.out/"runs"/rid).mkdir(parents=True)
+        w=MagicMock()
+        w.root=self.out
+        w.protocol.return_value="2.0"
+        w.pipeline_stages.return_value=STAGES
+        w.registry.stage.return_value=None
+        w.commit.return_value={"status":"complete"}
+        w.seal.return_value={"run_id":rid,"status":"sealed"}
+        target=self.out/"runs"/rid/"assessment"
+        with patch("risk_evidence.scan.Workflow") as workflow, patch("risk_evidence.scan.run_stage") as api, patch("risk_evidence.scan.baseline",return_value=target) as publish:
+            workflow.return_value.__enter__.return_value=w
+            result=scan(self.config,run_id=rid,model="fake",show_provider_error=True)
+        self.assertEqual([c.args[2] for c in api.call_args_list],list(STAGES[1:]))
+        self.assertTrue(all(c.kwargs["show_provider_error"] for c in api.call_args_list))
+        self.assertEqual([c.args[1] for c in w.commit.call_args_list],list(STAGES[1:]))
+        w.seal.assert_called_once_with(rid,False)
+        publish.assert_called_once_with(w,rid)
+        self.assertEqual(Path(result["markdown_report"]),target/"reports/report.md")
+
+    def test_scan_stops_at_uncommitted_stage(self):
+        from risk_evidence.scan import scan
+        from unittest.mock import patch
+        with patch("risk_evidence.scan.run_stage",side_effect=EvidenceError("simulated API error")) as api:
+            with self.assertRaisesRegex(EvidenceError,"simulated API error"):
+                scan(self.config,model="fake",allow_partial=True)
+        self.assertEqual(api.call_args.args[2],"semantic")
+        with Workflow(self.config,historical=True,readonly=True) as w:
+            self.assertEqual(w.registry.runs()[0]["status"],"open")
+            self.assertEqual([s["name"] for s in w.registry.stages(w.registry.runs()[0]["id"])],["index"])
+            from risk_evidence.assessment import _events
+            self.assertIn("scan_failed",[e["event"] for e in _events(w,w.registry.runs()[0]["id"])])
 
     def test_grouped_findings_default_to_latest_snapshot(self):
         rid=self.index()["run_id"]
@@ -293,7 +367,7 @@ class WorkflowTests(unittest.TestCase):
         with Workflow(self.config) as w:
             with self.assertRaisesRegex(EvidenceError,"configuration changed"):w.begin(rid,"semantic")
 
-    def finish(self,rid,claim="Function invokes a simulated send"):
+    def finish(self,rid,claim="Function invokes a simulated send",*,stop_before_evidence=False,stop_before_controls=False,technical_component=False):
         with Workflow(self.config) as w:
             b=w.begin(rid,"semantic","test-harness","test-model")
             draft=Path(b["draft"]); doc=read_json(draft/"semantic-index.json")
@@ -311,6 +385,8 @@ class WorkflowTests(unittest.TestCase):
                               "function_ids":["draft"],"sources":[ref],"repository_ids":[source["source_id"]]}]
             doc["workflows"]=[{"id":"draft-flow","name":"Draft workflow","description":"Simulate reply",
                                  "agent_ids":["draft-agent"],"function_ids":["draft"],"sources":[ref]}]
+            if technical_component:
+                doc["entities"].append({"id":"component-store","type":"component","name":"Local store","description":"Synthetic storage component"})
             for perspective in doc["perspectives"]:
                 perspective.update(status="complete",rationale="Synthetic known scope",sources=[ref])
             for c in doc["candidates"]:
@@ -332,6 +408,7 @@ class WorkflowTests(unittest.TestCase):
             dump(draft/"action-inventory.json",doc)
             w.commit(rid,"actions")
             with self.assertRaisesRegex(EvidenceError,"Prerequisite"): w.begin(rid,"evidence")
+            if stop_before_controls:return
             b=w.begin(rid,"controls","test-harness","test-model");draft=Path(b["draft"])
             doc=read_json(draft/"control-inventory.json")
             doc["controls"]=[{"id":"local-only","name":"Local simulation","description":"Returns text rather than sending it.",
@@ -344,6 +421,7 @@ class WorkflowTests(unittest.TestCase):
             with self.assertRaisesRegex(EvidenceError,"Control scope"):w.commit(rid,"controls")
             dump(draft/"control-inventory.json",doc)
             w.commit(rid,"controls")
+            if stop_before_evidence:return
             b=w.begin(rid,"evidence","test-harness","test-model");draft=Path(b["draft"])
             eid=stable_id("test-system","agent_capabilities","draft.send")
             record={"schema_version":"1.0","id":eid,"revision":1,"identity_key":"draft.send","category":"agent_capabilities",
@@ -394,6 +472,55 @@ class WorkflowTests(unittest.TestCase):
             dump(p,d)
             with self.assertRaisesRegex(EvidenceError,"Missing structural"):w.commit(rid,"discover",allow_partial=True)
 
+    def test_direct_export_is_local_and_unapproved(self):
+        rid=self.index()["run_id"]; eid=self.finish(rid)
+        with Workflow(self.config,historical=True) as w:
+            for brief in (False, True):
+                with self.subTest(brief=brief):
+                    result=disclosure.export_direct(w,rid,"Example insurer",brief=brief,evidence_ids=[eid])
+                    self.assertEqual(result["status"],"exported_locally_unreviewed")
+                    self.assertFalse(result["disclosure_approved"])
+                    self.assertFalse(result["transmitted"])
+                    path=Path(result["path"])
+                    self.assertTrue(path.is_file())
+                    self.assertEqual(path.read_bytes(),(path.parent/"draft.zip").read_bytes())
+                    self.assertFalse((path.parent/"approval.json").exists())
+                    self.assertFalse(disclosure.review(w,result["package_id"])["already_approved"])
+
+    def test_portable_insurer_export_destination_and_checksums(self):
+        from zipfile import ZipFile
+        from risk_evidence.contracts import digest, validate
+        from risk_evidence.insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, safe_repository_url
+        rid=self.index()["run_id"]; self.finish(rid)
+        directory=self.root/"examples"
+        result=self.inspect_cli("findings","export","direct","--brief","--recipient","Example insurer",
+                                "--run",rid,"--output-dir",str(directory))
+        path=Path(result["path"])
+        self.assertEqual(path.parent,directory)
+        self.assertEqual(path.name,f"test-system-{rid}-insurer.zip")
+        self.assertEqual(path.read_bytes(),Path(result["registry_path"]).read_bytes())
+        self.assertEqual(result["sha256"],digest(path.read_bytes()))
+        with ZipFile(path) as z:
+            self.assertEqual(z.namelist(),list(BASE_MEMBERS+EXTRA_MEMBERS))
+            manifest=validate("insurer-package-manifest",json.loads(z.read("manifest.json")))
+            self.assertEqual(manifest["run_id"],rid)
+            self.assertEqual(manifest["human_review"],"not_checked")
+            self.assertEqual(len(manifest["repositories"]),1)
+            self.assertIsNone(manifest["repositories"][0]["url"])
+            self.assertTrue(all(digest(z.read(f["name"]))==f["sha256"] for f in manifest["files"]))
+            self.assertIn("Review before sharing",z.read("brief.md").decode())
+            self.assertNotIn(str(self.repo),z.read("manifest.json").decode())
+        err=self.inspect_cli("findings","export","direct","--brief","--recipient","Example insurer",
+                             "--run",rid,"--output",str(path),expected=1)
+        self.assertIn("already exists",err)
+        self.assertEqual(result["sha256"],digest(path.read_bytes()))
+        with Workflow(self.config,historical=True) as w:
+            with self.assertRaisesRegex(EvidenceError,"analyzed input"):
+                disclosure.copy_destination(w,rid,output=self.repo/"export.zip")
+            self.assertIsNone(safe_repository_url("https://user:secret@example.com/repo"))
+            self.assertIsNone(safe_repository_url("https://example.com/repo?token=secret"))
+            self.assertEqual(safe_repository_url("https://github.com/example/repo.git"),"https://github.com/example/repo.git")
+
     def test_disclosure_approval_and_tampering(self):
         rid=self.index()["run_id"]; eid=self.finish(rid)
         with Workflow(self.config,historical=True) as w:
@@ -401,9 +528,27 @@ class WorkflowTests(unittest.TestCase):
             pid=package["package_id"]
             self.assertNotIn("sources",disclosure.review(w,pid)["payload"]["evidence"][0])
             with self.assertRaisesRegex(EvidenceError,"approval"):disclosure.generate(w,pid)
-            with self.assertRaisesRegex(EvidenceError,"interactive"):disclosure.approve(w,pid)
+            # Do not depend on the test runner being attached to a terminal.
+            for stdin_tty,stdout_tty in ((False,False),(False,True),(True,False)):
+                with self.subTest(stdin_tty=stdin_tty,stdout_tty=stdout_tty), \
+                     patch("risk_evidence.disclosure.sys.stdin.isatty",return_value=stdin_tty), \
+                     patch("risk_evidence.disclosure.sys.stdout.isatty",return_value=stdout_tty), \
+                     patch("builtins.input") as prompt:
+                    with self.assertRaisesRegex(EvidenceError,"interactive"):disclosure.approve(w,pid)
+                    prompt.assert_not_called()
+            self.assertFalse(disclosure.review(w,pid)["already_approved"])
             with self.assertRaisesRegex(EvidenceError,"Invalid approval"):disclosure._record_approval(w,pid,"tester","bad")
-            disclosure._record_approval(w,pid,"synthetic test reviewer",package["sha256"])
+            with redirect_stdout(StringIO()), \
+                 patch("risk_evidence.disclosure.sys.stdin.isatty",return_value=True), \
+                 patch("risk_evidence.disclosure.sys.stdout.isatty",return_value=True):
+                for reviewer,confirmation in (("tester","bad"),("",package["sha256"])):
+                    with patch("builtins.input",side_effect=[reviewer,confirmation]):
+                        with self.assertRaisesRegex(EvidenceError,"cancelled or hash mismatch"):disclosure.approve(w,pid)
+                    self.assertFalse(disclosure.review(w,pid)["already_approved"])
+                with patch("builtins.input",side_effect=["synthetic test reviewer",package["sha256"]]):
+                    approval=disclosure.approve(w,pid)
+            self.assertEqual(approval["sha256"],package["sha256"])
+            self.assertEqual(approval["recipient"],"Example insurer")
             result=disclosure.generate(w,pid)
             self.assertFalse(result["transmitted"])
             self.assertEqual(Path(result["path"]).read_bytes(),Path(package["draft"]).read_bytes())

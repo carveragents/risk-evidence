@@ -1,0 +1,29 @@
+# AI risk evidence — insurer review package
+
+System: airline-risk
+Run: 20261224T133757Z-d7835074f29f
+Assessment: baseline
+Prepared for: Insurance firm
+Assessment date (UTC): 2026-12-24T13:48:56.859856+00:00
+Snapshot: provisional
+
+This is a machine-generated, source-scoped preliminary assessment. It is not an underwriting decision, a production audit, or a human-verified statement of control effectiveness.
+
+## Start here
+
+- [Underwriting brief](brief.md): business functions, workflows, capabilities, controls, selected observations, confidence and limitations.
+- [Information requests](information-request.md): targeted deployment and business-context questions for follow-up.
+- [Structured assessment](assessment.json) and [its JSON Schema](underwriting-brief.schema.json): selected machine-readable claims and relationships.
+- [Structured requests](information-request.json) and [their JSON Schema](information-request.schema.json): follow-up requests linked to functions and observations.
+- [Package manifest](manifest.json) and [its JSON Schema](manifest.schema.json): provenance, scan methods, revision/coverage information and SHA-256 checksums of accompanying files.
+
+## Source scope
+
+- repo-cd55624c2a1f — https://github.com/openai/openai-cs-agents-demo.git: commit 7115e7e47a342d98364ff03141e4f1638c9568ef; indexed worktree matches commit; 73 indexed files.
+
+The source inventory is not evidence of production deployment. Only selected findings and information requests are included; missing findings do not establish absence of risk.
+No source excerpts, full repository index, credentials, private execution logs, prompts or raw contextual attachments are deliberately included. Repository URLs and relative source locations are included only when requested; free text may still contain sensitive information.
+
+## Integrity
+
+The manifest lists SHA-256 hashes of every accompanying file except itself. The export command prints the ZIP SHA-256 separately. These hashes detect changes relative to a trusted copy; they are not a digital signature or independent attestation.

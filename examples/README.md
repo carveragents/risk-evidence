@@ -1,13 +1,55 @@
 # Examples
 
-## Public agent repositories
+## Current public assessment packages
 
-| Repository | Selected business functions | Assessment reports |
-| --- | --- | --- |
-| [OpenAI customer service demo](https://github.com/openai/openai-cs-agents-demo) | Airline FAQ and simulated compensation | [Markdown](public/reports/cs-demo-report.md) · [JSON](public/reports/cs-demo-report.json) |
-| [LangChain executive AI assistant](https://github.com/langchain-ai/executive-ai-assistant) | Email reply and calendar invitation | [Markdown](public/reports/executive-assistant-report.md) · [JSON](public/reports/executive-assistant-report.json) |
+Four provisional, flow-first source assessments of real public agent repositories. Each package includes the insurer brief, structured assessment, targeted information requests, their schemas and a provenance/checksum manifest. These are machine-generated source observations, not underwriting decisions or production-control attestations.
 
-The reports are bounded static pilots of two selected functions per repository, not current full protocol-2 scans. They contain actual public source citations, pinned revisions and explicit uncertainty. JSON includes the function findings, linked evidence records, system inventory and run context. [Pinned revisions and pilot methodology](public/README.md).
+| System / repository | Focus | Functions / workflows | Observations / requests | Package |
+| --- | --- | ---: | ---: | --- |
+| [Airline customer service](https://github.com/openai/openai-cs-agents-demo) | FAQ, booking and simulated compensation | 4 / 5 | 11 / 14 | [Brief](public/reports/airline-risk/brief.md) · [JSON](public/reports/airline-risk/assessment.json) · [Requests](public/reports/airline-risk/information-request.md) · [Package](public/reports/airline-risk/README.md) |
+| [Executive assistant](https://github.com/langchain-ai/executive-ai-assistant) | Email triage/replies, scheduling and preference learning | 4 / 4 | 10 / 13 | [Brief](public/reports/executive-risk/brief.md) · [JSON](public/reports/executive-risk/assessment.json) · [Requests](public/reports/executive-risk/information-request.md) · [Package](public/reports/executive-risk/README.md) |
+| [Trading agent](https://github.com/isianioui/Alpaca-AI-Trading-Agent) | Stock/options orders, position exits and simulation | 5 / 4 | 12 / 15 | [Brief](public/reports/trading-risk/brief.md) · [JSON](public/reports/trading-risk/assessment.json) · [Requests](public/reports/trading-risk/information-request.md) · [Package](public/reports/trading-risk/README.md) |
+| [CRM / deal flow](https://github.com/bobaoxu2001/dealflow-ai-agent) | Customer context, opportunity analysis, CRM updates and retrieval | 4 / 3 | 12 / 15 | [Brief](public/reports/crm-risk/brief.md) · [JSON](public/reports/crm-risk/assessment.json) · [Requests](public/reports/crm-risk/information-request.md) · [Package](public/reports/crm-risk/README.md) |
+
+[Reviewed revisions and reproduction instructions](public/README.md). Counts describe recorded business jobs, workflow links and selected observations; they do not measure control effectiveness or risk severity.
+
+## Fast path: two commands per repository
+
+After [installation](../README.md#install), configure an authorized provider key (environment or `.env`) and select a model available to your account. Register only systems that do not already exist. Each repository is an independent system.
+
+```sh
+risk-evidence systems init --system airline-risk --repo https://github.com/openai/openai-cs-agents-demo.git
+risk-evidence systems init --system executive-risk --repo https://github.com/langchain-ai/executive-ai-assistant.git
+risk-evidence systems init --system trading-risk --repo https://github.com/isianioui/Alpaca-AI-Trading-Agent.git
+risk-evidence systems init --system crm-risk --repo https://github.com/bobaoxu2001/dealflow-ai-agent.git
+
+for SYSTEM in airline-risk executive-risk trading-risk crm-risk; do
+  (
+    risk-evidence scan --system "$SYSTEM" --profile light \
+      --provider openai --model gpt-6.1-terra \
+      --max-requests 35 --max-input-chars 6000000 --allow-partial
+  )
+done
+```
+
+The light profile identifies material flow risks and maps potentially relevant criteria rather than assessing every clause. The scan commits structurally validated API drafts, seals the snapshot, and publishes the private canonical assessment plus execution logs. Exit code 2 means valid but provisional, not a failed scan; exit code 1 signals an error. A fresh scan uses the current checkout, which may differ from the pinned example revision. Neither automatic commit nor seal is human review. For a stopped open run, resume with `scan --system ID --run RUN_ID --allow-partial`. For an interactive run, see the walkthrough below.
+
+### Inspect and refine the current assessment
+
+```sh
+risk-evidence assessment show --system airline-risk
+risk-evidence assessment report --system executive-risk --format markdown
+risk-evidence assessment requests --system airline-risk --scope deployment --format json
+risk-evidence assessment requests --system airline-risk --scope business --format json
+risk-evidence assessment logs --system airline-risk
+risk-evidence assessment validate --system airline-risk
+risk-evidence assessment template --system airline-risk --question QUESTION_ID --finding FINDING_ID --format json > intake.json
+# Edit the template with a real attributed answer and any local attachment/anchor.
+risk-evidence assessment refine --system airline-risk --input intake.json
+risk-evidence assessment history --system airline-risk
+```
+
+The checked-in packages are selected source-scope summaries, not full private assessment bundles. A fresh scan or `assessment build` from an accepted snapshot produces the canonical scoped assessment. Do not include private runtime evidence, supplemental answers or execution logs in public examples. See the [intake contract](../README.md#review-and-progressively-refine-the-assessment) for contextual refinement.
 
 ## Complete CLI walkthrough
 
@@ -33,10 +75,10 @@ For the API route, authorize source transmission and set the provider's API key 
 ```sh
 risk-evidence systems models --system "$SYSTEM" --provider openai
 risk-evidence systems config --system "$SYSTEM" provider openai
-risk-evidence systems config --system "$SYSTEM" model semantic gpt-6.1-terra
+risk-evidence systems config --system "$SYSTEM" model default gpt-6.1-terra
 ```
 
-Later model-assisted stages inherit the previously committed model unless explicitly configured otherwise. Existing runs retain their recorded models: configuration changes require a new index run. In a coding-agent harness, use `stage begin STAGE` and let the harness fill the draft instead of using `stage run STAGE`; the show/validate/commit sequence below remains the same.
+All model-assisted stages inherit the configured default model unless explicitly overridden. If no model is configured, later stages can inherit the previously committed model for the same provider. Existing runs retain their recorded models: configuration changes require a new index run. In a coding-agent harness, use `stage begin STAGE` and let the harness fill the draft instead of using `stage run STAGE`; the show/validate/commit sequence below remains the same.
 
 ### 1. Index
 
@@ -131,9 +173,17 @@ risk-evidence findings evidence --system "$SYSTEM" history EVIDENCE_ID
 
 Stage and status commands default to the latest system run. Findings report, gaps, evidence list/show and export preparation default to the newest sealed/provisional snapshot; pin a historical snapshot with `--run RUN_ID`. The stage-specific history lists the same system run IDs.
 
-### Approved disclosure
+### Local disclosure
 
-The report is private. Select specific evidence IDs from the run; never send the whole report automatically.
+The report is private. Export the selected underwriting brief locally without approval:
+
+```sh
+risk-evidence findings export --system "$SYSTEM" direct --run "$RUN" \
+  --brief --recipient "Example insurer" --include-source-locations \
+  --output "./risk-evidence-output/$SYSTEM.zip"
+```
+
+This creates an explicitly unreviewed ZIP and prints the absolute path. Inspect it, then unpack into `examples/public/reports/<system>/` if suitable for public sharing. Keep the internal README, assessment, information requests, schemas and package manifest together. For optional interactive approval of selected evidence instead, use:
 
 ```sh
 risk-evidence findings export --system "$SYSTEM" prepare --run "$RUN" \
@@ -148,3 +198,32 @@ risk-evidence findings export --system "$SYSTEM" history
 Generated packages remain local. Replace placeholders with actual identifiers from the relevant command.
 
 See the [main README](../README.md) for storage, models, configuration, validation details and other command options. The [sample system configuration](system.example.yaml) shows the model preference for a manually checked-out public repository.
+
+Preview the concise underwriting summary with `risk-evidence assessment brief --system airline-risk` (add `--format json` for machine-readable output). Follow the main [README disclosure workflow](../README.md#share-a-brief-with-an-insurer-no-additional-model-calls) before sharing.
+
+## Refresh the four public packages
+
+Use the latest accepted snapshots without another scan or API call. A timestamped output directory preserves earlier ZIPs.
+
+```sh
+OUTPUT="./risk-evidence-output/$(date +%Y%m%d-%H%M%S)"
+for SYSTEM in airline-risk executive-risk trading-risk crm-risk; do
+  risk-evidence findings export --system "$SYSTEM" direct --brief \
+    --recipient "Insurance firm" --include-source-locations \
+    --output "$OUTPUT/$SYSTEM.zip"
+done
+```
+
+After inspecting the packages and confirming they contain only information intended for public sharing, extract all nine files per system:
+
+```sh
+for SYSTEM in airline-risk executive-risk trading-risk crm-risk; do
+  DEST="examples/public/reports/$SYSTEM"
+  mkdir -p "$DEST"
+  unzip -o "$OUTPUT/$SYSTEM.zip" -d "$DEST"
+done
+```
+
+`unzip -o` replaces the current example files. Keep each package intact so its manifest checksums remain valid. Review any changed counts or source revisions and update both READMEs. The direct ZIP explicitly records that human review has not been performed; the optional approval workflow is not required for this local export.
+
+A healthcare source scan is a possible additional demonstration, but no healthcare package is currently included here.

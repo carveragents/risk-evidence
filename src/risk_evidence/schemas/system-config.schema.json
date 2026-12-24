@@ -80,6 +80,10 @@
           "role": {
             "type": "string",
             "minLength": 1
+          },
+          "allow_api": {
+            "type": "boolean",
+            "description": "Explicit operator authorization to send document context to the configured API provider."
           }
         },
         "required": [

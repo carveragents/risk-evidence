@@ -28,11 +28,13 @@ def build_index(config_path, full=False):
     stage_dir = output / "runs" / run_id / "01-index"
     stage_dir.mkdir(parents=True, mode=0o700, exist_ok=False)
     manifest_path = stage_dir / "index-manifest.json"
+    from .function_findings import catalog
     manifest = {
         "schema_version": "1.0",
         "stage": "file_census",
         "stage_version": "1.0",
         "analysis_protocol": "2.0",
+        "catalog_version": catalog()["version"],
         "tool_version": __version__,
         "system_id": config["system_id"],
         "run_id": run_id,

@@ -20,6 +20,49 @@ def checked_refs(refs, verifier, required=True):
         verifier.check(ref)
 
 
+def supported_workflow_scope(workflow, agents, functions):
+    """Only retain nominated IDs that agree with the registered topology."""
+    aids = [aid for aid in workflow["agent_ids"] if aid in agents]
+    reachable = {fid for aid in aids for fid in agents[aid]["function_ids"]}
+    fids = [fid for fid in workflow["function_ids"] if fid in reachable and fid in functions]
+    return {**workflow, "agent_ids": aids, "function_ids": fids}
+
+
+def reconcile_workflow_scope(doc):
+    """Preserve incompatible nominations, never synthesize missing links."""
+    validate("business-discovery", doc)
+    agents = rows_by_id(doc["agents"])
+    functions = rows_by_id(doc["functions"])
+    rows_by_id(doc["workflows"])
+    review = doc.get("workflow_scope_review", [])
+    accepted = []
+    quarantined = set()
+    for workflow in doc["workflows"]:
+        narrowed = supported_workflow_scope(workflow, agents, functions)
+        if narrowed == workflow:
+            accepted.append(workflow)
+            continue
+        retain = bool(narrowed["agent_ids"] and narrowed["function_ids"])
+        review.append({"original_nomination": workflow, "disposition": "narrowed" if retain else "quarantined"})
+        if retain:
+            accepted.append(narrowed)
+        else:
+            quarantined.add(workflow["id"])
+        removed = [key + "=" + ", ".join(v for v in workflow[key] if v not in narrowed[key])
+                   for key in ("agent_ids", "function_ids") if workflow[key] != narrowed[key]]
+        doc["limitations"].append(workflow["id"] + ": workflow scope requires review (" + "; ".join(removed) + "). No missing links inferred.")
+    doc["workflows"] = accepted
+    if review:
+        doc["workflow_scope_review"] = review
+    for row in doc.get("topology_review", []):
+        if row["target_id"] in quarantined:
+            row.update(disposition="unresolved", target_id=None,
+                       rationale=row["rationale"] + " Target workflow quarantined for incompatible scope.")
+    return {"narrowed": sum(r["disposition"] == "narrowed" for r in review),
+            "quarantined": sum(r["disposition"] == "quarantined" for r in review),
+            "reviews": review}
+
+
 def validate_topology(doc, index, verifier):
     """Cross-check graph identities and multi-parent relationships."""
     functions = rows_by_id(doc["functions"])
@@ -58,6 +101,25 @@ def validate_topology(doc, index, verifier):
         else:
             require(row["target_id"] is None,"Unresolved topology nomination cannot have a target")
             checked_refs(row["sources"],verifier,required=False);review_complete=False
+    workflow_reviews = doc.get("workflow_scope_review", [])
+    seen_workflow_reviews = set()
+    for row in workflow_reviews:
+        original = row["original_nomination"]
+        wid = original["id"]
+        require(wid not in seen_workflow_reviews, "Duplicate workflow scope nomination")
+        seen_workflow_reviews.add(wid)
+        checked_refs(original["sources"], verifier)
+        narrowed = supported_workflow_scope(original, agents, functions)
+        require(narrowed != original, "Workflow scope nomination has no incompatibility")
+        retains_scope = bool(narrowed["agent_ids"] and narrowed["function_ids"])
+        if retains_scope:
+            require(row["disposition"] == "narrowed" and workflows.get(wid) == narrowed,
+                    "Workflow scope review does not match retained links")
+        else:
+            require(row["disposition"] == "quarantined" and wid not in all_ids,
+                    "Quarantined workflow must not be an active topology node")
+    if workflow_reviews:
+        review_complete = False
     # A genuinely discovered business function must be linked to one or more
     # agents and workflows; running drafts may remain incomplete.
     return (review_complete and bool(functions) and
@@ -90,7 +152,67 @@ def controls_template(index, discovery):
             "limitations":[]}
 
 
-def validate_controls(document, index, discovery, capabilities, verifier):
+TECHNICAL_TARGET_TYPES = frozenset({"component", "service", "external_dependency"})
+
+
+def technical_targets(discovery):
+    return {e["id"]: e for e in discovery.get("entities", []) if e["type"] in TECHNICAL_TARGET_TYPES}
+
+
+def reconcile_control_scope(document, discovery, capabilities):
+    """Keep supported targets and preserve unsupported nominations separately."""
+    validate("control-inventory", document)
+    technical = set(technical_targets(discovery))
+    business = {r["id"] for key in ("functions", "agents", "workflows") for r in discovery[key]}
+    business.update(r["id"] for r in capabilities["actions"])
+    moves, unresolved = [], []
+    for row in document["controls"]:
+        moved = [t for t in row["target_ids"] if t in technical]
+        if moved:
+            row["target_ids"] = [t for t in row["target_ids"] if t not in technical]
+            row["technical_target_ids"] = list(dict.fromkeys(row.get("technical_target_ids", []) + moved))
+            moves.append({"control_id": row["id"], "technical_target_ids": moved})
+        nominations = list(row.get("unresolved_targets", []))
+        for key, known in (("target_ids", business), ("technical_target_ids", technical)):
+            if key not in row:
+                continue
+            for target in row[key]:
+                if target not in known:
+                    entry = {"target_id": target, "proposed_field": key}
+                    if entry not in nominations:
+                        nominations.append(entry)
+            row[key] = [target for target in row[key] if target in known]
+        if nominations:
+            row["unresolved_targets"] = nominations
+            note = "Unresolved control applicability: " + ", ".join(n["target_id"] for n in nominations) + ". Target relationships not established by discovery."
+            if note not in row["limitations"]:
+                row["limitations"].append(note)
+            unresolved.append({"control_id": row["id"], "nominations": nominations})
+    return {"moved_target_count": sum(len(m["technical_target_ids"]) for m in moves), "moves": moves,
+            "unresolved_target_count": sum(len(r["nominations"]) for r in unresolved), "unresolved": unresolved}
+
+
+def validate_control_scope(row, business_ids, technical_ids):
+    unknown = sorted(set(row["target_ids"]) - business_ids)
+    require(not unknown, "Control scope references unknown or non-business target: "+row["id"]+" — "+", ".join(unknown))
+    unknown = sorted(set(row.get("technical_target_ids", [])) - technical_ids)
+    require(not unknown, "Control scope references unknown or non-technical target: "+row["id"]+" — "+", ".join(unknown))
+    unresolved = row.get("unresolved_targets", [])
+    require(bool(row["target_ids"] or row.get("technical_target_ids") or unresolved), "Control scope requires at least one supported target or explicit unresolved nomination: "+row["id"])
+    seen = set()
+    for n in unresolved:
+        field, target = n["proposed_field"], n["target_id"]
+        require(field in ("target_ids", "technical_target_ids"), "Invalid unresolved control field")
+        # A technical target proposed in the business field must be moved, not quarantined.
+        require(target not in (business_ids | technical_ids if field == "target_ids" else technical_ids),
+                "Supported control target cannot be unresolved: "+target)
+        require((field, target) not in seen, "Duplicate unresolved control nomination")
+        seen.add((field, target))
+    if unresolved:
+        require(bool(row["limitations"]), "Unresolved control scope requires limitations")
+
+
+def validate_controls(document, index, discovery, capabilities, verifier, catalog_version=None):
     validate("control-inventory", document)
     require((document["system_id"], document["run_id"]) == (index["system_id"], index["run_id"]), "Control inventory run/system mismatch")
     controls = rows_by_id(document["controls"])
@@ -101,14 +223,14 @@ def validate_controls(document, index, discovery, capabilities, verifier):
     coverage = rows_by_id(document["function_coverage"], "function_id")
     require(set(coverage) == set(functions), "Every business function needs control discovery coverage")
     for row in controls.values():
-        require(set(row["target_ids"]) <= set(nodes), "Control scope references unknown business function, agent, workflow or capability")
+        validate_control_scope(row,set(nodes),set(technical_targets(discovery)))
         checked_refs(row["sources"], verifier)
-        require(set(row["signal_ids"]) <= set(signals()), "Unknown insurer signal reference")
+        require(set(row["signal_ids"]) <= set(signals(catalog_version)), "Unknown insurer signal reference")
         if row["implementation_state"] != "implemented":
             require(bool(row["limitations"]), "Uncertain or stated-only control requires limitations")
     for row in coverage.values():
         checked_refs(row["sources"], verifier, required=row["status"]=="inspected")
-    return all(r["status"]=="inspected" for r in coverage.values()) and all(c["implementation_state"]!="uncertain" for c in controls.values())
+    return all(r["status"]=="inspected" for r in coverage.values()) and all(c["implementation_state"]!="uncertain" and not c.get("unresolved_targets") for c in controls.values())
 
 
 def assessment_entities(discovery, capabilities=None, controls=None):
@@ -135,5 +257,5 @@ def relationship_edges(discovery, capabilities, controls):
     result += [link(w["id"], f, "supports") for w in discovery["workflows"] for f in w["function_ids"]]
     result += [link(w, a["id"], "contains") for a in capabilities["actions"] for w in a["workflow_ids"]]
     result += [link(agent, a["id"], "performs") for a in capabilities["actions"] for agent in a["agent_ids"]]
-    result += [link(c["id"], target, "constrains") for c in controls["controls"] for target in c["target_ids"] if c["implementation_state"]=="implemented"]
+    result += [link(c["id"], target, "constrains") for c in controls["controls"] for target in c["target_ids"]+c.get("technical_target_ids",[]) if c["implementation_state"]=="implemented"]
     return result

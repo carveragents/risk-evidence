@@ -73,6 +73,9 @@ class Workflow:
     def protocol(self,rid):
         return self.json_artifact(rid,"index","index-manifest.json").get("analysis_protocol","1.0")
 
+    def catalog_version(self,rid):
+        return self.json_artifact(rid,"index","index-manifest.json").get("catalog_version","insurer-v1.0")
+
     def pipeline_stages(self,rid):
         version=self.protocol(rid)
         require(version in ("1.0","2.0"),"Unsupported analysis protocol")
@@ -112,14 +115,14 @@ class Workflow:
                 "started_at":r["started"],"completed_at":completed,"state":state,"config_hash":r["config_hash"],
                 "config":self.config,"repositories":index["repositories"],"additional_evidence":index["additional_evidence"],
                 "harness":None,"model":None,"scope":{"source_fingerprint":source_fingerprint(index),
-                "stage_metadata":self.registry.stages(rid),"catalog_version":catalog()["version"]},"categories_inspected":[],"categories_skipped":[],
+                "stage_metadata":self.registry.stages(rid),"catalog_version":self.catalog_version(rid)},"categories_inspected":[],"categories_skipped":[],
                 "limitations":["Static and harness-derived evidence; no certification, production assertion or risk score."],
                 "errors":[],"tools":["risk-evidence"]}
 
     def finding_template(self,rid,review_date=None):
         rows=[]
         for f in self.functions(rid)["functions"]:
-            for sid in signals():
+            for sid in signals(self.catalog_version(rid)):
                 rows.append({"function_id":f["id"],"signal_id":sid,"applicability":"unknown",
                     "status":"could_not_be_determined","finding":"Awaiting investigation","proof":[],
                     "context":{"review_date":review_date or now()[:10],"scope":[],"scope_complete":False,"out_of_scope":[],"limitations":["Not inspected"]},
@@ -127,7 +130,7 @@ class Workflow:
                               "reviewer":None,"review_date":None},
                     "test":{"result":"not_observed","tested_version":None,"executed_on":None,"same_version":"not_applicable","notes":""},
                     "conflicting":False,"mechanism_state":"unknown","inspection_state":"not_inspected"})
-        return {"schema_version":"1.0","catalog_version":catalog()["version"],"system_id":self.config["system_id"],"run_id":rid,"findings":rows}
+        return {"schema_version":"1.0","catalog_version":self.catalog_version(rid),"system_id":self.config["system_id"],"run_id":rid,"findings":rows}
 
     def draft_dir(self,rid,name): return self.root/"runs"/rid/"drafts"/name
 
@@ -227,11 +230,23 @@ class Workflow:
                 require(set(e["classification"])<= {"not_found","could_not_be_determined","inferred"} and bool(e["limitations"]),
                         "Unsupported evidence requires explicit uncertainty and limitations")
         validate_findings(findings,self.inventory_doc(rid),records,self.manifest(rid),require_complete=require_complete)
-        incomplete=False
+        from .flow_risk import validate_context
+        if self.protocol(rid)=="2.0":
+            validate_context(records,findings,self.functions(rid),self.json_artifact(rid,"actions","action-inventory.json"),self.json_artifact(rid,"controls","control-inventory.json"))
+        incomplete=findings.get("analysis_mode")=="flow_first"
         for f in findings["findings"]:
             require("mechanism_state" in f and "inspection_state" in f,"Staged findings require mechanism and inspection states")
-            if f["inspection_state"]!="inspected" or f["status"]=="could_not_be_determined":
+            if f["inspection_state"]!="not_inspected":
+                require(f["finding"]!="Awaiting investigation","An investigated signal needs a specific finding or missing-evidence explanation")
+            # Scope coverage is not a claim of control effectiveness. A signal
+            # that requires specifically identified deployment/business evidence
+            # can be fully accounted for by the isolated source assessment.
+            # Actual missed inspections, inaccessible local files or unresolved
+            # source interpretation remain incomplete.
+            if f["inspection_state"] not in ("inspected","external_only"):
                 incomplete=True
+            if f["inspection_state"]=="external_only":
+                require(bool(f["context"]["limitations"] or f["context"]["out_of_scope"]),"External-only finding needs a specific external evidence limitation")
             if f["status"]=="not_found": require(f["inspection_state"]=="inspected","Not found requires actual inspection")
             if f["applicability"]=="not_applicable": require(f["mechanism_state"]=="not_applicable","Applicability and mechanism state disagree")
         return not incomplete
@@ -260,8 +275,13 @@ class Workflow:
         elif name=="actions":
             complete=discovery.validate_actions(docs["action-inventory.json"],index,self.structural(rid),self.functions(rid),verifier)
         elif name=="controls":
-            complete=topology.validate_controls(docs["control-inventory.json"],index,self.functions(rid),self.json_artifact(rid,"actions","action-inventory.json"),verifier)
+            complete=topology.validate_controls(docs["control-inventory.json"],index,self.functions(rid),self.json_artifact(rid,"actions","action-inventory.json"),verifier,self.catalog_version(rid))
         else:
+            plan=self.root/"runs"/rid/"scan-plan.json"
+            if plan.exists() or plan.is_symlink():
+                require(plan.is_file() and not plan.is_symlink(),"Unsafe scan plan")
+                profile=read_json(plan)["profile"]
+                require((docs["function-findings.json"].get("analysis_mode")=="flow_first")==(profile=="light"),"Evidence mode differs from the run's scan profile")
             complete=self.validate_evidence(rid,docs["evidence.jsonl"],docs["function-findings.json"],verifier)
         complete=complete and all(self.get_stage(rid,p,True)["status"]=="complete" for p in inputs)
         return complete
@@ -284,6 +304,8 @@ class Workflow:
             docs["api-run.json"]=metadata
         status="complete" if complete else "incomplete"
         require(complete or allow_partial,"Stage has incomplete coverage; resolve gaps or explicitly use --allow-partial")
+        from .stage_coverage import coverage_gaps
+        gaps=coverage_gaps(self,rid,name,docs,inputs,complete=complete)
         assert_fresh(index,self.config)
         dest=self.root/"runs"/rid/("05-evidence" if name=="evidence" and self.protocol(rid)=="1.0" else DIRS[name])
         with self.registry.transaction():
@@ -302,7 +324,7 @@ class Workflow:
             path=dest/"stage-manifest.json"; dump(path,manifest)
             artifacts[path.name]={"path":str(path.relative_to(self.root)),"sha256":digest(path.read_bytes())}
             self.registry.record_stage(rid,name,status,inputs,artifacts,stage["started"],manifest["completed"],stage["harness"],stage["model"])
-        return {"run_id":rid,"stage":name,"status":status,"artifacts":artifacts}
+        return {"run_id":rid,"stage":name,"status":status,"artifacts":artifacts,"coverage_gaps":gaps}
 
     def seal(self,rid,allow_partial=False):
         index=self.current(rid)
@@ -312,6 +334,8 @@ class Workflow:
         findings=self.json_artifact(rid,"evidence","function-findings.json")
         records=list(jsonl(evidence_path))
         self.validate_evidence(rid,records,findings,SourceVerifier(index,self.config))
+        from .evidence_quality import inspect as inspect_evidence_quality
+        quality=inspect_evidence_quality(index,self.config)
         assert_fresh(index,self.config)
         completed=now()
         with self.registry.transaction():
@@ -326,6 +350,7 @@ class Workflow:
                 self.registry.db.execute("INSERT INTO observations VALUES (?,?,?,?,?,?)",(rid,record["id"],record["revision"],dh,ph,canonical(record).decode()))
             write_jsonl(target/"evidence.jsonl",records)
             dump(target/"function-findings.json",findings)
+            dump(target/"evidence-quality.json",quality)
             dump(target/"system-inventory.json",self.inventory_doc(rid))
             actions=self.json_artifact(rid,"actions","action-inventory.json")
             if self.protocol(rid)=="2.0":
@@ -345,13 +370,16 @@ class Workflow:
             manifest=self.manifest(rid,completed,"complete" if status=="sealed" else "incomplete")
             manifest["scope"]["snapshot_artifacts"]={p.name:{"path":str(p.relative_to(self.root)),"sha256":digest(p.read_bytes())} for p in target.iterdir()}
             manifest["scope"]["snapshot_status"]=status
-            group_categories={s["id"]:g["taxonomy_category"] for g in catalog()["groups"] for s in g["signals"]}
+            group_categories={s["id"]:g["taxonomy_category"] for g in catalog(self.catalog_version(rid))["groups"] for s in g["signals"]}
             coverage={}
             for f in findings["findings"]:
                 cat=group_categories[f["signal_id"]]
                 stats=coverage.setdefault(cat,{})
                 state=f["inspection_state"]
                 stats[state]=stats.get(state,0)+1
+            if findings.get("analysis_mode")=="flow_first":
+                manifest["scope"]["analysis_mode"]="flow_first"
+                manifest["scope"]["flow_limitations"]=findings["flow_limitations"]
             manifest["scope"]["category_coverage"]=coverage
             manifest["categories_inspected"]=sorted(k for k,v in coverage.items() if v.get("inspected"))
             manifest["categories_skipped"]=sorted(k for k,v in coverage.items() if not v.get("inspected"))

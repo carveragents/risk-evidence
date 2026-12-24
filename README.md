@@ -2,7 +2,9 @@
 
 Local technical evidence collection for insurance underwriting of AI systems. It documents evidence **per business function**, linking agents, applications, workflows, capabilities and controls to source evidence. It does not calculate risk scores, determine insurability, or certify compliance.
 
-**Version 0.4.0 · Early open-source implementation.** Run the deterministic CLI with a coding-agent harness (Codex, Claude Code, etc.) or explicitly use the OpenAI/OpenRouter API for model-assisted stages. The incremental index, staged validation, persistent registry, historical queries and local approval-gated summary export are implemented. See [known limitations and remaining work](TODO.md).
+**Version 0.6.1 · Flow-first assessment preview.** Run the deterministic CLI with a coding-agent harness (Codex, Claude Code, etc.) or explicitly use the OpenAI/OpenRouter API for model-assisted stages. The incremental index, staged validation, three-scope assessment bundle, attributed contextual refinements, historical queries and local summary export (optional approval workflow) are implemented. See [known limitations and remaining work](TODO.md).
+
+**Assessment architecture:** [Baseline assessment v2 and output contract](docs/assessment-v2.md) describes the three scopes, current portable schema 2.0 and remaining design work, including materiality-driven collection and headless/scheduled execution. New automated scans use a bounded flow-first risk pass by default. The legacy exhaustive matrix remains an explicit comparison/debug mode; its results are not interchangeable with the light profile.
 
 ## Pipeline overview
 
@@ -16,21 +18,26 @@ flowchart TB
   discover["3 · DISCOVER<br/>Business functions, agents and workflows"]
   capabilities["4 · CAPABILITIES<br/>Actions, autonomy and effects"]
   controls["5 · CONTROLS<br/>Enforcement, limits and protected scope"]
-  evidence["6 · EVIDENCE<br/>46 signals per business function"]
+  evidence["6 · RISK CONTEXT<br/>Material flows → risks → triggered criteria"]
   seal["7 · SEAL<br/>Accepted, hash-checked snapshot"]
+  assessment["ISOLATED CODEBASE<br/>Portable assessment + questions + execution logs"]
+  context["OPTIONAL CONTEXT<br/>Deployment and business documents, Q&A, reviews"]
+  refinement["REFINED ASSESSMENT<br/>Attributed claims + parent-linked revision"]
   internal["INTERNAL REVIEW<br/>Reports · gaps · run comparison"]
-  disclosure["APPROVED DISCLOSURE<br/>Select evidence → human approval → local export"]
+  disclosure["LOCAL DISCLOSURE<br/>Select brief/evidence → direct or reviewed export"]
 
   source --> index --> semantic --> discover --> capabilities --> controls --> evidence --> seal
-  seal --> internal
+  seal --> assessment --> internal
+  assessment --> refinement
+  context --> refinement
   seal --> disclosure
 
   classDef local fill:#e6edf7,stroke:#50678c,color:#172c4c,stroke-width:1.5px
   classDef assisted fill:#e8f3f1,stroke:#398476,color:#164a43,stroke-width:1.5px
   classDef review fill:#fff1d9,stroke:#ad7829,color:#583b11,stroke-width:1.5px
-  class source,index,seal local
+  class source,index,seal,assessment,refinement local
   class semantic,discover,capabilities,controls,evidence assisted
-  class internal,disclosure review
+  class internal,disclosure,context review
 ```
 
 **Blue:** deterministic CLI · **Green:** model-assisted analysis · **Amber:** review and disclosure.
@@ -47,18 +54,18 @@ flowchart LR
   commit --> next["Next stage"]
 ```
 
-The CLI does not proceed past uncommitted prerequisites. Index and seal run locally without a model. JSON/JSONL files are the canonical outputs; the table and Markdown views are for review. Findings reports open with a per-business-function evidence-status summary and compact signal tables. Linked evidence and review-context sections hold the original IDs, source references, hashes, methods, test details and limitations without repeating them in every finding.
+The CLI does not proceed past uncommitted prerequisites. Index and seal run locally without a model. JSON/JSONL files are the canonical outputs; the table and Markdown views are for review. Flow-first reports open with material scenarios, mapped criteria, controls and follow-up evidence requests. The exhaustive profile retains per-business-function signal tables. Linked evidence and review-context sections hold the original IDs, source references, hashes, methods, test details and limitations without repeating them in every finding.
 
 ## Example assessment reports
 
-Start with **real public agent repositories**. Each historical sample uses actual source references and a pinned Git commit, with two selected business functions and 92 insurer-signal findings. These are bounded static pilots, not full protocol-2 scans or production assurances.
+Four real public agent repositories, assessed at recorded Git commits using the light profile. The provisional, source-scoped examples are selected observations and questions for follow-up, not underwriting decisions or production assurance.
 
-| Public repository | Selected functions | Sample reports |
-| --- | --- | --- |
-| [OpenAI customer service demo](https://github.com/openai/openai-cs-agents-demo) | Airline FAQ, simulated compensation | [Markdown](examples/public/reports/cs-demo-report.md) · [JSON](examples/public/reports/cs-demo-report.json) |
-| [LangChain executive AI assistant](https://github.com/langchain-ai/executive-ai-assistant) | Email reply, calendar invitation | [Markdown](examples/public/reports/executive-assistant-report.md) · [JSON](examples/public/reports/executive-assistant-report.json) |
-
-For an insurer-facing overview, see the [executive assistant evidence brief](examples/public/reports/executive-assistant-insurer-brief.md), based on a separate later provisional four-function run. It is a manually curated public-repository demonstration, not an approved disclosure.
+| System / repository | Focus | Functions / workflows | Observations / requests | Package |
+| --- | --- | ---: | ---: | --- |
+| [Airline customer service](https://github.com/openai/openai-cs-agents-demo) | FAQ, booking and simulated compensation | 4 / 5 | 11 / 14 | [Brief](examples/public/reports/airline-risk/brief.md) · [JSON](examples/public/reports/airline-risk/assessment.json) · [Requests](examples/public/reports/airline-risk/information-request.md) · [Package](examples/public/reports/airline-risk/README.md) |
+| [Executive assistant](https://github.com/langchain-ai/executive-ai-assistant) | Email triage/replies, scheduling and preference learning | 4 / 4 | 10 / 13 | [Brief](examples/public/reports/executive-risk/brief.md) · [JSON](examples/public/reports/executive-risk/assessment.json) · [Requests](examples/public/reports/executive-risk/information-request.md) · [Package](examples/public/reports/executive-risk/README.md) |
+| [Trading agent](https://github.com/isianioui/Alpaca-AI-Trading-Agent) | Stock/options orders, position exits and simulation | 5 / 4 | 12 / 15 | [Brief](examples/public/reports/trading-risk/brief.md) · [JSON](examples/public/reports/trading-risk/assessment.json) · [Requests](examples/public/reports/trading-risk/information-request.md) · [Package](examples/public/reports/trading-risk/README.md) |
+| [CRM / deal flow](https://github.com/bobaoxu2001/dealflow-ai-agent) | Customer context, opportunity analysis, CRM updates and retrieval | 4 / 3 | 12 / 15 | [Brief](examples/public/reports/crm-risk/brief.md) · [JSON](examples/public/reports/crm-risk/assessment.json) · [Requests](examples/public/reports/crm-risk/information-request.md) · [Package](examples/public/reports/crm-risk/README.md) |
 
 [Complete example CLI walkthrough](examples/README.md) · [Pinned revisions and reproducibility](examples/public/README.md).
 
@@ -78,6 +85,101 @@ Alternatively, after installing dependencies in your environment, run `./risk-ev
 
 Load [the portable skill](skills/risk-evidence/SKILL.md) in Codex, Claude Code or another agent harness that supports skills, or provide its instructions to the harness manually. Install the CLI on the harness's PATH separately. Model selection in harness mode is owned by the harness; no API keys are required in that mode.
 
+## Quick start: automated API scan
+
+For a public repository (or an authorized private repository), initialize once, then use one command to run index, semantic understanding, discovery, capabilities, controls, evidence collection, validation, commit and seal. This mode sends approved source context to the configured API provider and incurs model charges.
+
+```sh
+risk-evidence systems init --system airline-risk --repo https://github.com/openai/openai-cs-agents-demo.git
+risk-evidence scan --system airline-risk --profile light --provider openai --model gpt-6.1-terra --max-requests 35 --max-input-chars 6000000 --allow-partial
+```
+
+Use a model ID accessible to your provider, with the key in your environment or local/global `.env`. Without `--model`, use the configured per-stage or environment model preferences. **Scan automatically commits structurally validated drafts**; it does not assert human review, run target tests, or approve external disclosure. The default light profile deliberately leaves uninvestigated candidates and criteria unresolved; use `--allow-partial` to accept a provisional baseline (exit code 2). The explicit `--profile exhaustive` retains the prior per-function questionnaire investigation and can be used when clause-level evidence is specifically needed. A complete sealed scan returns 0; errors return 1. In light scans the request and cumulative serialized-input-byte limits are shared across all remaining stages in one invocation; in exhaustive scans they are per stage. These are not dollar caps; provider output tokens, costs and utilization vary. Limits reset when explicitly resuming. A retry must explicitly select the printed open run ID:
+
+```sh
+risk-evidence scan --system airline-risk --run RUN_ID --provider openai --model gpt-6.1-terra --allow-partial
+```
+
+The scan publishes a private portable bundle at `~/.risk-evidence/systems/SYSTEM/runs/RUN_ID/assessment/` (or configured output), with `manifest.json`, `assessment.json`, `execution.json`, `execution-events.jsonl`, `schemas/` and human-readable `reports/report.md`, `reports/brief.md` and `reports/execution.md`. `json_report` now points to the schema-2.0 `assessment.json`; the previous questionnaire-shaped JSON remains available via `findings report --format json`. Scan no longer writes duplicate legacy report files. If publication was interrupted after seal, repeat `scan --run RUN_ID` or use `assessment build`; no model calls are needed for that sealed run. Historical status fields and sealed artifacts are unchanged. Missing deployment/business inputs alone do not make a source scan provisional.
+
+In the **exhaustive profile only**, the evidence stage groups up to ten insurer findings for one business function into each ordinary API conversation, with four independent conversations running concurrently by default (not the provider's Batch API). Set `--workers 1` for serial execution or `--workers 2` through `--workers 8` to tune concurrency on `scan` or `stage run evidence`. All workers share a single atomic request/input-byte budget per invocation, and completed responses are checkpointed immediately and merged in deterministic order. The pipeline stages themselves remain sequential. On provider failure, no new conversations are scheduled and successful in-flight conversations are checkpointed; resume the same open run. Lower concurrency if you encounter provider rate limits. Stop any earlier invocation before resuming; do not run two scans against the same open run concurrently.
+
+For exhaustive catalog v1.1 evidence, the context is compact and centered on the requested function and signals. Historical identity hints are restricted to requested evidence categories (including shared identities), without retransmitting prior claims or source anchors. Prerequisite notes retain topology links, shared controls, file dependencies and abbreviated summaries; compact file references resolve through the complete source catalog. The source scope and proof validators are unchanged. Context hints are not sufficient to establish absence. Matching batch checkpoints are reusable only under the recorded input and prompt/batch versions; prompt changes in 0.5.0 require a fresh run or matching checkpoint; newly generated batches record context version, context and instruction hashes, and context size, with mixed context versions summarized in the stage audit. Conversations still resend their accumulated history because provider storage is disabled; the byte budget counts all serialized requests, not only unique source bytes.
+
+### What the light profile changes
+
+The same validated index, semantics, discovery, capabilities and controls stages run first. Light groups semantic inputs into larger bounded chunks and skips the repeated discovery candidate follow-up conversations; the original structural ledger still records unresolved leads. Controls are inventoried once without filling the insurer catalog.
+
+The last stage uses at most two ordinary model requests (plus transient retries): (1) reason about up to 12 material risk scenarios using compact topology and bounded excerpts from actual accepted source anchors, with ordered flow steps, relevant shared controls, conditional consequence and a concrete follow-up; (2) map these scenarios to potentially relevant catalog criteria. The second call sees only risk summaries and criterion questions, not repository text. This is a **relevance mapping**; neither mapped nor unmapped criteria have been independently assessed. The canonical assessment records scenario evidence with `attributes.flow_risk`, stable local IDs based on scenario keys, and sparse contextual links in the legacy findings collection for existing Q&A/refinement interfaces. `analysis_mode: flow_first` and `flow_limitations` distinguish this from the exhaustive profile. The model's scenario-key stability remains a best-effort convention. Scope is bounded and materiality-oriented, not a complete source audit. No target tests run.
+
+Each API request explicitly states its insurance due-diligence and defensive engineering purpose and requests JSON in an input message (not merely in the top-level API instructions). The scanner does not perform offensive security testing or execute target actions.
+
+The flow-first scan distinguishes a **source-supported failure hypothesis** (a specific source path can contradict a defined functional outcome, such as reporting success after failure) from an **underwriting inquiry** (a routine action or control concern whose relevance depends on the business context). Neither establishes insurance materiality. New scenarios include the classification basis and a specific materiality question in the machine-readable `underwriting` object; this is a request for business and deployment evidence, not a severity rating. Earlier flow-first scenarios without an explicit classification are conservatively projected as inquiries without a new model call or alteration of their sealed snapshots. New assessments use briefing schema 1.4; earlier assessments can still produce schema 1.3 briefs, and existing 1.0–1.3 approval packages retain their exact contracts.
+
+An incomplete stage prints concrete coverage gaps (counts and dispositions) and inherited incomplete prerequisites as separate progress lines. For example, capability coverage can be locally resolved while the stage is recorded incomplete because discovery is incomplete. The light evidence pass explains its deliberately bounded scope and, when applicable, unavailable criteria mapping. The same derived explanations appear in `stage show` / `stage validate` and their JSON `coverage_gaps` collection. They are not new source findings and require no API calls.
+
+If the final relevance-mapping request alone is rejected with HTTP 400 (`invalid_request_error`, parameter `input`), the light profile retains the validated scenarios under its explicit `--allow-partial` policy. The assessment remains provisional, each scenario records `criteria_mapping_state: unavailable`, criterion links remain empty, and the brief and JSON explain the missing mapping. Information requests remain available. Other provider errors or structurally invalid mappings still stop the stage; no rejected model response is accepted.
+
+The stage can also be invoked on an existing indexed run with committed prerequisites and no evidence stage: `risk-evidence stage run evidence --system SYSTEM --run RUN_ID --profile light --allow-partial`. The profile is pinned to that run; stop before creating a conflicting evidence draft. A successful risk-context response is checkpointed before criteria mapping; a retry on the same run can reuse it. Old exhaustive runs remain readable without rerunning. Compare runs only within the same profile.
+
+For step-by-step review before each commit, use the staged workflow below. A manual `seal commit` also publishes the portable baseline.
+
+## Share a brief with an insurer (no additional model calls)
+
+Preview the short materiality-led summary of the latest finished assessment, including old exhaustive runs. It selects up to eight legacy source observations (adverse paths first, diverse control families), or up to twelve flow-first scenarios. The machine-readable view uses the same source data.
+
+```sh
+risk-evidence assessment brief --system airline-risk
+risk-evidence assessment brief --system airline-risk --format json
+risk-evidence assessment information-request --system airline-risk
+risk-evidence assessment information-request --system airline-risk --format json
+risk-evidence findings export --system airline-risk direct --brief --recipient "Example insurer" --include-source-locations
+```
+
+The brief is organized by business function and workflow, with a workflow summary, capabilities and autonomy, directly targeted controls, broader controls (applicability not established), and linked source observations. Shared observations are detailed once and referenced from other affected workflows; unallocated items remain separate. The structured `function_assessments` links the existing IDs without inventing relationships. Each topology, capability, control and risk observation has an ordinal evidence-support score: **0** unassessed, **1** limited/indirect indexed reference, **2** source-anchored implementation/configuration lines, **3** independently corroborated (reserved, never assigned by the source-only projection). This is not a likelihood, model probability, severity or control-effectiveness score. Conditional exposure has its own confidence field (0 until independently established); all scores have rationales. Information requests use schema 1.1 and annotate affected business function names and IDs. Existing completed scans can produce the updated brief without rerunning the scan or altering the sealed assessment.
+
+At seal, a bounded deterministic **evaluation evidence consistency** check records recognized stored evaluation JSON reports, comparison run-ID and metric mismatches, and explicit README file-specific claims that conflict with stored metrics or regression flags. It is independent of the API/harness and requires no model calls or target-code execution. New snapshots include `evidence-quality.json`; portable assessments embed `evidence_quality` and schema 1.4 briefs disclose the summary and targeted system-level requests (not assumed workflow associations). Unrecognized formats and empty findings do not establish evidence integrity. Earlier sealed snapshots and approved packages remain unchanged.
+
+Omit `--include-source-locations` to exclude repository-relative file/line references. This package deliberately does not contain raw excerpts, full private assessments, local checkout paths, execution logs, prompts or attached context claims. Selected summaries may still contain confidential information and must be reviewed. `prepare` creates a private `draft.zip` and prints its package ID and SHA-256. The local interactive reviewer must enter their name and the exact hash to approve disclosure to the named recipient. Only `generate` creates the exact `approved.zip` under the system's `disclosures/PACKAGE_ID/` directory. It contains `brief.md`, `assessment.json`, `underwriting-brief.schema.json`, `information-request.md`, `information-request.json` and `information-request.schema.json`. The brief includes the same request register: shared deployment, business mandate and change-history requests plus targeted scenario-linked requests with evidence types, respondent roles, priority, rationale and existing contextual question/finding IDs. Related attributed responses are marked for review, not treated as verified closure. A scenario with no catalog mapping still produces an information request; without question/finding links, it requires an offline response until direct scenario intake is supported. No files are sent automatically. Approval is local disclosure authorization, not independent checking of factual claims. Package review displays the verified workflow-oriented brief instead of recursively printing JSON keys (older package versions retain the separate named workflow-to-function-to-agent table); use `review PACKAGE_ID --format json` or inspect the exact ZIP for the complete machine-readable payload.
+
+## Review and progressively refine the assessment
+
+| Scope | What the assessment can establish | Typical additional inputs |
+| --- | --- | --- |
+| Isolated codebase | Mapped capabilities, source-enforced controls, potential exposure, test definitions and source-backed observations. | Source code, README, configuration and tests. |
+| Production deployment | Context about actual deployment, identities, versions, operating conditions and observed behavior, as supported by supplied evidence. | Other service repos, infrastructure, redacted test/production traces, configuration and logs. |
+| Business function | Context about approved mandates, workflow, intended outcomes, authority, limits and ownership. | PRDs, policies, user Q&A and leadership reviews. |
+
+The primary scan is source inspection (bounded and materiality-driven by default). The other scopes start as `not_provided` unless explicitly scoped contextual inputs are supplied. A codebase finding is not proof of deployment activation or stakeholder authorization. Source observations, conditional capability scenarios and attributed context remain separate. Test and production profiles are not conflated.
+
+```sh
+# Latest finished run and latest assessment revision by default
+risk-evidence assessment show --system airline-risk
+risk-evidence assessment brief --system airline-risk
+risk-evidence assessment brief --system airline-risk --format json
+risk-evidence assessment report --system airline-risk --format markdown
+risk-evidence assessment requests --system airline-risk --scope deployment --format json
+risk-evidence assessment requests --system airline-risk --scope business --format json
+risk-evidence assessment logs --system airline-risk
+risk-evidence assessment validate --system airline-risk
+risk-evidence assessment history --system airline-risk
+```
+
+To add context, choose a question ID and the affected finding ID(s) from the JSON request register. Generate a blank intake template, supply the attributed answer and optionally attach a local document/trace reference:
+
+```sh
+risk-evidence assessment template --system airline-risk --question QUESTION_ID --finding FINDING_ID --format json > intake.json
+# Edit intake.json: fill author, role, statement, date, scope/profile, and stance.
+# For a document, set kind=document, attachment (local path) and anchor (page/section/event).
+risk-evidence assessment refine --system airline-risk --input intake.json
+risk-evidence assessment history --system airline-risk
+risk-evidence assessment report --system airline-risk
+```
+
+Repeat `--finding` for multiple explicitly covered findings. Deployment entries require `environment` (`production`, `test`, `staging`, `development`, `unknown`) and `profile`; add `observed_version` if known. `kind` is `document`, `qa`, or `review`; `stance` is `information`, `confirm`, `qualify`, `dispute`, or `unknown`. The documented [intake schema](src/risk_evidence/schemas/assessment-intake.schema.json) is the machine contract. Attachment bytes are hashed locally, not copied, parsed or transmitted by refinement; the submitter or harness must supply the relevant statement and precise anchor. Review identity and authority are declared, not independently authenticated. A response may narrow the questions or dispute a claim; the source finding is not overwritten and the claim is not promoted to proof merely by submission. Refinement creates a new, parent-bound revision in `runs/RUN_ID/refinements/` without calling a model. Preserve the exact intake and authorized original document externally if independent verification is needed.
+
+An external consumer can validate a copied private bundle using `risk-evidence assessment validate --path /path/to/assessment`. JSON Schema definitions and SHA-256 artifact digests are included; this is local integrity/linkage validation, not cryptographic signing or factual attestation. Review and approve a separate shareable package before sending anything outside the organization. The existing `findings export` applies only to selected sealed snapshot evidence, not supplemental context claims.
+
 ## First run (no YAML necessary)
 
 ```sh
@@ -94,7 +196,7 @@ A system may contain several local repositories, documents and other supplied ev
 
 New systems use `~/.risk-evidence`. Existing systems registered under `~/.risk-intelligence/systems/` are still listed and resolved by `--system`; their configurations, checkouts, registries and run history remain in place. No automatic migration or copying takes place. If the same ID exists in both locations, select its exact `system.yaml` using `--config`.
 
-New registrations include an explicit analysis configuration. For example, set the semantic model to the preferred `gpt-6.1-terra` if it is accessible to your OpenAI API project (the CLI itself retains provider-neutral `inherit` defaults):
+New registrations include an explicit analysis configuration. The default OpenAI model for all model-assisted stages is `gpt-6.1-terra`. Individual stages inherit this default unless explicitly overridden. Select a different model if it is not accessible to your API project:
 
 ```yaml
 analysis:
@@ -104,16 +206,16 @@ analysis:
   execution:
     mode: harness
     provider: openai
-    model: inherit
+    model: gpt-6.1-terra
   models:
-    semantic: gpt-6.1-terra
+    semantic: inherit
     discover: inherit
     actions: inherit
     controls: inherit
     evidence: inherit
 ```
 
-Existing users can add missing fields with `risk-evidence systems config --system SYSTEM defaults`. This preserves explicit preferences; create a fresh index after changing analysis configuration. `inherit` resolves through the default model, provider environment, or most recent committed API stage using the same provider in this run; in harness mode the harness selects its own model. The `mode` field documents preference; explicit `stage run` invokes API mode for model-assisted stages and `stage begin` remains a template-only operation.
+Existing users can add missing fields with `risk-evidence systems config --system SYSTEM defaults` (preserves explicit preferences), or set the shared model with `risk-evidence systems config --system SYSTEM model default gpt-6.1-terra --provider openai`. Finish any open run before changing analysis configuration: a change requires a fresh index run. Stage-specific overrides are preserved. `inherit` resolves through the default model, provider environment, or most recent committed API stage using the same provider in this run; in harness mode the harness selects its own model. The `mode` field documents preference; explicit `stage run` invokes API mode for model-assisted stages and `stage begin` remains a template-only operation.
 
 Example external storage layout:
 
@@ -165,7 +267,7 @@ The CLI enforces prerequisite stages, source/config freshness and accepted artif
 | 3. `discover` | Identify business outcomes, agents/applications and workflows; reconcile candidates | `function-discovery.json` |
 | 4. `capabilities` | Map capabilities to functions, agents, workflows, systems, effects and autonomy | `action-inventory.json` |
 | 5. `controls` | Inventory implemented controls, enforcement and protected scope | `control-inventory.json` |
-| 6. `evidence` | Collect the insurer's 13 groups of signals per business function | `evidence.jsonl`, `function-findings.json` |
+| 6. `evidence` | Light: risk scenarios then criterion relevance; exhaustive: assess individual signals per business function | `evidence.jsonl`, `function-findings.json` |
 | 7. `seal` | Record a hash-checked historical snapshot | `snapshot/` and registry observations |
 
 ### Step-by-step walkthrough
@@ -238,7 +340,7 @@ risk-evidence stage validate evidence --system "$SYSTEM"
 risk-evidence stage commit evidence --system "$SYSTEM"
 ```
 
-**7. Seal and review** — register the accepted assessment, inspect and validate the snapshot, then generate an internal findings report. External sharing is a separate [approval workflow](#disclosure).
+**7. Seal and review** — register the accepted assessment, inspect and validate the snapshot, then generate an internal findings report. Export is a separate [local disclosure step](#disclosure).
 
 ```sh
 risk-evidence seal commit --system "$SYSTEM"
@@ -262,7 +364,7 @@ Set `OPENAI_API_KEY` or `OPENROUTER_API_KEY` (depending on your provider) in the
 # List API-accessible model identifiers (no repository content is sent).
 risk-evidence systems models --system support
 # Use gpt-6.1-terra if listed by the provider; otherwise choose an accessible model.
-risk-evidence systems config --system support model semantic gpt-6.1-terra
+risk-evidence systems config --system support model default gpt-6.1-terra
 # Start a new index after setting model preferences.
 risk-evidence stage run index --system support
 risk-evidence stage run semantic --system support
@@ -295,7 +397,7 @@ risk-evidence seal commit --system support
 risk-evidence seal validate --system support
 ```
 
-An untouched draft initialized without harness/model metadata can be adopted; an empty failed API draft in any stage can be retried with a different model or provider. Drafts already populated by a model or operator must retain their recorded provenance or use a new run. The `analysis.execution` configuration selects the default provider and model. CLI `--provider` and `--model` override per-stage preferences, followed by matching provider defaults and provider-specific environment variables. If those are all `inherit` or absent, the runner inherits the model from the latest committed prerequisite stage using the same API provider within this run. With no such model it fails before making an API request, rather than guessing a default. Legacy string stage preferences remain valid; a stage can also use a `{provider, model}` mapping. For model-assisted stages, `stage run` explicitly selects API execution; `begin` still only initializes drafts. Changing config after indexing requires a fresh index run. Use a model available to your account. API calls are billable. The default limits are 100 requests, 8 MB cumulative serialized request bytes, and 16,000 output tokens per request; use `--max-requests`, `--max-input-chars`, and `--max-output-tokens` to adjust. The request limit is not a monetary cap. There are no automatic network retries. A valid but incomplete draft exits 2; failures exit 1 and are not committed. The generated `api-run.json` records actual model identifiers, token usage, request counts, prompt version and draft hashes and is retained on commit. An API run can be reviewed exactly like a harness draft.
+An untouched draft initialized without harness/model metadata can be adopted; an empty failed API draft in any stage can be retried with a different model or provider. Drafts already populated by a model or operator must retain their recorded provenance or use a new run. The `analysis.execution` configuration selects the default provider and model. CLI `--provider` and `--model` override per-stage preferences, followed by matching provider defaults and provider-specific environment variables. If those are all `inherit` or absent, the runner inherits the model from the latest committed prerequisite stage using the same API provider within this run. With no such model it fails before making an API request, rather than guessing a default. Legacy string stage preferences remain valid; a stage can also use a `{provider, model}` mapping. For model-assisted stages, `stage run` explicitly selects API execution; `begin` still only initializes drafts. Changing config after indexing requires a fresh index run. Use a model available to your account. API calls are billable. The default limits are 100 requests, 8 MB cumulative serialized request bytes, and 16,000 output tokens per request; use `--max-requests`, `--max-input-chars`, and `--max-output-tokens` to adjust. The request limit is not a monetary cap. Transient transport failures, malformed HTTP response JSON, HTTP 408/429 and selected 5xx responses are retried at most twice per request by default, with exponential backoff and jitter. Use `--retries 0` to disable retries or `--retries 1` through `--retries 5` to tune them on `scan` and `stage run`. Provider Retry-After is respected up to 60 seconds; longer delays stop the invocation for later resume. Authentication, quota, missing model, TLS certificate verification, refusals, incomplete model output and evidence-validation failures are not retried automatically. Every attempted retry uses the shared request and input-byte budget and may incur charges even when the previous response was lost. Successful response checkpoints remain reusable. A valid but incomplete draft exits 2; failures exit 1 and are not committed. The generated `api-run.json` records actual model identifiers, token usage, request counts, prompt version and draft hashes and is retained on commit. An API run can be reviewed exactly like a harness draft.
 
 To use OpenRouter, choose a model slug listed by the provider (visibility does not guarantee support for JSON mode or tool calling):
 
@@ -312,7 +414,9 @@ risk-evidence stage run semantic --system support --provider openrouter --model 
 
 OpenRouter requests use restrictive routing (`require_parameters: true`, `data_collection: deny`, `allow_fallbacks: false`) and no alternative model list. This is not a guarantee of zero retention or a pinned upstream service; OpenRouter and its selected upstream provider receive data, and account-level policies may differ. Review their policies before transmitting proprietary code. API records retain the selected provider, model and upstream identity when returned.
 
-API stage responses accept direct schema-shaped documents or an unambiguous filename-keyed envelope. If formatting is incorrect, a bounded repair request reformats the existing response. For non-semantic API stages, `drafts/STAGE/api-response.json` is a private, **unvalidated** checkpoint of the model-produced JSON; it is not committed or exported. Retry can reuse the response if its run, model, inputs, template and prompt version match. Capability processing restores the exact action-sink anchors from the committed structural index, preserves additional model citations for validation, and records omitted sinks as unresolved. If the API metadata is missing, the draft has not been accepted; retry the stage run using the same run and model instead of committing the initial template. If a complete or partial draft has already been generated, a subsequent stage run performs a fresh analysis.
+API stage responses accept direct schema-shaped documents or an unambiguous filename-keyed envelope. If formatting is incorrect, a bounded repair request reformats the existing response. For non-semantic API stages, `drafts/STAGE/api-response.json` is a private, **unvalidated** checkpoint of the model-produced JSON; it is not committed or exported. Retry can reuse the response if its run, model, inputs, template and prompt version match. Discovery preserves incompatible workflow nominations in a structured review ledger; controls preserve unregistered scope nominations separately from accepted target IDs. These records make coverage incomplete without inventing relationships. Capability processing restores the exact action-sink anchors from the committed structural index, preserves additional model citations for validation, and records omitted sinks as unresolved. If the API metadata is missing, the draft has not been accepted; retry the stage run using the same run and model instead of committing the initial template. If a complete or partial draft has already been generated, a subsequent stage run performs a fresh analysis.
+
+Each API stage also appends metadata-only events to its private `drafts/STAGE/api-requests.jsonl` (the internal directory for capabilities is `actions`). Events identify the invocation and request number, timestamp, serialized input size, output token budget, response duration, available usage and allowlisted response status/reason or HTTP status. HTTP errors additionally record recognized provider error codes, types, parameter names and request IDs when available. They survive failures and retries; they never contain prompts, credentials, tool results, provider error text or model output. Inspect with `tail -f PATH/TO/api-requests.jsonl`. An incomplete response with reason `max_output_tokens` can be retried with a larger `--max-output-tokens` within the model's limit, which may increase cost. Content-filter failures and other errors are distinct; partial responses are never accepted. Request logs are operational diagnostics, not committed evidence.
 
 Evidence collection uses bounded batches of at most ten signals for one business function at a time. A saved legacy response is reused where its individual findings pass validation. Proof source context is reconstructed from validated references; missing inspection scope cannot establish absence. Each batch is privately checkpointed in `api-evidence-batches.json` and can be reused on retry if the input binding matches. Missing or rejected rows remain explicitly unresolved, so an incomplete assessment exits 2 and requires further review or explicit provisional acceptance. If an API budget is exhausted, retry `risk-evidence stage run evidence --system SYSTEM --debug` using the same run, provider and model. Per-invocation budgets reset and matching saved batches are reused. To explicitly allow more serialized input bytes, add `--max-input-chars 16000000`; this can increase billable API usage. The per-request payload safety limit remains fixed.
 
@@ -322,7 +426,9 @@ Discovery reconciles every indexed structural candidate against a deterministic 
 
 For troubleshooting, append `--debug` to the command to print a Python stack trace on failure, for example `risk-evidence stage run discover --system support --debug`. Tracebacks exclude local variable dumps and chained raw provider messages; they may contain private paths or source-derived values and should not be shared unreviewed.
 
-The semantic runner reads all indexed eligible text in chunks (binary or likely-secret sources are marked inconclusive). Later stages use a bounded indexed-source reader and existing artifact templates. Secret scanning is heuristic; review scope and data policies before use. This first API runner has only offline mocked validation, not a live provider test or measured semantic quality. Large downstream stages may exceed the limits; do not treat validity as factual correctness. The structural index remains incremental; API semantic generation currently reanalyzes the complete eligible source set. Unattended scheduling and whole-pipeline orchestration remain backlog items.
+To diagnose a rejected API request, add `--show-provider-error` to `scan`, `stage run` or `systems models`. This opt-in mode displays the provider's structured `error.message` on stderr, with the active credential and high-confidence secret patterns redacted, control characters escaped and long messages bounded. The message can still contain private repository data or other secrets; do not redirect it to shared logs or disclose it without review. It is not included in scanner request logs, exceptions, assessments or export packages. Explicit content-policy/filter failures are not retried. If no structured message was returned, the diagnostic says so.
+
+The semantic runner reads all indexed eligible text in chunks (binary or likely-secret sources are marked inconclusive). Later stages use a bounded indexed-source reader and existing artifact templates. Secret scanning is heuristic; review scope and data policies before use. This first API runner has only offline mocked validation, not a live provider test or measured semantic quality. Large downstream stages may exceed the limits; do not treat validity as factual correctness. The structural index remains incremental; API semantic generation currently reanalyzes the complete eligible source set. The explicit `scan` command orchestrates the whole pipeline; unattended scheduling remains a backlog item.
 
 ### Artifact versioning
 
@@ -372,11 +478,11 @@ Index inspection lists repositories, files, exclusions, gaps, parser methods, st
 
 For example, semantic validation can pass the integrity checks yet return **incomplete** when every file has a valid template labelled `not_inspected`. A fully interpreted draft may validate as complete even if some AI-generated explanations are wrong. Review interpretations before committing. `commit` repeats the checks and records accepted files and their hashes so the next stage can use them. The validator stops on a failed integrity or acceptance rule and reports the error; it does not guarantee that every defect is reported in one invocation.
 
-Validation exit codes: 0 = valid and complete under the stage rules; 2 = valid but incomplete/provisional; 1 = failed validation or unavailable output. These checks do not prove semantic correctness, that every AI function has been discovered, or production behavior. Inspection outputs are internal and may include sensitive evidence; use the approval-gated export process for external sharing.
+Validation exit codes: 0 = valid and complete under the stage rules; 2 = valid but incomplete/provisional; 1 = failed validation or unavailable output. These checks do not prove semantic correctness, that every AI function has been discovered, or production behavior. Inspection outputs are internal and may include sensitive evidence; use a selected disclosure package for external sharing.
 
 ## Repeated runs
 
-Run the same index command whenever needed, including from a local scheduler. Each run hashes eligible files afresh and reuses structural analysis for identical content, parser and language. Use `--full` to rebuild this cache's results. Semantic reuse is suggested only for matching source and declared dependencies, configuration, protocol and known harness/model; the harness must revalidate. The API runner supports headless draft generation, but no scheduler or automatic approval/commit service is bundled. Configure your own scheduling and retain the review gates. Only structural indexing is incrementally cached automatically; semantic reuse still needs review.
+Run the same index command whenever needed, including from a local scheduler. Each run hashes eligible files afresh and reuses structural analysis for identical content, parser and language. Use `--full` to rebuild this cache's results. Semantic reuse is suggested only for matching source and declared dependencies, configuration, protocol and known harness/model; the harness must revalidate. The explicit API `scan` command generates, validates and automatically commits stages and seals the run. It does not grant disclosure approval. No scheduler is bundled; configure your own scheduling and retain appropriate human review gates. Only structural indexing is incrementally cached automatically; semantic reuse still needs review.
 
 ```sh
 risk-evidence stage runs --system "$SYSTEM"             # all system runs
@@ -396,13 +502,47 @@ risk-evidence findings evidence --system "$SYSTEM" history "$EVIDENCE_ID"
 
 **Run selection:** Stage and status commands default to the newest registered system run. Reports, gaps, evidence list/show and export preparation default to the newest sealed or provisional snapshot, even while a newer analysis is open. The terminal identifies the selected run and warns when an open run is newer. With no snapshot, these commands explain that a run must be sealed first. An explicit `--run RUN_ID` always selects that exact run; an unsealed run is rejected. Run IDs are shared across stages; `stage runs STAGE` filters the history to runs with that stage recorded, not separate stage-specific run IDs. Evidence history and export package operations are cross-run or package-based, so they do not take a run selector. Comparison takes an older snapshot run ID and optionally a newer snapshot run ID (defaults to the latest sealed or provisional snapshot).
 
-**CLI organization:** `systems` manages registration, repos, config and models; `stage` manages analysis and run history; `status` summarizes run progress; `seal` finalizes a snapshot; `findings` groups internal reporting, gaps, evidence, comparison and approval-gated export. Use `risk-evidence COMMAND --help` or nested operation help. Older top-level commands still work but are hidden from the public help.
+**CLI organization:** `systems` manages registration, repos, config and models; `scan` automates the API pipeline; `assessment` publishes and refines scope-aware reports with execution logs; `stage` manages analysis and run history; `status` summarizes run progress; `seal` finalizes a snapshot; `findings` groups internal reporting, gaps, evidence, comparison and direct or optionally approved export. Use `risk-evidence COMMAND --help` or nested operation help. Older top-level commands still work but are hidden from the public help.
 
 The registry tracks stable evidence identities, revisions and observations. A changed source or changed interpretation may update a revision; missing rediscovery is not proof of removal. Historic sealed/provisional snapshots can be read without live source access.
 
 ## Disclosure
 
-Reports and registry data are private. Prepare a recipient-specific package containing explicitly selected evidence summaries, review it, and have a human approve the exact digest in an interactive terminal.
+Reports and registry data remain private until the operator chooses to share them. For this preview, create a recipient-specific local package without requiring approval:
+
+```sh
+risk-evidence findings export --system airline-risk direct --brief \
+  --recipient "Example insurer" --include-source-locations
+```
+
+The command uses the latest sealed/provisional run unless `--run RUN_ID` is supplied. It writes `unreviewed.zip` under the system's `disclosures/pkg-…/` directory, returns its path and SHA-256, and explicitly records that it is not human-reviewed or approved. The direct brief ZIP is self-contained:
+
+| File | Purpose |
+| --- | --- |
+| `README.md` | Start here: scope, limitations and links to the other files |
+| `brief.md` | Workflow-level assessment, controls, observations and evidence confidence |
+| `assessment.json` | Selected machine-readable assessment (not the private full scan) |
+| `underwriting-brief.schema.json` | Assessment contract |
+| `information-request.md` | Prioritized follow-up for deployment and business context |
+| `information-request.json` | Linked, machine-readable questions |
+| `information-request.schema.json` | Request contract |
+| `manifest.json` | System/run/assessment identity, repository commits and working-tree alignment, method/model metadata, file checksums |
+| `manifest.schema.json` | Manifest contract |
+
+Inspect before sharing: source locations and eligible HTTPS repository URLs are opt-in, and free-text summaries can contain sensitive information. Raw execution logs, source excerpts, prompts and the complete repository index are excluded. No network transmission or model call is made.
+
+To also copy the exact ZIP into a convenient local directory, name an output file or directory:
+
+```sh
+risk-evidence findings export --system airline-risk direct --brief \
+  --recipient "Example insurer" --include-source-locations \
+  --output ./risk-evidence-output/airline-risk.zip
+# Alternatively: --output-dir ./risk-evidence-output
+```
+
+The command prints the absolute ZIP path, registry path, byte count and SHA-256; use `--format json` for scripting. `--output-dir` names the ZIP using the system and run ID. The directory is created if needed; existing ZIPs are never overwritten. Explicit exports may go into this project's examples directory, but not inside an analyzed input. Unpack selected public samples into `examples/public/reports/<system>/` only after inspecting them, then link the per-package README rather than committing private registry artifacts.
+
+The optional approval workflow remains available for operators who want to bind a human attestation to exact package bytes:
 
 ```sh
 risk-evidence findings export --system "$SYSTEM" prepare --run "$RUN" \
@@ -414,7 +554,7 @@ risk-evidence findings export --system "$SYSTEM" generate "$PACKAGE_ID"
 risk-evidence findings export --system "$SYSTEM" history
 ```
 
-This writes approved bytes locally; it never transmits them. Approval is a local workflow gate, not authenticated enterprise identity or tamper-proof storage. Export currently supports summary selection, not arbitrary field or source artifact release.
+The optional approval workflow writes approved bytes locally; neither export path transmits data. Approval is a local workflow gate, not authenticated enterprise identity or tamper-proof storage. Export currently supports summary selection, not arbitrary field or source artifact release.
 
 ## Development
 

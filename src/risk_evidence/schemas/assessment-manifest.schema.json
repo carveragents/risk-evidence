@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verification-engineering.github.io/risk-evidence/schemas/assessment-manifest.v2.schema.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "enum": [
+        "2.0"
+      ]
+    },
+    "system_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "assessment_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "tool_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parent": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "assessment_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "assessment_id",
+        "manifest_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "created_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope_summary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "enum": [
+              "codebase",
+              "deployment",
+              "business"
+            ]
+          },
+          "state": {
+            "enum": [
+              "not_provided",
+              "partially_assessed",
+              "assessed_within_declared_scope"
+            ]
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "finding_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "context_claim_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "scope",
+          "state",
+          "limitations",
+          "finding_count",
+          "context_claim_count"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 3
+    },
+    "disclosure_approved": {
+      "enum": [
+        false
+      ]
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "system_id",
+    "run_id",
+    "assessment_id",
+    "tool_version",
+    "parent",
+    "created_at",
+    "scope_summary",
+    "disclosure_approved",
+    "artifacts"
+  ],
+  "additionalProperties": false
+}

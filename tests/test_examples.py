@@ -1,14 +1,11 @@
 """Smoke test for the bundled multi-repository and documentation fixtures."""
 from pathlib import Path
-from collections import Counter
-import re
 import tempfile
 import runpy
 import unittest
 
 from risk_evidence.contracts import read_json, read_yaml, validate
 from risk_evidence.index_stage import build_index
-from risk_evidence.function_findings import signals, assessed_functions
 from risk_evidence.systems import init_system
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,59 +29,67 @@ class ExampleTests(unittest.TestCase):
             self.assertEqual(later["structural_stats"]["reused"], 4)
             self.assertEqual(read_json(later["delta"])["unchanged"], 4)
 
-    def test_public_pilot_bundles(self):
+    def test_public_insurer_packages(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+        from risk_evidence.insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, verify
+        from risk_evidence.brief_workflows import validate_links
+        from risk_evidence.security import reject_secrets
+        from risk_evidence.underwriting import render
+        from risk_evidence.information_request import document, render as render_requests
+        from risk_evidence.contracts import schema
         reports=ROOT/"examples/public/reports"
-        revisions={"cs-demo":"bd7bfca0f5abf50529370814c3e7c88542011925",
-                   "executive-assistant":"758db7174223da7864feea7c9f8d1aba12923037"}
-        for name,commit in revisions.items():
-            with self.subTest(repo=name):
-                report=read_json(reports/(name+"-report.json"))
-                self.assertEqual(report["report_kind"],"internal_evidence_report")
-                self.assertFalse(report["disclosure_approved"])
-                self.assertEqual(report["context"]["state"],"incomplete")
-                self.assertEqual(report["context"]["repositories"][0]["commit"],commit)
-                inventory=validate("system-inventory",report["system_inventory"])
-                findings=validate("function-findings",report["function_findings"])
-                records={record["id"]:validate("evidence",record) for record in report["evidence"]}
-                self.assertEqual(len(records),len(report["evidence"]))
-                expected={(fid,sid) for fid in assessed_functions(inventory) for sid in signals()}
-                actual=Counter((f["function_id"],f["signal_id"]) for f in findings["findings"])
-                self.assertEqual(actual,Counter(expected))
-                self.assertEqual(len(actual),92)
-                for finding in findings["findings"]:
-                    self.assertNotEqual(finding["status"],"found_and_tested")
-                    for ref in finding["proof"]:
-                        self.assertIn(finding["function_id"],records[ref["evidence_id"]]["entity_ids"])
-                for record in records.values():
-                    for source in record["sources"]:
-                        self.assertEqual(source["commit"],commit)
-                        self.assertFalse(Path(source["path"]).is_absolute())
-                self.assertIn(commit,(reports/(name+"-report.md")).read_text())
+        expected={
+            "airline-risk":("7115e7e47a342d98364ff03141e4f1638c9568ef",4,5,11,14),
+            "executive-risk":("758db7174223da7864feea7c9f8d1aba12923037",4,4,10,13),
+            "trading-risk":("312f490eaa0b1b6cf2ee902c7f36971618eb205a",5,4,12,15),
+            "crm-risk":("08d73b26bc71b33561c76451b7758c7ce1d3059f",4,3,12,15),
+        }
+        for name,(commit,functions,workflows,risks,requests) in expected.items():
+            with self.subTest(system=name):
+                root=reports/name
+                names=BASE_MEMBERS+EXTRA_MEMBERS
+                self.assertEqual(set(p.name for p in root.iterdir()),set(names))
+                manifest=validate("insurer-package-manifest",read_json(root/"manifest.json"))
+                brief=validate("underwriting-brief",read_json(root/"assessment.json"))
+                info=validate("information-request",read_json(root/"information-request.json"))
+                self.assertEqual(manifest["system_id"],name)
+                self.assertEqual(manifest["snapshot_status"],"provisional")
+                self.assertEqual(manifest["human_review"],"not_checked")
+                self.assertEqual(manifest["repositories"][0]["commit"],commit)
+                self.assertFalse(manifest["repositories"][0]["working_tree_dirty"])
+                self.assertEqual((len(brief["functions"]),len(brief["workflows"]),len(brief["risks"]),len(info["requests"])),
+                                 (functions,workflows,risks,requests))
+                self.assertEqual(read_json(root/"underwriting-brief.schema.json"),schema("underwriting-brief"))
+                self.assertEqual(read_json(root/"information-request.schema.json"),schema("information-request"))
+                validate_links(brief)
+                self.assertEqual(info,document(brief))
+                self.assertEqual((root/"brief.md").read_text(),render(brief,portable=True))
+                self.assertEqual((root/"information-request.md").read_text(),render_requests(info))
+                reject_secrets([manifest,brief,info])
+                # Repack in the contractual order to exercise the same manifest
+                # verification used by the direct export (without target access).
+                buffer=BytesIO()
+                with ZipFile(buffer,"w") as z:
+                    for member in names:z.writestr(member,(root/member).read_bytes())
+                with ZipFile(buffer) as z:
+                    self.assertEqual(verify(z,brief,{"package_id":manifest["package_id"],"created_at":manifest["packaged_at"]}),manifest)
+                self.assertTrue(all(not Path(ref["path"]).is_absolute()
+                                    for collection in ("functions","agents","workflows","capabilities","controls","risks")
+                                    for row in brief[collection] for ref in row.get("source_locations",[])))
 
-    def test_public_markdown_reports_are_compact_and_reproducible(self):
-        module=runpy.run_path(str(ROOT/"tools/render_public_reports.py"))
-        for name in module["PILOTS"]:
-            with self.subTest(repo=name):
-                root=ROOT/"examples/public/reports"
-                bundle=read_json(root/(name+"-report.json"))
-                report=module["render_pilot"](name,bundle)
-                self.assertEqual(report,(root/(name+"-report.md")).read_text())
-                self.assertEqual(len(re.findall(r"(?m)^# ",report)),1)
-                body,appendix=report.split("## Evidence register",1)
-                self.assertIn("## Assessment at a glance",body)
-                self.assertNotIn("SHA-256:",body)
-                self.assertEqual(len(re.findall(r"(?m)^\| .*\[R\d+\]\(#r\d+\) \|$",body)),92)
-                self.assertLess(max(map(len,body.splitlines())),800)
-                anchors=set(re.findall(r"(?m)^### ([ER]\d+)$",appendix))
-                links={key.upper() for key in re.findall(r"\(#([er]\d+)\)",body)}
-                self.assertTrue(links)
-                self.assertLessEqual(links,anchors)
-                for record in bundle["evidence"]:
-                    self.assertIn(record["id"],appendix)
-                    for source in record["sources"]:
-                        self.assertIn(source["content_hash"],appendix)
-                        self.assertIn(source["commit"],appendix)
-                self.assertIn("/blob/"+bundle["context"]["repositories"][0]["commit"]+"/",appendix)
+    def test_example_readmes_link_to_current_packages(self):
+        from re import findall
+        for page in (ROOT/"README.md",ROOT/"examples/README.md",ROOT/"examples/public/README.md"):
+            text=page.read_text()
+            for name in ("airline-risk","executive-risk","trading-risk","crm-risk"):
+                self.assertIn(name,text)
+                self.assertIn(name+"/brief.md",text)
+                self.assertIn(name+"/assessment.json",text)
+            for target in findall(r"\]\(([^)]+)\)",text):
+                if "/reports/" in target or target.startswith("reports/"):
+                    if "://" not in target:
+                        self.assertTrue((page.parent/target.split("#",1)[0]).exists(),f"{page}: broken {target}")
 
     def test_generate_provisional_sample_reports(self):
         module=runpy.run_path(str(ROOT/"tests/fixtures/generate_reports.py"))
@@ -94,7 +99,7 @@ class ExampleTests(unittest.TestCase):
                 module["generate"](name,spec,output,Path(temp)/name)
                 report=output.read_text()
                 self.assertIn("provisional sample",report)
-                self.assertIn("92 expected findings",report)
+                self.assertIn("132 expected findings",report)
                 self.assertIn("Function-level insurer evidence review",report)
                 self.assertIn(spec["gap"],report)
 

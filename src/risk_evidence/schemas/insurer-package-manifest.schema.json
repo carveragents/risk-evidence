@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verification-engineering.github.io/risk-evidence/schemas/insurer-package-manifest.schema.json",
+  "type": "object",
+  "properties": {
+    "package_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "system_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assessment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recipient": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assessment_created_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "packaged_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "snapshot_status": {
+      "type": "string",
+      "minLength": 1
+    },
+    "analysis_mode": {
+      "type": "string",
+      "minLength": 1
+    },
+    "catalog_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "brief_schema_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tool_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schema_version": {
+      "enum": [
+        "1.0"
+      ]
+    },
+    "package_type": {
+      "enum": [
+        "insurer_review"
+      ]
+    },
+    "producer_code_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_locations_included": {
+      "type": "boolean"
+    },
+    "human_review": {
+      "enum": [
+        "not_checked"
+      ]
+    },
+    "repositories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "indexed_files": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "complete_census": {
+            "type": "boolean"
+          },
+          "working_tree_dirty": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "source_id",
+          "commit",
+          "indexed_files",
+          "complete_census",
+          "working_tree_dirty",
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "method": {
+            "enum": [
+              "local_index",
+              "api",
+              "harness_or_unknown"
+            ]
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requested_model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actual_models": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "prompt_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "stage",
+          "status",
+          "method",
+          "provider",
+          "requested_model",
+          "actual_models",
+          "prompt_version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "name",
+          "sha256",
+          "bytes"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "package_id",
+    "system_id",
+    "run_id",
+    "assessment_id",
+    "recipient",
+    "assessment_created_at",
+    "packaged_at",
+    "snapshot_status",
+    "analysis_mode",
+    "catalog_version",
+    "brief_schema_version",
+    "tool_version",
+    "schema_version",
+    "package_type",
+    "producer_code_sha256",
+    "source_locations_included",
+    "human_review",
+    "repositories",
+    "stages",
+    "files"
+  ],
+  "additionalProperties": false
+}

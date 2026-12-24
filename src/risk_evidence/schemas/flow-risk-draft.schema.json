@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verification-engineering.github.io/risk-evidence/schemas/flow-risk-draft.schema.json",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,100}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "function_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "action_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "workflow_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "control_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "observation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "conditional_consequence": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "follow_up": {
+      "type": "string",
+      "minLength": 1
+    },
+    "review_priority": {
+      "enum": [
+        "high",
+        "normal"
+      ]
+    },
+    "underwriting": {
+      "type": "object",
+      "properties": {
+        "classification": {
+          "enum": [
+            "source_supported_failure_hypothesis",
+            "underwriting_inquiry"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "materiality_question": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "classification",
+        "basis",
+        "materiality_question"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "key",
+    "title",
+    "function_ids",
+    "action_ids",
+    "workflow_ids",
+    "control_ids",
+    "steps",
+    "observation",
+    "conditional_consequence",
+    "source_refs",
+    "follow_up",
+    "review_priority"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verification-engineering.github.io/risk-evidence/schemas/flow-risk.schema.json",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,100}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "function_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "action_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "workflow_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "control_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "observation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "conditional_consequence": {
+      "type": "string",
+      "minLength": 1
+    },
+    "follow_up": {
+      "type": "string",
+      "minLength": 1
+    },
+    "review_priority": {
+      "enum": [
+        "high",
+        "normal"
+      ]
+    },
+    "criteria_mapping_state": {
+      "enum": [
+        "mapped",
+        "unavailable"
+      ],
+      "description": "Whether the scenario relevance mapping completed. Unavailable means no relevance conclusion, not that no criterion applies."
+    },
+    "triggered_signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "signal_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "signal_id",
+          "rationale"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "schema_version": {
+      "enum": [
+        "1.0"
+      ]
+    },
+    "underwriting": {
+      "type": "object",
+      "properties": {
+        "classification": {
+          "enum": [
+            "source_supported_failure_hypothesis",
+            "underwriting_inquiry"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "materiality_question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "materiality_state": {
+          "enum": [
+            "not_established"
+          ]
+        },
+        "classification_method": {
+          "enum": [
+            "model_source_analysis",
+            "conservative_default",
+            "recorded_adverse_behavior"
+          ]
+        }
+      },
+      "required": [
+        "classification",
+        "basis",
+        "materiality_question",
+        "materiality_state",
+        "classification_method"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "key",
+    "title",
+    "function_ids",
+    "action_ids",
+    "workflow_ids",
+    "control_ids",
+    "steps",
+    "observation",
+    "conditional_consequence",
+    "follow_up",
+    "review_priority",
+    "triggered_signals",
+    "schema_version"
+  ],
+  "additionalProperties": false
+}

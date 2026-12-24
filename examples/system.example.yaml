@@ -14,9 +14,9 @@ analysis:
   execution:
     mode: harness
     provider: openai
-    model: inherit
+    model: gpt-6.1-terra
   models:
-    semantic: gpt-6.1-terra
+    semantic: inherit
     discover: inherit
     actions: inherit
     controls: inherit

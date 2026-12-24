@@ -11,7 +11,7 @@ from .contracts import EvidenceError,jsonl,read_json,stable_id
 from .function_findings import catalog,markdown_report,validate_findings
 from .index_stage import build_index
 from .workflow import Workflow
-from .systems import init_system,repos,list_systems,resolve_system,configure
+from .systems import init_system,repos,list_systems,resolve_system,configure,documents
 from .comparison import compare
 from . import disclosure, inspection
 from .index_report import markdown_index
@@ -69,18 +69,24 @@ def parser():
     init.add_argument("--repo",action="append",required=True,help="Existing local directory or explicit Git URL"); init.add_argument("--output")
     systems=c.add_parser("systems",help="Register or list systems; manage repositories, configuration and models")
     models=c.add_parser("models",description="List model identifiers accessible with the selected API provider");config_arg(models);format_arg(models);models.add_argument("--provider",choices=("openai","openrouter"))
+    models.add_argument("--show-provider-error",action="store_true",help="Display provider error.message locally on stderr (may contain private source information; not saved by the scanner)")
     cfg=c.add_parser("config",description="Format or manage a system configuration");config_arg(cfg);format_arg(cfg)
     cfgsub=cfg.add_subparsers(dest="operation",required=True)
     fmt=cfgsub.add_parser("format",help="Convert configuration to block YAML without changing values");format_arg(fmt,inherited=True)
     defaults=cfgsub.add_parser("defaults",help="Add missing analysis defaults without changing explicit values");format_arg(defaults,inherited=True)
     prov=cfgsub.add_parser("provider",help="Set the default API provider");prov.add_argument("provider",choices=("openai","openrouter"));format_arg(prov,inherited=True)
-    mod=cfgsub.add_parser("model",help="Set a per-stage model preference");mod.add_argument("name",choices=("semantic","discover","actions","capabilities","controls","evidence"));mod.add_argument("model");mod.add_argument("--provider",choices=("openai","openrouter"));format_arg(mod,inherited=True)
+    mod=cfgsub.add_parser("model",help="Set the default or a per-stage model preference");mod.add_argument("name",choices=("default","semantic","discover","actions","capabilities","controls","evidence"));mod.add_argument("model");mod.add_argument("--provider",choices=("openai","openrouter"));format_arg(mod,inherited=True)
     rs=c.add_parser("repos",description="Manage local repo scope"); config_arg(rs)
     sub=rs.add_subparsers(dest="operation",required=True)
     sub.add_parser("list")
     a=sub.add_parser("add"); a.add_argument("path",help="Local directory or Git URL"); a.add_argument("--id"); a.add_argument("--role"); a.add_argument("--url",help="Record Git origin metadata for an existing local directory")
     a=sub.add_parser("remove"); a.add_argument("id")
     a=sub.add_parser("move"); a.add_argument("id"); a.add_argument("path")
+    doc=c.add_parser("documents",description="Register supplemental local documents; explicitly authorize API transmission");config_arg(doc);format_arg(doc)
+    ds=doc.add_subparsers(dest="operation",required=True)
+    x=ds.add_parser("list");format_arg(x,inherited=True)
+    x=ds.add_parser("add");x.add_argument("path");x.add_argument("--id");x.add_argument("--role");x.add_argument("--allow-api",action="store_true",help="Authorize transmission of document context to the configured API provider");format_arg(x,inherited=True)
+    x=ds.add_parser("remove");x.add_argument("id");format_arg(x,inherited=True)
     st=c.add_parser("stage",help="Run, inspect, validate or commit stages; list run history"); config_arg(st); run_arg(st,False)
     st.add_argument("operation",choices=("begin","run","show","validate","commit","runs")); st.add_argument("name",nargs="?",choices=("index","semantic","discover","actions","capabilities","controls","evidence"))
     format_arg(st)
@@ -91,16 +97,47 @@ def parser():
     st.add_argument("--max-requests",type=int,default=100,help="Maximum API requests per stage")
     st.add_argument("--max-input-chars",type=int,default=8_000_000,help="Cumulative API request-size limit in UTF-8 bytes")
     st.add_argument("--max-output-tokens",type=int,default=16000,help="Maximum output tokens per API request")
+    st.add_argument("--workers",type=int,choices=range(1,9),default=4,help="Concurrent exhaustive evidence conversations (default: 4)")
+    st.add_argument("--profile",choices=("light","exhaustive"),help="API stage run profile; honors a recorded scan profile. Initial standalone stages default to exhaustive.")
+    st.add_argument("--retries",type=int,choices=range(6),default=2,help="Maximum retries per transient API request (default: 2; 0 disables)")
+    st.add_argument("--show-provider-error",action="store_true",help="API stage run only: display provider error.message locally on stderr (may contain private source information; not saved by the scanner)")
+    auto=c.add_parser("scan",help="Run the full API pipeline, auto-commit validated drafts, seal and write private reports")
+    config_arg(auto);auto.add_argument("--run",help="Resume this exact open run (default: create a new run)");format_arg(auto)
+    auto.add_argument("--model",help="Override model for every model-assisted stage")
+    auto.add_argument("--profile",choices=("light","exhaustive"),help="New runs default to light: bounded flow-first assessment; exhaustive is the legacy questionnaire matrix. Existing runs retain their recorded profile.")
+    auto.add_argument("--provider",choices=("openai","openrouter"))
+    auto.add_argument("--allow-partial",action="store_true",help="Explicitly accept incomplete stages and a provisional snapshot")
+    auto.add_argument("--max-requests",type=int,default=100,help="Maximum API attempts per light scan invocation (per stage for exhaustive)")
+    auto.add_argument("--max-input-chars",type=int,default=8_000_000,help="Maximum cumulative API request bytes per light scan invocation (per stage for exhaustive)")
+    auto.add_argument("--max-output-tokens",type=int,default=16000,help="Maximum output tokens per request")
+    auto.add_argument("--workers",type=int,choices=range(1,9),default=4,help="Concurrent evidence conversations (default: 4)")
+    auto.add_argument("--retries",type=int,choices=range(6),default=2,help="Maximum retries per transient API request (default: 2; 0 disables)")
+    auto.add_argument("--show-provider-error",action="store_true",help="Display provider error.message locally on stderr (may contain private source information; not saved by the scanner)")
+    auto.epilog="Creates a new index unless --run selects an exact open run. Automatically commits structurally validated AI drafts; no human review or disclosure approval is implied."
+    from .assessment_cli import add_parser as add_assessment_parser
+    add_assessment_parser(c, format_arg)
     seal=c.add_parser("seal",help="Seal a validated snapshot"); config_arg(seal);run_arg(seal,False);inspection_args(seal);format_arg(seal);seal.add_argument("--allow-partial",action="store_true")
     for name in ("runs","status"):
         x=c.add_parser(name,**({"help":UTILITY_PURPOSE[name]} if name=="status" else {"description":UTILITY_PURPOSE[name]})); config_arg(x)
         if name=="status":run_arg(x)
     for name in ("run-show","report","gaps"):
         x=c.add_parser(name,description=UTILITY_PURPOSE[name]);config_arg(x);run_arg(x,snapshot=name in ("report","gaps"))
+    x=c.add_parser("requests",description=UTILITY_PURPOSE["requests"]);config_arg(x);run_arg(x,snapshot=True);format_arg(x)
     x=c.add_parser("compare",description=UTILITY_PURPOSE["compare"]);config_arg(x);x.add_argument("a");x.add_argument("b",nargs="?",help="Newer run ID (defaults to latest sealed or provisional snapshot)")
-    exp=c.add_parser("export",description="Local summary-only disclosure with explicit human approval");config_arg(exp)
+    exp=c.add_parser("export",description="Local summary-only disclosure; direct or optionally reviewed export");config_arg(exp)
     e=exp.add_subparsers(dest="operation",required=True)
-    a=e.add_parser("prepare");run_arg(a,snapshot=True);a.add_argument("--recipient",required=True);a.add_argument("--include-evidence",action="append",required=True)
+    for operation in ("prepare", "direct"):
+        a=e.add_parser(operation, help="Export locally without human approval" if operation=="direct" else "Prepare for optional human approval")
+        run_arg(a,snapshot=True)
+        a.add_argument("--recipient",required=True)
+        selection=a.add_mutually_exclusive_group(required=True)
+        selection.add_argument("--include-evidence",action="append")
+        selection.add_argument("--brief",action="store_true",help="Select underwriting brief and JSON")
+        a.add_argument("--include-source-locations",action="store_true",help="Brief only: include repository-relative file/line proof references and eligible HTTPS repository URLs (no excerpts)")
+        if operation=="direct":
+            destination=a.add_mutually_exclusive_group()
+            destination.add_argument("--output",metavar="ZIP",help="Also copy the ZIP to this exact local path (no overwrite)")
+            destination.add_argument("--output-dir",metavar="DIR",help="Also copy a named system/run ZIP to this local directory (no overwrite)")
     for name in ("review","approve","generate"):
         a=e.add_parser(name);a.add_argument("package_id")
     e.add_parser("history")
@@ -125,7 +162,7 @@ def parser():
     listing=system_sub.add_parser("list",help="List registered systems")
     format_arg(listing,inherited=True)
     listing.add_argument("--debug",action="store_true",default=argparse.SUPPRESS)
-    for name in ("init","repos","config","models"):
+    for name in ("init","repos","config","models","documents"):
         parent=c.choices[name]
         system_sub.add_parser(name,parents=[parent],add_help=False,help=parent.description,description=parent.description)
     findings=c.add_parser("findings",help="Review reports, gaps and evidence; compare or approve exports")
@@ -138,7 +175,7 @@ def parser():
 
 FINDING_COMMANDS={"report":"report","gaps":"gaps","evidence":"evidence","compare":"compare",
                   "export":"export","signals":"signals","id":"id",
-                  "validate-draft":"validate-findings","report-draft":"report-findings"}
+                  "requests":"requests","validate-draft":"validate-findings","report-draft":"report-findings"}
 
 def normalize_group_command(args):
     if args.command=="systems":
@@ -170,7 +207,7 @@ def normalize_stage_command(args):
         return
     if args.operation=="runs":
         if args.run: raise EvidenceError("stage runs lists history; omit --run")
-        if args.full or args.details or args.file or args.harness or args.model or args.provider or args.allow_partial:
+        if args.full or args.details or args.file or args.harness or args.model or args.provider or args.profile or args.allow_partial or args.show_provider_error:
             raise EvidenceError("stage runs is read-only history; execution and inspection options do not apply")
         args.command="runs"
         args.stage_filter="actions" if args.name=="capabilities" else args.name
@@ -185,7 +222,7 @@ def normalize_stage_command(args):
         return
     if args.operation in ("begin", "commit"):
         raise EvidenceError("Index has no draft; use stage run index to create a run and record the index")
-    if (args.harness or args.model or args.provider or args.allow_partial or
+    if (args.harness or args.model or args.provider or args.profile or args.allow_partial or args.show_provider_error or
             args.max_requests != 100 or args.max_input_chars != 8_000_000 or args.max_output_tokens != 16000):
         raise EvidenceError("Index is deterministic; model, harness, API budget and --allow-partial options do not apply")
     args.command = "index"
@@ -212,14 +249,24 @@ def main(argv=None):
         if cmd=="systems":print_utility(args,list_systems());return 0
         if getattr(args,"system",None) is not None:
             args.config=resolve_system(args.system)
+        if cmd=="assessment":
+            from .assessment_cli import handle
+            return handle(args,select_run)
         if cmd=="models":
             from .api_provider import api_environment,make_provider,model_selection
             from .inventory import load_config
             cfg=load_config(args.config,check_inputs=False)
             selected,_=model_selection(cfg,provider=args.provider)
-            provider=make_provider(selected,api_environment(cfg))
+            provider=make_provider(selected,api_environment(cfg),show_provider_error=args.show_provider_error)
             print_utility(args,[{"id":m} for m in provider.models()]);return 0
+        if cmd=="scan":
+            from .scan import scan
+            result=scan(args.config,run_id=args.run,model=args.model,provider=args.provider,allow_partial=args.allow_partial,
+                        max_requests=args.max_requests,max_input_chars=args.max_input_chars,max_output_tokens=args.max_output_tokens,workers=args.workers,retries=args.retries,profile=args.profile,show_provider_error=args.show_provider_error)
+            print_utility(args,result)
+            return 2 if result["status"]=="provisional" else 0
         if cmd=="config":print_utility(args,configure(args.config,args.operation,getattr(args,"name",None),getattr(args,"model",None),getattr(args,"provider",None)));return 0
+        if cmd=="documents":print_utility(args,documents(args.config,args.operation,getattr(args,"path",None),getattr(args,"id",None),getattr(args,"role",None),getattr(args,"allow_api",False)));return 0
         if cmd=="repos":print_utility(args,repos(args.config,args.operation,getattr(args,"path",None),getattr(args,"id",None),getattr(args,"role",None),getattr(args,"url",None)));return 0
         if cmd in ("index","seal"):
             legacy="show" if args.show else "validate" if args.validate else None
@@ -255,27 +302,32 @@ def main(argv=None):
                 print_pipeline(result,stage,operation,args.format,w,args.config)
                 return 2 if result.get("validation",{}).get("complete") is False else 0
         with Workflow(args.config,historical=cmd not in ("stage","seal"),
-                      readonly=cmd in ("runs","status","run-show","compare","report","gaps","evidence")) as w:
-            if (cmd in ("stage","seal","report","gaps","run-show")
+                      readonly=cmd in ("runs","status","run-show","compare","report","gaps","evidence","requests") or
+                      (cmd=="export" and args.operation in ("review","history"))) as w:
+            if (cmd in ("stage","seal","report","gaps","run-show","requests")
                 or cmd=="evidence" and args.operation!="history"
-                or cmd=="export" and args.operation=="prepare"):
-                args.run=select_run(w,args,snapshot=cmd in ("report","gaps","evidence","export"))
+                or cmd=="export" and args.operation in ("prepare","direct")):
+                args.run=select_run(w,args,snapshot=cmd in ("report","gaps","evidence","export","requests"))
             if cmd=="compare":
                 args.b=select_run(w,args,snapshot=True,run_id=args.b)
                 print(f"Comparing {args.a} to {args.b} | Run history: {history_command(args)}",file=sys.stderr)
             if cmd=="stage":
-                if args.provider and args.operation!="run":raise EvidenceError("--provider is only for stage run")
+                if (args.provider or args.profile or args.show_provider_error) and args.operation!="run":raise EvidenceError("--provider, --profile and --show-provider-error are only for stage run")
                 if args.operation=="begin": result=w.begin(args.run,args.name,args.harness,args.model,args.allow_partial)
                 elif args.operation=="run":
                     from .api_runner import run_stage
                     if args.harness:raise EvidenceError("API runner records its own harness; omit --harness")
-                    generated=run_stage(w,args.run,args.name,args.model,args.allow_partial,max_requests=args.max_requests,max_input_chars=args.max_input_chars,max_output_tokens=args.max_output_tokens,provider_name=args.provider)
+                    generated=run_stage(w,args.run,args.name,args.model,args.allow_partial,max_requests=args.max_requests,max_input_chars=args.max_input_chars,max_output_tokens=args.max_output_tokens,provider_name=args.provider,workers=args.workers,retries=args.retries,profile=args.profile,show_provider_error=args.show_provider_error)
                     result=inspection.inspect_stage(w,args.run,args.name,validating=True)
                     result["api"]=generated["api"]
                     print_pipeline(result,args.name,"run",args.format,w,args.config)
                     return 0 if result["validation"]["complete"] else 2
                 else: result=w.commit(args.run,args.name,args.allow_partial)
-            elif cmd=="seal":result=w.seal(args.run,args.allow_partial)
+            elif cmd=="seal":
+                result=w.seal(args.run,args.allow_partial)
+                from .assessment import baseline,result_paths
+                result.update(result_paths(baseline(w,args.run)))
+                print("Portable assessment: "+result["assessment"],file=sys.stderr)
             elif cmd=="runs":
                 result=w.registry.runs()
                 if getattr(args,"stage_filter",None):
@@ -301,6 +353,7 @@ def main(argv=None):
                                            "incomplete":"Committed with incomplete coverage"}}
             elif cmd=="run-show":result={"run":w.registry.run(args.run),"stages":w.registry.stages(args.run)}
             elif cmd=="compare":result=compare(w,args.a,args.b)
+            elif cmd=="requests":result=w.report(args.run,"json")["evidence_requests"]
             elif cmd=="report":
                 result=w.report(args.run,args.format)
                 if args.format=="json":printer(result)
@@ -308,9 +361,16 @@ def main(argv=None):
                 return 0
             elif cmd=="gaps":
                 _,_,_,f=w.snapshot(args.run)
-                result=[r for r in f["findings"] if r["status"] in ("not_found","could_not_be_determined") or r["conflicting"] or r.get("mechanism_state") in ("partial","adverse_behavior","absent_on_inspected_path")]
+                from .dispositions import projection
+                result=[{**r,**projection(r)} for r in f["findings"] if r["status"] in ("not_found","could_not_be_determined") or r["conflicting"] or r.get("mechanism_state") in ("partial","adverse_behavior","absent_on_inspected_path")]
             elif cmd=="export":
-                if args.operation=="prepare":result=disclosure.prepare(w,args.run,args.recipient,args.include_evidence)
+                if args.operation=="direct":
+                    result=disclosure.export_direct(w,args.run,args.recipient,brief=args.brief,include_locations=args.include_source_locations,evidence_ids=args.include_evidence,output=args.output,output_dir=args.output_dir)
+                elif args.operation=="prepare":
+                    if args.brief:result=disclosure.prepare_brief(w,args.run,args.recipient,args.include_source_locations)
+                    else:
+                        if args.include_source_locations:raise EvidenceError("--include-source-locations requires --brief")
+                        result=disclosure.prepare(w,args.run,args.recipient,args.include_evidence)
                 elif args.operation=="history":result=disclosure.history(w)
                 else:result=getattr(disclosure,args.operation)(w,args.package_id)
             elif cmd=="evidence":

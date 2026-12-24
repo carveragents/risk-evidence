@@ -6,11 +6,17 @@ from datetime import date
 from pathlib import Path
 from .contracts import ASSETS, EvidenceError, read_yaml, validate
 
-def catalog():
-    return read_yaml(ASSETS / "taxonomy/insurer-signals.yaml")
+def catalog(version=None):
+    """Versioned catalog; historical reports retain their original matrix."""
+    files={"insurer-v1.0":"insurer-signals-v1.0.yaml","insurer-v1.1":"insurer-signals.yaml"}
+    if version is None:version="insurer-v1.1"
+    if version not in files:raise EvidenceError("Unsupported insurer catalog version")
+    doc=read_yaml(ASSETS / "taxonomy" / files[version])
+    if doc["version"]!=version:raise EvidenceError("Insurer catalog version mismatch")
+    return doc
 
-def signals():
-    return {s["id"]: s for group in catalog()["groups"] for s in group["signals"]}
+def signals(version=None):
+    return {s["id"]: s for group in catalog(version)["groups"] for s in group["signals"]}
 
 DIRECT = {"implemented", "integrated", "deployed", "operationally_observed"}
 
@@ -32,8 +38,10 @@ def validate_findings(report, inventory, records, manifest, *, require_complete=
     validate("run-manifest", manifest)
     if (report["system_id"], report["run_id"]) != (manifest["system_id"], manifest["run_id"]):
         raise EvidenceError("Findings do not belong to the supplied run and system")
-    if report["catalog_version"] != catalog()["version"]:
-        raise EvidenceError("Catalog version mismatch")
+    version=report["catalog_version"]
+    catalog(version)
+    pinned=manifest.get("scope",{}).get("catalog_version")
+    if pinned is not None and version!=pinned:raise EvidenceError("Catalog version mismatch")
     entities = {e["id"]: e for e in inventory["entities"]}
     if len(entities) != len(inventory["entities"]):
         raise EvidenceError("Duplicate entity ID")
@@ -48,7 +56,7 @@ def validate_findings(report, inventory, records, manifest, *, require_complete=
     sources = manifest["repositories"] + manifest["additional_evidence"]
     source_map = {s["id"]:s for s in sources}
     if len(source_map) != len(sources): raise EvidenceError("Duplicate run source ID")
-    known_signals = signals()
+    known_signals = signals(version)
     expected = {(f, s) for f in functions for s in known_signals}
     seen = set()
     for finding in report["findings"]:
@@ -118,6 +126,8 @@ def validate_findings(report, inventory, records, manifest, *, require_complete=
         require(all(s["source_id"] in context_ids for ref in finding["proof"]
                     for s in evidence[ref["evidence_id"]]["sources"]), "proof source omitted from context")
         status=finding["status"]
+        if finding.get("collection_issue"):
+            require(status=="could_not_be_determined" and finding.get("inspection_state")=="not_inspected" and not finding["proof"] and finding.get("mechanism_state")=="unknown", "collection failures must remain unaccepted, without proof or control claims")
         direct=bool(proof_by_role.get("direct"))
         tested=bool(proof_by_role.get("test_execution"))
         if tested:
@@ -153,7 +163,10 @@ def validate_findings(report, inventory, records, manifest, *, require_complete=
         require(finding["conflicting"] == bool(proof_by_role.get("contradiction")),
                 "conflict flag and contradiction proof must agree")
     missing=expected-seen
-    if missing and require_complete:
+    if report.get("analysis_mode")=="flow_first":
+        require_flow = all(f["status"]=="could_not_be_determined" and f["applicability"]=="unknown" and f.get("inspection_state")=="not_inspected" for f in report["findings"])
+        if not require_flow or not report.get("flow_limitations"):raise EvidenceError("Flow-first relevance links are not independently assessed clauses")
+    if missing and require_complete and report.get("analysis_mode")!="flow_first":
         sample=", ".join(f"{f}/{s}" for f,s in sorted(missing)[:5])
         raise EvidenceError(f"{len(missing)} missing function/signal findings: {sample}")
     return report
@@ -173,7 +186,15 @@ def machine_report(report, inventory, records, manifest):
     for key in ("selected_functions","out_of_scope"):
         if key in manifest.get("scope",{}):
             context[key] = manifest["scope"][key]
-    return {"schema_version":"1.0","report_kind":"internal_evidence_report",
+    from .dispositions import projection, summary
+    from collections import Counter
+    from .evidence_requests import requests
+    return {"schema_version":"1.0","report_kind":"internal_evidence_report","analysis_mode":report.get("analysis_mode","exhaustive"),
+            "disposition_summary":summary(report["findings"]),
+            "finding_dispositions":[projection(f) for f in report["findings"]],
+            "evidence_requests":requests(report["findings"]),
+            "collection_summary":dict(Counter(projection(f)["collection_state"] for f in report["findings"])),
+            "control_state_summary":dict(Counter(projection(f)["control_state"] for f in report["findings"])) ,
             "disclosure_approved":False,"context":context,
             "system_inventory":inventory,"function_findings":report,"evidence":records}
 

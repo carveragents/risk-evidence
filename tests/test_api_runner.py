@@ -7,7 +7,8 @@ import unittest
 from unittest.mock import patch
 from contextlib import redirect_stdout, redirect_stderr
 from io import StringIO
-from risk_evidence.api_provider import api_environment, dotenv_values, OpenAIProvider, OpenRouterProvider, make_provider, model_selection
+from risk_evidence.api_provider import api_environment, dotenv_values, OpenAIProvider, OpenRouterProvider, make_provider, model_selection, ProviderRequestError, ProviderHTTPError
+from risk_evidence.api_diagnostics import RequestLog
 from urllib.error import HTTPError
 from io import BytesIO
 from risk_evidence import __version__
@@ -15,7 +16,7 @@ from risk_evidence.api_runner import run_stage, Session, SourceReader
 from risk_evidence.cli import main
 from risk_evidence.contracts import EvidenceError, read_json, artifact_versions, producer_code_sha256, versioned_artifact
 from risk_evidence.index_stage import build_index
-from risk_evidence.systems import init_system
+from risk_evidence.systems import init_system, configure
 from risk_evidence.workflow import Workflow, semantic_hash
 
 
@@ -121,9 +122,10 @@ class ApiRunnerTests(unittest.TestCase):
 
     def test_cli_api_generation_and_validation(self):
         provider=FakeProvider()
-        with patch("risk_evidence.api_runner.make_provider",return_value=provider),patch.dict(os.environ,{"OPENAI_API_KEY":"local-test","OPENAI_MODEL":"fake"}):
+        with patch("risk_evidence.api_runner.make_provider",return_value=provider) as factory,patch.dict(os.environ,{"OPENAI_API_KEY":"local-test","OPENAI_MODEL":"fake"}):
             out,err=StringIO(),StringIO()
-            with redirect_stdout(out),redirect_stderr(err):code=main(["stage","run","semantic","--config",self.config,"--format","json"])
+            with redirect_stdout(out),redirect_stderr(err):code=main(["stage","run","semantic","--config",self.config,"--format","json","--show-provider-error"])
+            self.assertTrue(factory.call_args.kwargs["show_provider_error"])
         self.assertEqual(code,0,err.getvalue());d=json.loads(out.getvalue());self.assertTrue(d["validation"]["complete"])
         self.assertEqual(d["status"],"running");self.assertIn("api",d)
         self.assertNotIn("local-test",json.dumps(provider.payloads))
@@ -150,6 +152,111 @@ class ApiRunnerTests(unittest.TestCase):
             self.assertTrue(all(r["status"]=="not_inspected" for r in doc["files"]))
             with self.assertRaisesRegex(EvidenceError,"API execution metadata is missing|incomplete"):w.commit(self.rid,"semantic")
 
+    def test_incomplete_response_diagnostics_are_private_and_resumable(self):
+        provider=FakeProvider()
+        with Workflow(self.config) as w:
+            failed={"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},
+                    "usage":{"input_tokens":100,"output_tokens":16000,"total_tokens":16100},
+                    "output":[{"type":"message","content":[{"type":"output_text","text":"private model output"}]}]}
+            with patch.object(provider,"request",return_value=failed):
+                with self.assertRaisesRegex(EvidenceError,"max_output_tokens.*output_tokens=16000.*--max-output-tokens"):
+                    run_stage(w,self.rid,"semantic",model="fake",provider=provider)
+            path=w.draft_dir(self.rid,"semantic")/"api-requests.jsonl"
+            rows=[json.loads(line) for line in path.read_text().splitlines()]
+            self.assertEqual([r["event"] for r in rows],["request_started","response_received"])
+            self.assertEqual(rows[-1]["incomplete_reason"],"max_output_tokens")
+            self.assertEqual(rows[-1]["usage"]["total_tokens"],16100)
+            self.assertNotIn("private model output",path.read_text())
+            self.assertEqual(path.stat().st_mode & 0o777,0o600)
+            self.assertFalse((path.parent/"api-run.json").exists())
+            run_stage(w,self.rid,"semantic",model="fake",provider=provider,max_output_tokens=32000)
+            rows=[json.loads(line) for line in path.read_text().splitlines()]
+            self.assertEqual(len(rows),4)
+            self.assertNotEqual(rows[0]["invocation"],rows[-1]["invocation"])
+            self.assertEqual(rows[-1]["status"],"completed")
+
+    def test_failed_response_does_not_echo_provider_messages(self):
+        provider=FakeProvider()
+        for result,reason in (({"status":"failed","error":{"code":"server_error","message":"private provider message"}},"server_error"),
+                              ({"status":"incomplete","incomplete_details":{"reason":"content_filter"}},"content_filter"),
+                              ({"status":"failed","error":{"code":"private provider message"}},"unknown")):
+            with patch.object(provider,"request",return_value=result):
+                with self.assertRaisesRegex(EvidenceError,reason) as caught:Session(provider,"fake").generate("test",{})
+                self.assertNotIn("private provider message",str(caught.exception))
+
+    def test_json_mode_explicitly_requests_json_inside_input_messages(self):
+        # Reproduce the provider's input validation. The analysis context
+        # intentionally contains no incidental mention of the output format.
+        provider=FakeProvider()
+        context={"risks":[{"title":"Stale approval"}],"criteria":[{"id":"Q03"}]}
+        def enforce(payload):
+            texts=[]
+            for message in payload["input"]:
+                if message.get("role")!="user":continue
+                value=message["content"]
+                texts.extend([value] if isinstance(value,str) else
+                             [part["text"] for part in value if part.get("type")=="input_text"])
+            self.assertTrue(any("json" in value.lower() for value in texts),
+                            "JSON-mode request must contain JSON in an input message")
+            self.assertTrue(any("insurance due diligence" in value for value in texts))
+            self.assertEqual(json.loads(texts[0]),context)
+            return response({"ok":True})
+        with patch.object(provider,"request",side_effect=enforce) as request:
+            for typed in (False,True):
+                self.assertEqual(Session(provider,"fake").generate("Map criteria.",context,typed_input=typed),{"ok":True})
+            self.assertEqual(request.call_count,2)
+
+    def test_transport_retry_is_bounded_logged_and_budgeted(self):
+        provider=FakeProvider()
+        log=RequestLog(self.root/"requests.jsonl")
+        session=Session(provider,"fake",request_log=log,retries=2)
+        transient=ProviderRequestError("network failed",kind="timeout",retryable=True)
+        throttled=ProviderHTTPError("rate limited",429,retryable=True,retry_after=12)
+        with patch.object(provider,"request",side_effect=[transient,throttled,response({"ok":True})]) as call, patch("risk_evidence.api_runner.sleep") as wait:
+            self.assertEqual(session.fork().generate("test",{}),{"ok":True})
+            self.assertEqual(call.call_count,3)
+            self.assertEqual(call.call_args_list[0],call.call_args_list[1])
+            self.assertEqual(call.call_args_list[1],call.call_args_list[2])
+            self.assertEqual(wait.call_count,2)
+            self.assertGreaterEqual(wait.call_args_list[1].args[0],12)
+        self.assertEqual(session.requests,3)
+        self.assertEqual(session.budget.retry_attempts,2)
+        rows=[json.loads(line) for line in log.path.read_text().splitlines()]
+        self.assertEqual([r["event"] for r in rows],["request_started","request_error","retry_scheduled","request_started","request_error","retry_scheduled","request_started","response_received"])
+        self.assertEqual([r["attempt"] for r in rows if r["event"]=="request_started"],[1,2,3])
+        self.assertEqual(sum(r["input_bytes"] for r in rows if r["event"]=="request_started"),session.input_chars)
+
+    def test_retry_stops_at_limit_and_never_retries_permanent_failures(self):
+        provider=FakeProvider()
+        transient=ProviderHTTPError("HTTP 520",520,retryable=True)
+        cases=[(Session(provider,"fake",retries=1),transient,2,"520"),
+               (Session(provider,"fake",retries=0),transient,1,"520"),
+               (Session(provider,"fake",retries=2,max_requests=1),transient,1,"budget"),
+               (Session(provider,"fake",retries=2),ProviderHTTPError("quota",429),1,"quota"),
+               (Session(provider,"fake",retries=2),ProviderHTTPError("HTTP 429",429,retryable=True,retry_after=120),1,"longer than 60 seconds")]
+        for session,failure,count,match in cases:
+            with patch.object(provider,"request",side_effect=failure) as call,patch("risk_evidence.api_runner.sleep"):
+                with self.assertRaisesRegex(EvidenceError,match):session.generate("test",{})
+                self.assertEqual(call.call_count,count)
+
+    def test_provider_classifies_retryability(self):
+        provider=OpenAIProvider("fake-key")
+        for status,code,retryable in ((520,"unknown",True),(429,"rate_limit_exceeded",True),(429,"insufficient_quota",False),(401,"invalid_api_key",False),(404,"model_not_found",False)):
+            raw=json.dumps({"error":{"code":code}}).encode()
+            failure=HTTPError("https://api.openai.com/v1/responses",status,"error",{"Retry-After":"3"},BytesIO(raw))
+            with patch.object(provider.opener,"open",side_effect=failure):
+                with self.assertRaises(ProviderHTTPError) as caught:provider.request({"model":"fake"})
+            self.assertEqual(caught.exception.retryable,retryable)
+            self.assertEqual(caught.exception.retry_after,3)
+        with patch.object(provider.opener,"open",side_effect=TimeoutError()):
+            with self.assertRaises(ProviderRequestError) as caught:provider.request({"model":"fake"})
+        self.assertTrue(caught.exception.retryable)
+        self.assertEqual(caught.exception.kind,"timeout")
+        with patch.object(provider.opener,"open",return_value=BytesIO(b"not json")):
+            with self.assertRaises(ProviderRequestError) as caught:provider.request({"model":"fake"})
+        self.assertTrue(caught.exception.retryable)
+        self.assertEqual(caught.exception.kind,"invalid_http_json")
+
     def test_model_list_and_sanitized_404(self):
         provider=OpenAIProvider("fake-key")
         with patch.object(provider,"_call",return_value={"data":[{"id":"gpt-5.6-terra"},{"id":"other"}]}) as call:
@@ -159,6 +266,73 @@ class ApiRunnerTests(unittest.TestCase):
         with patch.object(provider.opener,"open",side_effect=HTTPError("https://api.openai.com/v1/responses",404,"not found",{},BytesIO(raw))):
             with self.assertRaisesRegex(EvidenceError,"model_not_found.*gpt-5.6-terra") as caught:provider.request({"model":"gpt-5.6-terra"})
             self.assertNotIn("secret raw",str(caught.exception))
+
+    def test_http_400_logs_only_safe_diagnostics(self):
+        provider=OpenAIProvider("fake-key")
+        log=RequestLog(self.root/"http-errors.jsonl")
+        session=Session(provider,"fake",request_log=log)
+        request_id="req_0123456789abcdef0123456789abcdef"
+        raw=json.dumps({"error":{"code":"invalid_value","type":"invalid_request_error","param":"text.format",
+                                  "message":"private raw provider message"}}).encode()
+        failure=HTTPError("https://api.openai.com/v1/responses",400,"bad request",{"x-request-id":request_id},BytesIO(raw))
+        with patch.object(provider.opener,"open",side_effect=failure) as call:
+            with self.assertRaisesRegex(EvidenceError,"HTTP 400.*invalid_value.*param=text.format") as caught:
+                session.generate("test",{})
+            self.assertEqual(call.call_count,1)
+        row=json.loads(log.path.read_text().splitlines()[-1])
+        self.assertEqual(row["provider_error_code"],"invalid_value")
+        self.assertEqual(row["provider_error_type"],"invalid_request_error")
+        self.assertEqual(row["provider_error_param"],"text.format")
+        self.assertEqual(row["provider_request_id"],request_id)
+        self.assertFalse(row["retryable"])
+        self.assertNotIn("private raw provider message",str(caught.exception)+log.path.read_text())
+        raw=json.dumps({"error":{"code":"private-code","type":"private-type","param":"private-param"}}).encode()
+        failure=HTTPError("https://api.openai.com/v1/responses",400,"bad request",{"x-request-id":"private-id"},BytesIO(raw))
+        with patch.object(provider.opener,"open",side_effect=failure):
+            with self.assertRaisesRegex(EvidenceError,"unknown") as caught:
+                session.generate("test",{})
+        self.assertNotIn("private-",str(caught.exception)+log.path.read_text())
+
+    def test_opt_in_provider_error_is_terminal_only_and_redacted(self):
+        log=RequestLog(self.root/"provider-message.jsonl")
+        raw=json.dumps({"error":{"type":"invalid_request_error","param":"input",
+                                  "message":"Provider rejected input. Private source detail. fake-key\u001b[31m\nnext line."}}).encode()
+        for enabled in (False,True):
+            provider=OpenAIProvider("fake-key",show_provider_error=enabled).fork()
+            self.assertEqual(provider.show_provider_error,enabled)
+            failure=HTTPError("https://api.openai.com/v1/responses",400,"bad request",{},BytesIO(raw))
+            terminal=StringIO()
+            with patch.object(provider.opener,"open",side_effect=failure),redirect_stderr(terminal):
+                with self.assertRaises(ProviderHTTPError) as caught:
+                    Session(provider,"fake",request_log=log).generate("test",{})
+            self.assertNotIn("Private source detail",str(caught.exception)+log.path.read_text())
+            self.assertNotIn("fake-key",terminal.getvalue())
+            self.assertNotIn("\u001b",terminal.getvalue())
+            if enabled:
+                self.assertIn("Provider rejected input. Private source detail.",terminal.getvalue())
+                self.assertIn("[redacted]",terminal.getvalue())
+                self.assertIn(r"\u001b",terminal.getvalue())
+            else:self.assertEqual(terminal.getvalue(),"")
+
+    def test_provider_error_display_for_failed_response_and_policy_error(self):
+        provider=OpenAIProvider("fake-key",show_provider_error=True)
+        log=RequestLog(self.root/"failed-response-message.jsonl")
+        terminal=StringIO()
+        raw=json.dumps({"status":"failed","error":{"code":"server_error","message":"Detailed failure"}}).encode()
+        with patch.object(provider.opener,"open",return_value=BytesIO(raw)),redirect_stderr(terminal):
+            with self.assertRaisesRegex(EvidenceError,"server_error") as caught:
+                Session(provider,"fake",request_log=log).generate("test",{})
+        self.assertIn("Detailed failure",terminal.getvalue())
+        self.assertNotIn("Detailed failure",str(caught.exception)+log.path.read_text())
+        raw=json.dumps({"error":{"code":"content_policy_violation","message":"Policy rejection"}}).encode()
+        failure=HTTPError("https://api.openai.com/v1/responses",503,"unavailable",{},BytesIO(raw))
+        with patch.object(provider.opener,"open",side_effect=failure) as call,redirect_stderr(terminal):
+            with self.assertRaises(ProviderHTTPError) as caught:
+                Session(provider,"fake",request_log=log).generate("test",{})
+        self.assertFalse(caught.exception.retryable)
+        self.assertEqual(call.call_count,1)
+        self.assertIn("Policy rejection",terminal.getvalue())
+        self.assertNotIn("Policy rejection",log.path.read_text())
 
     def test_openrouter_routing_and_model_precedence(self):
         config={"analysis":{"execution":{"provider":"openai","model":"direct"},"models":{"semantic":{"provider":"openrouter","model":"openai/custom"},"discover":"map"}}}
@@ -180,6 +354,9 @@ class ApiRunnerTests(unittest.TestCase):
         self.assertEqual(api_environment({"repositories":[{"path":str(self.repo)}]})["OPENROUTER_API_KEY"],"router-local")
 
     def test_discovery_inherits_committed_model_and_retries_pristine_draft(self):
+        # Explicitly opt out of the new-system default to exercise fallback.
+        configure(self.config,"model","default","inherit")
+        self.rid=build_index(self.config)["run_id"]
         provider=FakeProvider()
         with Workflow(self.config) as w:
             with self.assertRaisesRegex(EvidenceError,"No model configured"):
@@ -201,6 +378,13 @@ class ApiRunnerTests(unittest.TestCase):
             self.assertEqual(w.registry.stage(self.rid,"discover")["model"],"gpt-5.6-terra")
             with self.assertRaisesRegex(EvidenceError,"Resume with the original"):
                 run_stage(w,self.rid,"discover",model="other",provider=provider)
+
+    def test_new_system_default_model_applies_to_all_api_stages(self):
+        with Workflow(self.config) as w:
+            for stage in ("semantic","discover","actions","controls","evidence"):
+                self.assertEqual(model_selection(w.config,stage),("openai","gpt-6.1-terra"))
+            result=run_stage(w,self.rid,"semantic",provider=FakeProvider())
+            self.assertEqual(result["api"]["requested_model"],"gpt-6.1-terra")
 
     def test_retry_untouched_failed_semantic_with_different_model(self):
         provider=FakeProvider()

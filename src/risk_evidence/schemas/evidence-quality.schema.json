@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://verification-engineering.github.io/risk-evidence/schemas/evidence-quality.schema.json",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "enum": [
+        "1.0"
+      ]
+    },
+    "system_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "method": {
+      "enum": [
+        "bounded_stored_evaluation_consistency"
+      ]
+    },
+    "candidate_files": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "files_examined": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "recognized_report_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "recognized_comparison_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "metric_mismatch",
+              "run_identity_mismatch",
+              "documentation_metric_mismatch",
+              "documentation_regression_mismatch"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "content_hash": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "commit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "line_start": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "line_end": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "source_id",
+                "path",
+                "content_hash",
+                "commit",
+                "line_start",
+                "line_end"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          },
+          "follow_up": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "enum": [
+              "source_evidence_only"
+            ]
+          },
+          "confidence": {
+            "type": "object",
+            "properties": {
+              "score": {
+                "enum": [
+                  2
+                ]
+              },
+              "basis": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "score",
+              "basis"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "observation",
+          "sources",
+          "follow_up",
+          "scope",
+          "confidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "tool_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "producer_code_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "schema_version",
+    "system_id",
+    "run_id",
+    "method",
+    "candidate_files",
+    "files_examined",
+    "recognized_report_count",
+    "recognized_comparison_count",
+    "observations",
+    "limitations",
+    "tool_version",
+    "producer_code_sha256"
+  ],
+  "additionalProperties": false
+}

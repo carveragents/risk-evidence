@@ -10,7 +10,8 @@
     },
     "catalog_version": {
       "enum": [
-        "insurer-v1.0"
+        "insurer-v1.0",
+        "insurer-v1.1"
       ]
     },
     "system_id": {
@@ -280,6 +281,16 @@
               "inaccessible",
               "external_only"
             ]
+          },
+          "collection_issue": {
+            "enum": [
+              "proof_scope_mismatch",
+              "invalid_proof_role",
+              "conflicting_evidence_identity",
+              "invalid_finding",
+              "invalid_batch",
+              "omitted_finding"
+            ]
           }
         },
         "required": [
@@ -304,6 +315,20 @@
     "producer_code_sha256": {
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
+    },
+    "analysis_mode": {
+      "enum": [
+        "flow_first"
+      ]
+    },
+    "flow_limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
     }
   },
   "required": [

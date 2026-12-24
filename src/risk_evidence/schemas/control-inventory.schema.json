@@ -46,7 +46,7 @@
               "type": "string",
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
             },
-            "minItems": 1,
+            "minItems": 0,
             "uniqueItems": true
           },
           "enforcement": {
@@ -114,6 +114,39 @@
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
             },
             "uniqueItems": true
+          },
+          "technical_target_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+            },
+            "minItems": 0,
+            "uniqueItems": true
+          },
+          "unresolved_targets": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "object",
+              "properties": {
+                "target_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+                },
+                "proposed_field": {
+                  "enum": [
+                    "target_ids",
+                    "technical_target_ids"
+                  ]
+                }
+              },
+              "required": [
+                "target_id",
+                "proposed_field"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [

@@ -1,9 +1,8 @@
-"""Render the bundled public pilot JSON as Markdown; no network or new analysis."""
+"""Render separately retained historical pilot JSON; no network or new analysis."""
 from pathlib import Path
 from risk_evidence.contracts import read_json
 from risk_evidence.function_findings import markdown_report
 
-REPORTS = Path(__file__).resolve().parents[1] / "examples/public/reports"
 PILOTS = {
     "cs-demo": ("OpenAI customer service agent demo", "openai/openai-cs-agents-demo", 43, "Airline FAQ and simulated compensation"),
     "executive-assistant": ("LangChain executive AI assistant", "langchain-ai/executive-ai-assistant", 27, "Email reply and calendar invitation"),
@@ -35,8 +34,15 @@ def render_pilot(name, bundle):
 
 
 if __name__ == "__main__":
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("report_dir",type=Path,help="Directory of historical pilot JSON files or the output of reproduce_public_pilot.py")
+    args=parser.parse_args()
     for name in PILOTS:
-        bundle = read_json(REPORTS / (name + "-report.json"))
-        output = REPORTS / (name + "-report.md")
-        output.write_text(render_pilot(name, bundle), encoding="utf-8")
-        print(output.name)
+        source=args.report_dir/(name+"-report.json")
+        if not source.is_file():
+            source=args.report_dir/name/"internal-report.json"
+        bundle=read_json(source)
+        output=source.with_name(name+"-report.md")
+        output.write_text(render_pilot(name,bundle),encoding="utf-8")
+        print(output)

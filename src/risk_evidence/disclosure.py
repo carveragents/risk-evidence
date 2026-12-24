@@ -3,8 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 import sys
 import zipfile
-from .contracts import EvidenceError,canonical,digest,dump_artifact as dump,read_json,versioned_artifact
-from .inventory import validate_output_directory
+from .contracts import EvidenceError,canonical,digest,dump_artifact as dump,read_json,versioned_artifact,validate,schema
 from .security import reject_secrets
 from .workflow import now
 
@@ -44,15 +43,86 @@ def prepare(w,rid,recipient,evidence_ids):
          "sha256":sha,"created_at":now(),"level":"summary"})
     return {"package_id":pid,"status":"pending_approval","draft":str(package),"sha256":sha}
 
+def brief_package_files(doc,events,recipient,include_locations,pid,created,*,portable=False):
+    """Build the exact package members from an already verified assessment."""
+    from .underwriting import project,render
+    from .information_request import document,render as render_request
+    require(bool(recipient.strip()),"Recipient required")
+    payload=project(doc,recipient=recipient,include_locations=include_locations)
+    md=render(payload,portable=portable)
+    request=document(payload)
+    request_md=render_request(request)
+    reject_secrets([md,request_md])
+    files={"brief.md":md.encode("utf-8"),
+           "assessment.json":canonical(payload)+b"\n",
+           "underwriting-brief.schema.json":canonical(schema("underwriting-brief" if payload["schema_version"]=="1.4" else "underwriting-brief-v1.3"))+b"\n",
+           "information-request.md":request_md.encode("utf-8"),
+           "information-request.json":canonical(request)+b"\n",
+           "information-request.schema.json":canonical(schema("information-request"))+b"\n"}
+    if portable:
+        from .insurer_package import package_metadata,extend_package
+        files=extend_package(files,package_metadata(payload,doc,events,pid,created))
+    return files
+
+
+def prepare_brief(w,rid,recipient,include_locations=False, *, portable=False):
+    """Select material summary items for review; no transmission or approval."""
+    from . import assessment
+    require(bool(recipient.strip()),"Recipient required")
+    # Reuse existing canonical assessment. No model calls.
+    assessment.baseline(w,rid)
+    _,doc,events,_=assessment.select(w,rid)
+    pid="pkg-"+uuid4().hex
+    created=now()
+    files=brief_package_files(doc,events,recipient,include_locations,pid,created,portable=portable)
+    directory=packet_dir(w,pid);directory.mkdir(parents=True,mode=0o700,exist_ok=False)
+    package=directory/"draft.zip"
+    with zipfile.ZipFile(package,"w",compression=zipfile.ZIP_DEFLATED) as z:
+        for name,content in files.items():z.writestr(name,content)
+    sha=digest(package.read_bytes())
+    dump(directory/"draft-manifest.json",{"package_id":pid,"run_id":rid,"recipient":recipient,
+         "sha256":sha,"created_at":created,"level":"underwriting_brief"})
+    return {"package_id":pid,"status":"pending_approval","draft":str(package),"sha256":sha,
+            "contents":list(files),"source_locations_included":include_locations}
+
 def review(w,pid):
     directory=packet_dir(w,pid); meta=read_json(directory/"draft-manifest.json")
     path=directory/"draft.zip"
     require(path.is_file() and not path.is_symlink() and digest(path.read_bytes())==meta["sha256"],"Disclosure draft modified")
+    portable_manifest=None
     with zipfile.ZipFile(path) as z:
-        require(z.namelist()==["evidence-summary.json"],"Unexpected disclosure members")
-        payload=__import__("json").loads(z.read("evidence-summary.json"))
+        if meta["level"]=="underwriting_brief":
+            from .underwriting import render
+            from .information_request import document,render as render_request
+            legacy=["brief.md","assessment.json","underwriting-brief.schema.json"]
+            members=z.namelist()
+            from .insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, verify
+            portable=members==list(BASE_MEMBERS+EXTRA_MEMBERS)
+            require(portable or members in (legacy,list(BASE_MEMBERS)),"Unexpected disclosure members")
+            payload=__import__("json").loads(z.read("assessment.json"))
+            old=payload.get("schema_version")=="1.0"
+            require(old==(members==legacy),"Disclosure member list/version mismatch")
+            version=payload.get("schema_version")
+            require(version in ("1.0","1.1","1.2","1.3","1.4"),"Unsupported underwriting brief version")
+            contract={"1.0":"underwriting-brief-v1.0","1.1":"underwriting-brief-v1.1","1.2":"underwriting-brief-v1.2","1.3":"underwriting-brief-v1.3","1.4":"underwriting-brief"}[version]
+            validate(contract,payload)
+            from .brief_workflows import validate_links
+            validate_links(payload)
+            require(z.read("brief.md").decode("utf-8")==render(payload,portable=portable),"Brief and JSON differ")
+            require(__import__("json").loads(z.read("underwriting-brief.schema.json"))==schema(contract),"Disclosure schema differs")
+            if not old:
+                request_contract="information-request" if version in ("1.3","1.4") else "information-request-v1.0"
+                request=validate(request_contract,__import__("json").loads(z.read("information-request.json")))
+                require(request==document(payload),"Information request differs from approved brief")
+                require(z.read("information-request.md").decode("utf-8")==render_request(request),"Information request Markdown and JSON differ")
+                require(__import__("json").loads(z.read("information-request.schema.json"))==schema(request_contract),"Information request schema differs")
+            if portable:portable_manifest=verify(z,payload,meta)
+        else:
+            require(z.namelist()==["evidence-summary.json"],"Unexpected disclosure members")
+            payload=__import__("json").loads(z.read("evidence-summary.json"))
     require(payload["recipient"]==meta["recipient"] and payload["run_id"]==meta["run_id"],"Disclosure metadata differs from exact package")
-    return {"manifest":meta,"payload":payload,"already_approved":(directory/"approval.json").exists()}
+    return {"manifest":meta,"payload":payload,"already_approved":(directory/"approval.json").exists(),
+            "draft":str(path), **({"portable_manifest":portable_manifest} if portable_manifest is not None else {})}
 
 def approve(w,pid):
     # No CLI --yes/--reviewer/--hash bypass. This is not protection against a
@@ -90,6 +160,51 @@ def generate(w,pid):
     else:
         with dest.open("xb") as f:f.write(payload)
     return {"package_id":pid,"status":"exported_locally","path":str(dest),"sha256":approval["sha256"],"recipient":approval["recipient"],"transmitted":False}
+
+def copy_destination(w, rid, output=None, output_dir=None):
+    """An explicit export can go into examples, but not an analyzed input or an existing file."""
+    require(not (output and output_dir), "Choose --output or --output-dir, not both")
+    if not (output or output_dir):
+        return None
+    dest = Path(output).expanduser() if output else Path(output_dir).expanduser() / f"{w.config['system_id']}-{rid}-insurer.zip"
+    require(dest.suffix.lower()==".zip", "Export destination must end in .zip")
+    require(not dest.exists() and not dest.is_symlink(), "Export destination already exists; choose another ZIP path")
+    dest = dest.parent.resolve() / dest.name
+    for source in w.config["repositories"] + w.config.get("additional_evidence", []):
+        root=Path(source["path"]).expanduser().resolve()
+        require(dest != root and not dest.is_relative_to(root), "Export destination must not be inside an analyzed input")
+    return dest
+
+
+def export_direct(w, rid, recipient, *, brief=False, include_locations=False, evidence_ids=None,
+                  output=None, output_dir=None):
+    """Write a validated local package without claiming human approval."""
+    require(not include_locations or brief, "--include-source-locations requires --brief")
+    copy_to=copy_destination(w,rid,output,output_dir)
+    prepared = (prepare_brief(w, rid, recipient, include_locations,portable=True) if brief
+                else prepare(w, rid, recipient, evidence_ids))
+    pid = prepared["package_id"]
+    reviewed = review(w, pid)  # Schema, consistency and hash checks, not human review.
+    directory = packet_dir(w, pid)
+    payload = (directory / "draft.zip").read_bytes()
+    require(digest(payload) == prepared["sha256"], "Disclosure draft modified")
+    dest = directory / "unreviewed.zip"
+    with dest.open("xb") as f:
+        f.write(payload)
+    if copy_to is not None:
+        copy_to.parent.mkdir(parents=True,exist_ok=True)
+        # Re-evaluate the actual destination after creating the directory.
+        copy_to=copy_destination(w,rid,output=str(copy_to))
+        with copy_to.open("xb") as f:
+            f.write(payload)
+    result = {"package_id": pid, "status": "exported_locally_unreviewed",
+              "path": str(copy_to or dest), "registry_path":str(dest), "sha256": prepared["sha256"],
+              "bytes":len(payload),"contents":prepared.get("contents",["evidence-summary.json"]),
+              "recipient": reviewed["manifest"]["recipient"], "human_review": "not_checked",
+              "disclosure_approved": False, "transmitted": False}
+    dump(directory / "export-manifest.json", result)
+    return result
+
 
 def history(w):
     root=w.root/"disclosures"

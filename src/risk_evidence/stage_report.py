@@ -18,6 +18,8 @@ def markdown_stage(result, stage, operation):
              f"Run: {cell(result['run_id'])}"]
     if "status" in result:
         lines.append(f"Status: {status_text(result)}")
+    if result.get("coverage_gaps"):
+        lines.extend(["", "**Why coverage is incomplete:**", ""]+["- "+cell(g["message"]) for g in result["coverage_gaps"]]+[""])
     if "output_kind" in result:
         lines.append(f"Output: {cell(result['output_kind'])}")
     if "analysis_protocol" in result:
@@ -193,8 +195,8 @@ def markdown_stage(result, stage, operation):
                     ("Effect","Autonomy"))
         if stage=="controls":
             controls=result["documents"]["control-inventory.json"]["controls"]
-            tabular("Control inventory", "documents", ["Control", "Scope IDs", "Enforcement", "Implementation"],
-                    [(x["name"],", ".join(x["target_ids"]),x["enforcement"],x["implementation_state"]) for x in controls],
+            tabular("Control inventory", "documents", ["Control", "Business scope IDs", "Technical target IDs", "Enforcement", "Implementation"],
+                    [(x["name"],", ".join(x["target_ids"]),", ".join(x.get("technical_target_ids",[])),x["enforcement"],x["implementation_state"]) for x in controls],
                     ("Enforcement","Implementation state"))
         heading("Stage records", "documents")
         for filename, doc in result["documents"].items():

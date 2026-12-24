@@ -43,7 +43,7 @@ def _source_excerpt(row,reader):
     return {"source_excerpt":excerpt[:6000],"excerpt_truncated":len(excerpt)>6000}
 
 
-def reconcile_discovery(doc,template,semantic_doc,session,reader):
+def reconcile_discovery(doc,template,semantic_doc,session,reader,*,follow_up=True):
     """Return a full structural ledger plus the independently nominated candidates."""
     require(isinstance(doc.get("limitations"),list),"Discovery output requires a limitations list")
     expected={row["id"]:row for row in template["candidates"]}
@@ -62,7 +62,7 @@ def reconcile_discovery(doc,template,semantic_doc,session,reader):
     pending=[cid for cid,row in decisions.items() if row["disposition"]=="unresolved"]
     notes={(r["source"]["source_id"],r["source"]["path"]):r["summary"] for r in semantic_doc["files"]}
     calls=0; follow_up_error=None
-    for offset in range(0,len(pending),BATCH_SIZE):
+    for offset in range(0,len(pending) if follow_up else 0,BATCH_SIZE):
         batch=pending[offset:offset+BATCH_SIZE]
         items=[]
         for cid in batch:
@@ -87,6 +87,7 @@ def reconcile_discovery(doc,template,semantic_doc,session,reader):
     doc["candidates"]=list(decisions.values())+extras
     unresolved=[cid for cid,row in decisions.items() if row["disposition"]=="unresolved"]
     if unresolved:doc["limitations"].append(f"{len(unresolved)} of {len(expected)} structural candidates remain unresolved after API reconciliation; review required before a complete commit.")
+    if not follow_up:doc["limitations"].append("Light profile: omitted candidate follow-up conversations; unresolved leads remain in the ledger.")
     mapped={fid for row in doc["candidates"] if row.get("disposition")=="mapped" for fid in row.get("function_ids",[])}
     if function_ids-mapped:doc["limitations"].append("Business functions without a mapped candidate remain incomplete: "+", ".join(sorted(function_ids-mapped)))
     return {"indexed_candidates":len(expected),"initial_missing":len(set(expected)-set(by_id)),"follow_up_candidates":len(pending),"follow_up_batches_completed":calls,"unresolved_after_reconciliation":len(unresolved),"follow_up_error":follow_up_error}

@@ -84,6 +84,8 @@ def validation_lines(validation):
 def markdown_index(result):
     """Render a create, show or validate result without changing stored artifacts."""
     lines = ["# Index", "", result.get("explanation", STAGE_PURPOSE["index"]), "", f"Run: {cell(result['run_id'])}", f"Status: {status_text(result)}", ""]
+    if result.get("coverage_gaps"):
+        lines.extend(["**Why coverage is incomplete:**",""]+["- "+cell(g["message"]) for g in result["coverage_gaps"]]+[""])
 
     section_keys = {"Summary":"summary", "Artifacts":"artifacts", "Languages":"languages",
                     "Parser methods":"methods", "Structural statuses":"structural_statuses",

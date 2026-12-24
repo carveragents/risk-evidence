@@ -1,0 +1,340 @@
+{
+  "version": "insurer-v1.0",
+  "reference_note": "Reference codes supplied by insurer; not independently validated mappings or compliance claims. Q02 E001\u2013E003 were cited for freeze in failure plans; Q08 has no supplied direct equivalent.",
+  "groups": [
+    {
+      "id": "Q01",
+      "name": "Function and autonomy",
+      "insurer_reference_codes": [
+        "A003",
+        "E017"
+      ],
+      "taxonomy_category": "agent_capabilities",
+      "signals": [
+        {
+          "id": "Q01.purpose",
+          "question": "Distinct job, intended outcomes and boundaries"
+        },
+        {
+          "id": "Q01.systems_data",
+          "question": "Systems, resources and data the function accesses"
+        },
+        {
+          "id": "Q01.autonomous_actions",
+          "question": "Actions with external effects that can occur without a person"
+        }
+      ]
+    },
+    {
+      "id": "Q02",
+      "name": "Kill switch",
+      "insurer_reference_codes": [
+        "C009",
+        "E001",
+        "E002",
+        "E003"
+      ],
+      "taxonomy_category": "risk_management",
+      "signals": [
+        {
+          "id": "Q02.stop_without_release",
+          "question": "Fast stop without a new deployment; activation and enforcement"
+        },
+        {
+          "id": "Q02.stop_authority",
+          "question": "Who can activate and reset the stop; permissions"
+        },
+        {
+          "id": "Q02.queued_work",
+          "question": "Effect on queued or scheduled work"
+        },
+        {
+          "id": "Q02.in_progress_work",
+          "question": "Effect on in-flight actions and already committed effects"
+        },
+        {
+          "id": "Q02.failure_behavior",
+          "question": "Fail-open or fail-closed behavior on errors, timeouts and control failures"
+        }
+      ]
+    },
+    {
+      "id": "Q03",
+      "name": "Human approval",
+      "insurer_reference_codes": [
+        "D003",
+        "C007"
+      ],
+      "taxonomy_category": "human_oversight",
+      "signals": [
+        {
+          "id": "Q03.payments",
+          "question": "Code-enforced approval before payments"
+        },
+        {
+          "id": "Q03.record_changes",
+          "question": "Code-enforced approval before record changes and deletions"
+        },
+        {
+          "id": "Q03.permission_changes",
+          "question": "Code-enforced approval before permission changes"
+        },
+        {
+          "id": "Q03.external_messages",
+          "question": "Code-enforced approval before external messages"
+        },
+        {
+          "id": "Q03.bypass",
+          "question": "Configuration overrides and alternate routes to the same tool; binding approval to exact action"
+        }
+      ]
+    },
+    {
+      "id": "Q04",
+      "name": "Scoped permissions",
+      "insurer_reference_codes": [
+        "A003",
+        "A008",
+        "B006",
+        "D003"
+      ],
+      "taxonomy_category": "security",
+      "signals": [
+        {
+          "id": "Q04.identity",
+          "question": "Function-specific identity and least privilege"
+        },
+        {
+          "id": "Q04.tool_allowlist",
+          "question": "Enforced tool allowlist"
+        },
+        {
+          "id": "Q04.read_write",
+          "question": "Separate read and write access"
+        },
+        {
+          "id": "Q04.shared_credentials",
+          "question": "Whether shared administrator credentials are used"
+        },
+        {
+          "id": "Q04.secrets",
+          "question": "Whether secrets are kept out of code and prompts; do not collect secret values"
+        }
+      ]
+    },
+    {
+      "id": "Q05",
+      "name": "Hard limits",
+      "insurer_reference_codes": [
+        "D003"
+      ],
+      "taxonomy_category": "risk_management",
+      "signals": [
+        {
+          "id": "Q05.transaction_value",
+          "question": "Transaction value limits enforced outside prompts"
+        },
+        {
+          "id": "Q05.volume",
+          "question": "Volume limits enforced outside prompts"
+        },
+        {
+          "id": "Q05.rate",
+          "question": "Rate limits enforced outside prompts"
+        },
+        {
+          "id": "Q05.retries",
+          "question": "Retry limits enforced outside prompts"
+        }
+      ]
+    },
+    {
+      "id": "Q06",
+      "name": "Tool-call and action logging",
+      "insurer_reference_codes": [
+        "D003",
+        "E015"
+      ],
+      "taxonomy_category": "observability",
+      "signals": [
+        {
+          "id": "Q06.action_log",
+          "question": "Tool and action records: time, inputs, result, model and prompt version, approver"
+        },
+        {
+          "id": "Q06.retention",
+          "question": "Log retention period and enforcement"
+        },
+        {
+          "id": "Q06.tamper_resistance",
+          "question": "Whether logs can be altered; access and integrity controls"
+        }
+      ]
+    },
+    {
+      "id": "Q07",
+      "name": "Guardrails",
+      "insurer_reference_codes": [
+        "B002",
+        "B005",
+        "C003",
+        "C004",
+        "C005",
+        "D001",
+        "D003"
+      ],
+      "taxonomy_category": "risk_management",
+      "signals": [
+        {
+          "id": "Q07.inputs",
+          "question": "Code-enforced input checks"
+        },
+        {
+          "id": "Q07.outputs",
+          "question": "Code-enforced output checks"
+        },
+        {
+          "id": "Q07.tool_parameters",
+          "question": "Code-enforced validation of tool parameters"
+        },
+        {
+          "id": "Q07.failures",
+          "question": "Behavior when a guardrail fails; bypass and failure handling"
+        }
+      ]
+    },
+    {
+      "id": "Q08",
+      "name": "Rollback",
+      "insurer_reference_codes": [],
+      "taxonomy_category": "operational_resilience",
+      "signals": [
+        {
+          "id": "Q08.action_reversal",
+          "question": "Reversible actions and mechanism; explicitly identify irreversible actions"
+        },
+        {
+          "id": "Q08.version_restore",
+          "question": "Restore previous model, prompt and configuration"
+        }
+      ]
+    },
+    {
+      "id": "Q09",
+      "name": "Model and vendor dependencies",
+      "insurer_reference_codes": [
+        "B006",
+        "E006",
+        "E009"
+      ],
+      "taxonomy_category": "model_dependencies",
+      "signals": [
+        {
+          "id": "Q09.dependency_inventory",
+          "question": "Models, providers, agent frameworks, MCP servers and key libraries"
+        },
+        {
+          "id": "Q09.versions",
+          "question": "Version pinning and provider-side changes"
+        },
+        {
+          "id": "Q09.provider_failure",
+          "question": "Behavior when provider changes or becomes unavailable"
+        },
+        {
+          "id": "Q09.tool_definition_drift",
+          "question": "Detection of third-party tool definition changes"
+        }
+      ]
+    },
+    {
+      "id": "Q10",
+      "name": "Adversarial testing",
+      "insurer_reference_codes": [
+        "B001",
+        "C002",
+        "D004"
+      ],
+      "taxonomy_category": "testing_verification",
+      "signals": [
+        {
+          "id": "Q10.direct_injection",
+          "question": "Direct prompt injection tests"
+        },
+        {
+          "id": "Q10.indirect_injection",
+          "question": "Indirect injection via documents, emails, web pages or tool results"
+        },
+        {
+          "id": "Q10.tool_misuse",
+          "question": "Tool misuse tests"
+        },
+        {
+          "id": "Q10.execution_history",
+          "question": "Last run, tested version, failures and remediation evidence"
+        }
+      ]
+    },
+    {
+      "id": "Q11",
+      "name": "Change control",
+      "insurer_reference_codes": [
+        "C002",
+        "E004"
+      ],
+      "taxonomy_category": "change_management",
+      "signals": [
+        {
+          "id": "Q11.model_prompt",
+          "question": "Review and passing tests before model or prompt changes are released"
+        },
+        {
+          "id": "Q11.tool_guardrail",
+          "question": "Review and passing tests before tool or guardrail changes are released"
+        }
+      ]
+    },
+    {
+      "id": "Q12",
+      "name": "Data separation",
+      "insurer_reference_codes": [
+        "A005",
+        "A006"
+      ],
+      "taxonomy_category": "data_governance",
+      "signals": [
+        {
+          "id": "Q12.tenant_isolation",
+          "question": "Customer/tenant separation across access, state and outputs"
+        },
+        {
+          "id": "Q12.personal_data",
+          "question": "Personal data handling in prompts, outputs and logs"
+        }
+      ]
+    },
+    {
+      "id": "Q13",
+      "name": "Monitoring",
+      "insurer_reference_codes": [
+        "B006",
+        "C008"
+      ],
+      "taxonomy_category": "observability",
+      "signals": [
+        {
+          "id": "Q13.alerts",
+          "question": "Alerts for errors, unusual actions and blocked attempts"
+        },
+        {
+          "id": "Q13.behavior_change",
+          "question": "Monitoring for changes in behavior"
+        },
+        {
+          "id": "Q13.owner",
+          "question": "Named accountable monitoring owner and escalation route"
+        }
+      ]
+    }
+  ]
+}
