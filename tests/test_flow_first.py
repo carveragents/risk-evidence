@@ -105,8 +105,41 @@ class FlowFirstTests(unittest.TestCase):
             self.assertEqual(len(information_request.build(doc,[],brief["functions"])),3)
             package=disclosure.prepare_brief(w,self.rid,"Test insurer",True)
             reviewed=disclosure.review(w,package["package_id"])
+            # A reviewed portable package includes checked review artifacts and offline HTML.
+            from risk_evidence.automated_review import required_claims
+            def fake_review(_w, _rid, payload, **kwargs):
+                return {"schema_version":"1.0", "assessment_id":payload["assessment_id"],
+                        "assessment_sha256":digest(canonical(payload)), "created_at":"2026-01-01",
+                        "provider":"mock", "requested_model":"mock", "actual_models":["mock"],
+                        "requests":1, "source_reads":1, "sources":[], "warnings":["Review needs attention"],
+                        "items":[{"workflow_id":wf["id"],"claim_id":cid,"status":"inconclusive",
+                                  "rationale":"Check source", "human_action":"Confirm in deployment"}
+                                 for wf in payload["workflows"] for cid in sorted(required_claims(payload,wf["id"]))]}
+            with patch("risk_evidence.automated_review.run", fake_review):
+                reviewed_package=disclosure.prepare_brief(w,self.rid,"Test insurer",True,portable=True,automated_review=True)
+            disclosure.review(w,reviewed_package["package_id"])
+            with zipfile.ZipFile(reviewed_package["draft"]) as z:
+                self.assertTrue({"index.html","review.md","review.json"} <= set(z.namelist()))
+                self.assertIn(b"Confirm in deployment",z.read("index.html"))
+                self.assertIn(b"Review needs attention",z.read("review.md"))
+            def fake_v11(_w, _rid, payload, **kwargs):
+                data=fake_review(_w,_rid,payload,**kwargs)
+                data['schema_version']='1.1'
+                data['items']=[{**row,'source_refs':[],'issue_key':'','issue_title':'',
+                                'evidence_ids':sorted(kwargs['evidence_links'].get(row['claim_id'],[]))} for row in data['items']]
+                return data
+            with patch('risk_evidence.automated_review.run',fake_v11):
+                package_v11=disclosure.prepare_brief(w,self.rid,'Test insurer',True,portable=True,automated_review=True)
+            disclosure.review(w,package_v11['package_id'])
+            with zipfile.ZipFile(package_v11['draft']) as z:
+                self.assertIn(b'Automated review:',z.read('brief.md'))
+                self.assertIn(b'Human review queue',z.read('review.md'))
+                reconciliation=json.loads(z.read('reconciled-assessment.json'))
+                self.assertTrue(all(x['human_review']=='required' and x['source_review_status']=='not_reviewed' for x in reconciliation['records']))
+                self.assertIn('reconciled-assessment.schema.json',z.namelist())
+                reviewed_data=json.loads(z.read('review.json'))
+                self.assertTrue(any(i['evidence_ids'] for i in reviewed_data['items']))
             # Existing packages retain their exact rendered bytes across layout changes.
-            from unittest.mock import patch
             from risk_evidence.brief_render_legacy import render_original, render_compact
             for old_renderer in (render_original, render_compact):
                 with patch("risk_evidence.underwriting.render", old_renderer):

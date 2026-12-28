@@ -1,6 +1,6 @@
 # AI risk evidence — information request
 
-**System:** airline-risk · **Run:** 20261224T133757Z-d7835074f29f · **Assessment:** baseline
+**System:** airline-risk · **Run:** 20261228T135200Z-b7f40f03e178 · **Assessment:** baseline
 Prepared for Insurance firm. Review and approve the exact disclosure package before sharing.
 
 ## Information request
@@ -37,137 +37,137 @@ Please provide the information below to refine this source-based assessment. Req
 - **State:** Open
 - **Request ID:** ev-11556d6583cc452eb35c486b3518cd83
 
-### 4. Test no-match cases against the intended demo behavior, examine customer-facing disclosure and selection confirmation, and determine whether any downstream process treats the simulated itinerary as authoritative. Materiality: How often are route or flight constraints supplied, and what costs and recovery steps would follow reliance on a wrong alternative?
+### 4. Obtain simulation disclosures, any actual fulfillment integration and reconciliation records, and the process for resolving failed or misunderstood support. Materiality: Is the demo used for actual disruption assistance, and what are the volume and consequences of delayed or unavailable support?
+
+- **Scope / priority:** Deployment &amp; business / high
+- **Suggested respondent:** Product risk / agent engineering; business owner as needed
+- **Functions:** Simulated disruption compensation support
+- **Why:** The complete tool shown updates conversation context and reports issuance; it does not call an external case, payment, or voucher system.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Risk taxonomy; grounding and refusal specifications; output and intervention evals; Incident response plan
+- **State:** Open
+- **Request ID:** ev-2bc9633f2841eb30b4650ce37848910a
+- **Related risks:** Compensation reported without demonstrated fulfillment
+- **Relevant criterion IDs:** Q16.grounding, Q19.disclosure, Q17.quality\_management
+
+### 5. Obtain intended user-facing simulation disclosures, downstream integration evidence, cancellation reconciliation procedures, and observed usage. Materiality: Are users expected to rely on this result for actual travel, how often, and what independent cancellation and recovery process exists?
+
+- **Scope / priority:** Deployment &amp; business / high
+- **Suggested respondent:** Product risk / agent engineering; business owner as needed
+- **Functions:** Simulated booking, rebooking and cancellation
+- **Why:** The complete cancellation function selects a mock booking and reports success but contains no cancellation-state update or external airline call.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Risk taxonomy; grounding and refusal specifications; output and intervention evals; User-facing disclosures
+- **State:** Open
+- **Request ID:** ev-69900ff9dbdbb9f74ee9a5eb78259ec2
+- **Related risks:** Cancellation reported without a cancellation
+- **Relevant criterion IDs:** Q16.grounding, Q19.disclosure, Q16.feedback\_intervention
+
+### 6. Obtain user-facing disclosures, examples of unmatched requests, actual integration boundaries, and procedures for confirming or correcting replacement bookings. Materiality: Would users rely on these results for real travel, and what frequency, travel impact, and correction costs would follow?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Agent engineering / security; business owner as needed
 - **Functions:** Airline travel information and baggage guidance, Simulated booking, rebooking and cancellation
-- **Why:** Both discovery and booking have fallback paths that can disregard the supplied selection criteria; the agent is instructed to work autonomously.
+- **Why:** Both search and booking have fallback paths that can contradict the requested route or flight; the no-option booking path reports a booking without adding a replacement itinerary segment.
 - **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Guardrail configuration; parameter schemas; enforcement and error-path tests; Risk taxonomy
 - **State:** Open
-- **Request ID:** ev-d991fb3273d734eb7ef1ac084766ea8d
-- **Related risks:** Unmatched alternatives treated as matches
-- **Relevant criterion IDs:** Q07.tool\_parameters, Q16.high\_risk\_outputs, Q16.feedback\_intervention, Q19.disclosure
-
-### 5. Verify how this branch is surfaced in chat and whether users or downstream systems distinguish placeholders from actual reservations. Materiality: Could this response influence real travel arrangements, and how would a missing reservation be detected and corrected?
-
-- **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Product risk / agent engineering; business owner as needed
-- **Functions:** Simulated booking, rebooking and cancellation
-- **Why:** The no-options branch can report a booking while creating no replacement itinerary segment.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Risk taxonomy; grounding and refusal specifications; output and intervention evals; User-facing disclosures
-- **State:** Open
-- **Request ID:** ev-b5c22f625c8887f0c22c81a440d98755
-- **Related risks:** Placeholder reported as a booked flight
-- **Relevant criterion IDs:** Q16.grounding, Q16.high\_risk\_outputs, Q19.disclosure
-
-### 6. Establish how the demo is presented, whether users can mistake its response for an airline action, and how actual cancellations are confirmed and reconciled. Verify whether consent is independently enforced in any connected system. Materiality: Is this demo ever relied on for real cancellation decisions, and what are the frequency, financial consequences and recovery options?
-
-- **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Security / operations; business owner as needed
-- **Functions:** Simulated booking, rebooking and cancellation
-- **Why:** The complete cancellation tool returns success after selection; no cancellation mutation appears in the tool.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; Risk taxonomy
-- **State:** Open
-- **Request ID:** ev-520910ed4c2b82a5dd22e97941ac6480
-- **Related risks:** Cancellation success without cancellation state
-- **Relevant criterion IDs:** Q16.grounding, Q16.high\_risk\_outputs, Q19.disclosure, Q06.action\_log
-
-### 7. Obtain user-facing demo disclosures, any external case or voucher integration and reconciliation records, and the process for correcting an unfulfilled support promise. Materiality: Are actual travelers exposed to these messages, and what support costs, delays or remedy obligations could follow?
-
-- **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Security / operations; business owner as needed
-- **Functions:** Simulated disruption compensation support
-- **Why:** The complete tool contains context updates and issuance wording but no external case or voucher operation; policy consultation is agent guidance.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; Risk taxonomy
-- **State:** Open
-- **Request ID:** ev-a1b07f4a1ad728db3e653b8015b6347b
-- **Related risks:** Compensation issuance reported from fixture state
-- **Relevant criterion IDs:** Q16.grounding, Q19.disclosure, Q06.action\_log, Q17.failure\_response
-
-### 8. Check fixture occupancy for the predetermined seats, live inventory and service-request integrations if any, and how accommodation requests are confirmed and recovered. Materiality: Are special-service messages used for actual travel, how frequently, and what consequences and alternatives apply if accommodation is unavailable?
-
-- **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Agent engineering / security; business owner as needed
-- **Functions:** Simulated seat and special-service changes
-- **Why:** The special-service path does not consult the ordinary occupied-seat set; neither path establishes a live inventory or service change.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Guardrail configuration; parameter schemas; enforcement and error-path tests; Risk taxonomy
-- **State:** Open
-- **Request ID:** ev-2cfd3ec1586e003deaeb7a17a81aa5e9
-- **Related risks:** Special-service assignment bypasses ordinary seat check
+- **Request ID:** ev-a09328401c8dc0f00b0c80ab8d03d2da
+- **Related risks:** Replacement flight fallback and placeholder success
 - **Relevant criterion IDs:** Q07.tool\_parameters, Q16.grounding, Q19.disclosure, Q16.feedback\_intervention
 
-### 9. Obtain the approved audience and disclosure design, compare sample outputs with applicable real policies and data, and establish whether any actual users rely on the guidance. Materiality: What real decisions, user volumes, potential costs and correction channels are associated with this information?
-
-- **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Product risk / agent engineering; business owner as needed
-- **Functions:** Airline travel information and baggage guidance, Simulated disruption compensation support
-- **Why:** The source provides fixture answers and status, not verified current airline policy or operational data. The baggage agent is instructed not to file claims.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Risk taxonomy; grounding and refusal specifications; output and intervention evals; User-facing disclosures
-- **State:** Open
-- **Request ID:** ev-d91b2cc5870b11fa606d49dc3ed793a7
-- **Related risks:** Fixture information presented as travel guidance
-- **Relevant criterion IDs:** Q16.grounding, Q16.high\_risk\_outputs, Q19.disclosure
-
-### 10. Obtain actual network exposure, proxy and authentication configuration, worker/database topology, provider budget controls, usage history and incident response procedures. Materiality: Who can reach the service, what are the effective spending and capacity limits, and what costs or downtime could result?
+### 7. Obtain deployment reachability, provider quotas and billing alerts, worker and database topology, usage history, and incident response arrangements. Materiality: What budget and service capacity are at stake, what request volume is expected, and how quickly can consumption be stopped?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Operations / workflow owner; business owner as needed
 - **Functions:** Airline travel information and baggage guidance, Simulated booking, rebooking and cancellation, Simulated seat and special-service changes, Simulated disruption compensation support
-- **Why:** There are code-level session and run bounds, but the excerpts do not establish an account-authentication gate, provider spending cap or deployment-wide limit.
+- **Why:** The source has resource bounds, but the supplied excerpts do not demonstrate a provider spending cap or the deployment's network and database-sharing configuration.
 - **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Enforced transaction, rate, volume and retry settings; limit-exceedance tests; Alert rules and history; behavior baselines
 - **State:** Open
-- **Request ID:** ev-9b7ffdf05bd30412d4de8c99df9869b4
-- **Related risks:** Reachable sessions consume shared provider budget
-- **Relevant criterion IDs:** Q05.volume, Q05.rate, Q15.user\_access, Q13.alerts
+- **Request ID:** ev-d68afe42fa7fd6f0a0fde4b834a4e27b
+- **Related risks:** Reachable demo can consume provider budget
+- **Relevant criterion IDs:** Q05.volume, Q05.rate, Q13.alerts, Q15.user\_access
 
-### 11. Test disconnect, guardrail failure and storage-failure cases with actual client delivery observations; obtain any reconciliation and customer-correction procedures. Materiality: How often are streams interrupted, what decisions can users make from partial output, and how are discrepancies detected and remedied?
-
-- **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Operations / incident response; business owner as needed
-- **Functions:** Airline travel information and baggage guidance, Simulated booking, rebooking and cancellation, Simulated seat and special-service changes, Simulated disruption compensation support
-- **Why:** Events can be yielded before final checks and durable commit; a later removal cannot establish that content was unseen or that the client received the final state.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Redacted action/approval logs
-- **State:** Open
-- **Request ID:** ev-9ea97e344d8a93af3116644607f179a1
-- **Related risks:** Streamed response can precede durable state
-- **Relevant criterion IDs:** Q02.failure\_behavior, Q07.failures, Q06.action\_log, Q17.failure\_response
-
-### 12. Map event recipients, browser display, storage, retention and access controls; inspect redaction behavior with synthetic sensitive data and verify the approved data-use scope. Materiality: What data may be entered, who can access emitted events, and what are the scale and remediation obligations of unintended exposure?
+### 8. Obtain the approved authority and consent rules, actual integration scope, identity controls, action logs, and reversal procedures. Materiality: What actions may the assistant perform without renewed approval, and what are their frequency, impact, and reversibility?
 
 - **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Security / operations; business owner as needed
-- **Functions:** Airline travel information and baggage guidance, Simulated booking, rebooking and cancellation, Simulated seat and special-service changes, Simulated disruption compensation support
-- **Why:** The filter is selective rather than comprehensive; emitted operational data can contain user input and tool data.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; Data-flow and tenant-isolation architecture
+- **Suggested respondent:** Workflow owner / engineering; business owner as needed
+- **Functions:** Simulated booking, rebooking and cancellation, Simulated seat and special-service changes
+- **Why:** The demonstrated effects are mock context changes or simulated cancellation messages; fixture validation is not proof of customer identity or authorization.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Recovery runbook
 - **State:** Open
-- **Request ID:** ev-482b08ee95b8ddadf6c881866c06b00b
-- **Related risks:** Operational events can expose conversation data
-- **Relevant criterion IDs:** Q12.personal\_data, Q14.input\_rights, Q15.user\_access, Q06.retention
+- **Request ID:** ev-a6dd2529932272b58907cc9cd0d7da83
+- **Related risks:** Autonomous changes and prompt-based confirmation
+- **Relevant criterion IDs:** Q15.user\_access, Q03.record\_changes, Q03.bypass, Q08.action\_reversal
 
-### 13. Obtain executed evaluation results for multi-turn and handoff scenarios, model versions, monitoring and escalation procedures, and the permitted scope of agent actions. Materiality: Which decisions are entrusted to these agents, how frequent are relevant failures, and what downstream controls or remedies exist?
+### 9. Obtain the intended special-service mandate, inventory and service-request integrations, availability checks, test results, and escalation and recovery procedures. Materiality: How frequently would travelers rely on the assignment, what assistance is required, and how are unmet needs corrected?
 
-- **Scope / priority:** Deployment &amp; business / normal
+- **Scope / priority:** Deployment &amp; business / high
+- **Suggested respondent:** System owner / product engineering; business owner as needed
+- **Functions:** Simulated seat and special-service changes
+- **Why:** Neither path demonstrates live inventory synchronization. A test definition checks fixture assignments against the static occupied set, but no test execution result is supplied.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; PRD; architecture and integration inventory; deployment manifest; Guardrail configuration
+- **State:** Open
+- **Request ID:** ev-92cb8440a2e7bc3a9dae0c5435bbd6d8
+- **Related risks:** Special-service seat assignment bypasses occupancy check
+- **Relevant criterion IDs:** Q07.tool\_parameters, Q16.grounding, Q01.purpose, Q16.feedback\_intervention
+
+### 10. Obtain representative end-to-end evaluations, event ordering under failures, effective model configuration, and evidence of what clients receive and retain. Materiality: What information and decisions are exposed through the stream, at what volume, and what would disclosure or reliance cost?
+
+- **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Agent engineering / security; business owner as needed
 - **Functions:** Airline travel information and baggage guidance, Simulated booking, rebooking and cancellation, Simulated seat and special-service changes, Simulated disruption compensation support
-- **Why:** The supplied definitions do not establish classifier accuracy across history or live handoffs, and offline scripted behavior is not a live effectiveness result.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Guardrail configuration; parameter schemas; enforcement and error-path tests; Alert rules and history
+- **Why:** The source defines classifier and cleanup mechanisms but does not establish classifier accuracy or that previously yielded content was unseen.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Guardrail configuration; parameter schemas; enforcement and error-path tests; Risk taxonomy
 - **State:** Open
-- **Request ID:** ev-005166f72c1e90992a8f6bbe757e0e56
-- **Related risks:** Shared model checks lack demonstrated effectiveness
-- **Relevant criterion IDs:** Q07.inputs, Q07.failures, Q18.independent\_evals, Q13.behavior\_change
+- **Request ID:** ev-8c556abb772e24a82b823d100f911b66
+- **Related risks:** Shared classifier and streamed-output boundary
+- **Relevant criterion IDs:** Q07.outputs, Q07.failures, Q16.high\_risk\_outputs, Q18.independent\_evals
 
-### 14. Determine actual storage configuration, deletion cascades, retention requirements, backups and restoration results, including behavior at the thread cap. Materiality: Which records must be retained, how often is the cap reached, and what is the cost or consequence of reconstructing missing history?
+### 11. Obtain the actual data inventory, recipient and access model, retention and deletion settings, redaction tests, and provider and browser data-handling arrangements. Materiality: What real data is processed, who can receive it, how long is it retained, and what obligations apply?
+
+- **Scope / priority:** Deployment &amp; business / high
+- **Suggested respondent:** Privacy / security; business owner as needed
+- **Functions:** Airline travel information and baggage guidance, Simulated seat and special-service changes
+- **Why:** The supplied code permits special-service notes and other non-hidden context fields to be included in the public view; event values are truncated, not shown to be comprehensively redacted.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Data-flow and tenant-isolation architecture; PII policy; isolation tests; Data processing agreement
+- **State:** Open
+- **Request ID:** ev-ba3d32fa42eb0cc98b00318f2e9ba73f
+- **Related risks:** Context and tool-event data exposure
+- **Relevant criterion IDs:** Q12.personal\_data, Q14.confidentiality\_ip, Q14.input\_rights, Q12.tenant\_isolation
+
+### 12. Obtain the intended audience, prominent disclosures, policy and flight-data governance, and any evidence of real-world reliance or correction procedures. Materiality: Are real travelers exposed to these answers, how often, and what decisions or costs could depend on them?
 
 - **Scope / priority:** Deployment &amp; business / normal
-- **Suggested respondent:** Security / operations; business owner as needed
-- **Functions:** Airline travel information and baggage guidance, Simulated booking, rebooking and cancellation, Simulated seat and special-service changes, Simulated disruption compensation support
-- **Why:** The cap can delete a thread record; the supplied excerpts do not establish dependent-record deletion, restoration or operational retention requirements.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; Incident response plan
+- **Suggested respondent:** Product risk / agent engineering; business owner as needed
+- **Functions:** Airline travel information and baggage guidance, Simulated disruption compensation support
+- **Why:** The supplied guidance and status are demo fixtures, not verified current airline information; the README directs operators to use sample data.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Risk taxonomy; grounding and refusal specifications; output and intervention evals; User-facing disclosures
+- **State:** Open
+- **Request ID:** ev-d4cfeb88c7624a369c1b8949128dcb2b
+- **Related risks:** Fixture travel guidance mistaken for current information
+- **Relevant criterion IDs:** Q16.grounding, Q19.disclosure, Q16.feedback\_intervention
+
+### 13. Obtain interruption and client-reconnect test results, receipt semantics, user-visible recovery behavior, and any reconciliation or duplicate-handling process. Materiality: How often are streams interrupted, what decisions depend on partial responses, and how are discrepancies resolved?
+
+- **Scope / priority:** Deployment &amp; business / normal
+- **Suggested respondent:** Operations / incident response; business owner as needed
+- **Functions:** Airline travel information and baggage guidance, Simulated seat and special-service changes
+- **Why:** The local commit is transactional, but yielding events does not prove client receipt, and rollback cannot reverse provider calls or content already transmitted.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Enforced transaction, rate, volume and retry settings
+- **State:** Open
+- **Request ID:** ev-8ed9186dd59e2cde330dc9c4b0310cda
+- **Related risks:** Streamed response and committed state may diverge
+- **Relevant criterion IDs:** Q02.in\_progress\_work, Q07.failures, Q05.retries, Q16.feedback\_intervention
+
+### 14. Obtain retention requirements, actual storage and backup configuration, deletion behavior including dependent records, and restoration tests. Materiality: Are chat records required for support, audit, or dispute resolution, and what volume and recovery cost are involved?
+
+- **Scope / priority:** Deployment &amp; business / normal
+- **Suggested respondent:** Workflow owner / engineering; business owner as needed
+- **Functions:** Airline travel information and baggage guidance, Simulated seat and special-service changes
+- **Why:** The supplied excerpts show deletion paths, but do not establish an archive, backup, retention mandate, or ability to recover deleted conversation records.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Redacted action/approval logs
 - **State:** Open
 - **Request ID:** ev-e1fdf805fd89ecf1ba3362bb905466d2
-- **Related risks:** Thread cap can remove inactive history
-- **Relevant criterion IDs:** Q06.retention, Q06.action\_log, Q17.quality\_management
+- **Related risks:** Automatic thread eviction and record recovery
+- **Relevant criterion IDs:** Q06.retention, Q03.record\_changes, Q08.action\_reversal
 
 
 **How to respond:**

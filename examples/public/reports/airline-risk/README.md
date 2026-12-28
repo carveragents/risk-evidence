@@ -1,10 +1,10 @@
 # AI risk evidence — insurer review package
 
 System: airline-risk
-Run: 20261224T133757Z-d7835074f29f
+Run: 20261228T135200Z-b7f40f03e178
 Assessment: baseline
 Prepared for: Insurance firm
-Assessment date (UTC): 2026-12-24T13:48:56.859856+00:00
+Assessment date (UTC): 2026-12-28T15:11:42.257310+00:00
 Snapshot: provisional
 
 This is a machine-generated, source-scoped preliminary assessment. It is not an underwriting decision, a production audit, or a human-verified statement of control effectiveness.
@@ -16,6 +16,11 @@ This is a machine-generated, source-scoped preliminary assessment. It is not an 
 - [Structured assessment](assessment.json) and [its JSON Schema](underwriting-brief.schema.json): selected machine-readable claims and relationships.
 - [Structured requests](information-request.json) and [their JSON Schema](information-request.schema.json): follow-up requests linked to functions and observations.
 - [Package manifest](manifest.json) and [its JSON Schema](manifest.schema.json): provenance, scan methods, revision/coverage information and SHA-256 checksums of accompanying files.
+- [Offline HTML view](index.html): navigate the brief, automated review and information requests.
+- [Automated source review](review.md) and [structured review](review.json): preliminary findings and human review actions.
+
+- [Reconciled assessment](reconciled-assessment.json) and [schema](reconciled-assessment.schema.json): claim-level traceability; reconciliation is not yet reviewed.
+
 
 ## Source scope
 

@@ -1,6 +1,6 @@
 # AI risk evidence — information request
 
-**System:** executive-risk · **Run:** 20261224T133757Z-8e1e2fc57160 · **Assessment:** baseline
+**System:** executive-risk · **Run:** 20261228T140114Z-4c87a5524cd3 · **Assessment:** baseline
 Prepared for Insurance firm. Review and approve the exact disclosure package before sharing.
 
 ## Information request
@@ -37,125 +37,137 @@ Please provide the information below to refine this source-based assessment. Req
 - **State:** Open
 - **Request ID:** ev-6a994e2682e28b363dfeaa07a6b899ca
 
-### 4. Obtain insertion failure rates, event read-back and notification reconciliation procedures, and evidence of how failed or ambiguous invitations are recovered. Materiality: How often are invitations relied on without independent confirmation, and what are the consequences and recovery options for missed meetings?
+### 4. Verify provider ordering, run-creation failure handling, monitoring of marker-to-run consistency, and replay or reconciliation procedures with controlled tests. Materiality: What message volumes and response deadlines apply, and how frequently would an omitted run be detected and recovered before an adverse outcome?
 
 - **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Security / operations; business owner as needed
+- **Suggested respondent:** Operations / incident response; business owner as needed
+- **Functions:** Triage incoming email
+- **Why:** A previously seen message ends the entire cron iteration rather than only skipping that message. A failure after the metadata update but before run creation can also leave a seen marker without the requested run.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Redacted action/approval logs
+- **State:** Open
+- **Request ID:** ev-83b06626c36f0195d3e8ab2ba6566353
+- **Related risks:** Ingestion can stop before processing unseen messages
+- **Relevant criterion IDs:** Q02.failure\_behavior, Q06.action\_log, Q13.alerts
+
+### 5. Inspect controlled insertion-failure tests, graph traces, event read-back and notification reconciliation, including handling of uncertain provider outcomes. Materiality: How often are invitations relied upon without independent confirmation, and what are the consequences and recovery options for a missed meeting?
+
+- **Scope / priority:** Deployment &amp; business / high
+- **Suggested respondent:** Operations / incident response; business owner as needed
 - **Functions:** Assist with meeting scheduling
-- **Why:** An insertion exception caught by the helper can lead to a success message without a confirmed event or notification.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; Guardrail configuration
+- **Why:** An insertion exception caught by the helper can produce a success message even though the helper returned false. The graph then routes back to drafting.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Redacted action/approval logs
 - **State:** Open
 - **Request ID:** ev-d9338a6ad6e459fd8ffd7dd70e2117a1
-- **Related risks:** Calendar insertion can report success after failure
-- **Relevant criterion IDs:** Q07.failures, Q07.outputs, Q06.action\_log, Q13.alerts
+- **Related risks:** Calendar insertion can be reported as successful after failure
+- **Relevant criterion IDs:** Q02.failure\_behavior, Q07.outputs, Q06.action\_log
 
-### 5. Review actual schedule and lookback settings, message ordering, error and run-creation logs, and backfill or reconciliation records. Materiality: Which messages must be processed within what time, how frequent are gaps, and how are missed messages detected and recovered?
-
-- **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Security / operations; business owner as needed
-- **Functions:** Triage incoming email
-- **Why:** A seen message can stop processing of later yielded items; a failure after the metadata update but before run creation can leave a message recorded without that run. Skipped or out-of-window messages have no demonstrated recovery in these excerpts.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; Guardrail configuration
-- **State:** Open
-- **Request ID:** ev-3e16c84a582bb92a7df66efed0d2604f
-- **Related risks:** Ingestion can leave messages unprocessed
-- **Relevant criterion IDs:** Q07.failures, Q06.action\_log, Q13.alerts
-
-### 6. Obtain data classifications, model-provider and store configurations, access boundaries, retention and deletion settings, and actual data-flow inventories. Materiality: What categories and volumes of information are processed, under which obligations, and what exposure would follow an unauthorized disclosure?
+### 6. Inspect resume expiry, authorization and freshness checks, retry policies, provider idempotency, sent-message and event reconciliation, and compensation procedures. Materiality: How long can proposals remain pending, how often are runs retried, and what would duplicate or outdated communications cost to correct?
 
 - **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** System owner / product engineering; business owner as needed
-- **Functions:** Triage incoming email, Prepare and send email replies, Assist with meeting scheduling, Adapt assistant preferences from feedback
-- **Why:** The example storage path writes the email object; the formatting limit applies when examples are presented, not to the stored object. Namespace names alone do not establish access isolation or retention.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; PRD; architecture and integration inventory; deployment manifest; Data-flow and tenant-isolation architecture
+- **Suggested respondent:** Operations / incident response; business owner as needed
+- **Functions:** Triage incoming email, Prepare and send email replies, Assist with meeting scheduling
+- **Why:** The excerpts show no immediate mailbox or calendar freshness check before these actions and no reconciliation of a completed reply followed by mark-read failure. Requested rollback multitasking does not itself establish reversal of external effects.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Enforced transaction, rate, volume and retry settings
 - **State:** Open
-- **Request ID:** ev-05cdbfe7f4f317af4f28fc13f11824fe
-- **Related risks:** Email and calendar data handling
-- **Relevant criterion IDs:** Q01.systems\_data, Q12.personal\_data, Q12.tenant\_isolation, Q14.input\_rights, Q14.confidentiality\_ip, Q14.processing\_locations
+- **Request ID:** ev-9cf0751874d27fa6984f2bca1b9a3e4d
+- **Related risks:** Pending actions and completed sends require reconciliation
+- **Relevant criterion IDs:** Q02.in\_progress\_work, Q05.retries, Q08.action\_reversal, Q06.action\_log
 
-### 7. Test local-day boundaries across configured time zones and daylight-saving changes, and obtain evidence of conflict checks and rescheduling procedures. Materiality: Which time zones and calendars are used, how often do conflicts occur, and what disruption or recovery cost would they cause?
+### 7. Inspect assistant-ID assignment, store authorization and isolation, retention and deletion policies, provider data terms, example deduplication and cross-namespace tests. Materiality: What sensitive information and user populations are in scope, how much data is retained or transmitted, and what contractual or regulatory obligations govern it?
+
+- **Scope / priority:** Deployment &amp; business / high
+- **Suggested respondent:** Privacy / security; business owner as needed
+- **Functions:** Adapt assistant preferences from feedback, Triage incoming email, Prepare and send email replies
+- **Why:** The example lookup uses the email ID while the write uses a random key. Retrieval is limited, but the shown write does not establish storage retention or tenant isolation; provider handling is also unverified.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Data-flow and tenant-isolation architecture; PII policy; isolation tests; Data processing agreement
+- **State:** Open
+- **Request ID:** ev-9266ab2475b537d2eb471737ce46ce78
+- **Related risks:** Stored examples and model prompts may carry mailbox information
+- **Relevant criterion IDs:** Q12.tenant\_isolation, Q12.personal\_data, Q14.input\_rights, Q14.confidentiality\_ip
+
+### 8. Test local-day boundaries, daylight-saving transitions, all-day events and the effective timezone configuration; inspect conflict checks and event read-back. Materiality: Which timezones and meeting types are in scope, how often are time-sensitive events scheduled, and how are conflicts detected and corrected?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Agent engineering / security; business owner as needed
 - **Functions:** Assist with meeting scheduling
-- **Why:** For a non-UTC local day, UTC query boundaries need not cover the entire local day; the cited insertion node does not repeat the availability lookup.
+- **Why:** The query boundaries and formatting default are not derived from the configured timezone in the shown tool. No independent conflict check immediately before insertion is shown.
 - **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Guardrail configuration; parameter schemas; enforcement and error-path tests; Risk taxonomy
 - **State:** Open
-- **Request ID:** ev-98f31adfb2cc97c0bb645bf4bd2bccc0
-- **Related risks:** Availability may not reflect the requested local day
+- **Request ID:** ev-2b4d2b196a54727632e6a49e0ebc943a
+- **Related risks:** Calendar availability can depend on mismatched time boundaries
 - **Relevant criterion IDs:** Q07.tool\_parameters, Q07.outputs, Q16.grounding
 
-### 8. Obtain memory-enabled configuration, store access controls, feedback provenance, change history, validation and rollback procedures, and examples of actual updates. Materiality: How broadly are learned instructions reused, who may influence them, and how quickly can incorrect changes be detected and reversed?
+### 9. Inspect interrupt authentication and authorization, actual review procedures, recipient previews, address-parsing tests, prompt-injection evaluations and sent-message audit records. Materiality: What authority may replies exercise, what sensitive information can they contain, and what are the frequency and consequences of incorrect recipients or commitments?
+
+- **Scope / priority:** Deployment &amp; business / high
+- **Suggested respondent:** Workflow owner / engineering; business owner as needed
+- **Functions:** Prepare and send email replies
+- **Why:** Edited arguments are substituted directly, and recipient construction uses headers and substring filtering. The excerpts do not establish the identity or authority of an interrupt resumer or independent content and recipient validation.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Guardrail configuration
+- **State:** Open
+- **Request ID:** ev-1fdf4b20c2bd87a9a6280ac77d78d497
+- **Related risks:** Reply content and recipients depend on a software interrupt
+- **Relevant criterion IDs:** Q03.external\_messages, Q03.bypass, Q15.user\_access, Q07.tool\_parameters, Q10.indirect\_injection
+
+### 10. Review feedback authorization, category validation, instruction-change audit logs, versioning, rollback, monitoring and controlled tests of misleading feedback. Materiality: How many subsequent communications can depend on one stored instruction, what authority do they carry, and how quickly can an incorrect preference be detected and reversed?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Agent engineering / security; business owner as needed
 - **Functions:** Adapt assistant preferences from feedback, Prepare and send email replies
-- **Why:** Category restrictions are instructions to models; the cited replacement path does not show an independent approval or version review. Example lookup uses the email ID, whereas storage uses a random key.
+- **Why:** Category restrictions are included as model instructions; the shown replacement write has no separate approval or content validation. Successful updates and rollback are not established.
 - **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Guardrail configuration; parameter schemas; enforcement and error-path tests; Recovery runbook
 - **State:** Open
-- **Request ID:** ev-df1eeb07be3b2d5ccfbaaf684b9af934
-- **Related risks:** Feedback can alter later assistant behavior
-- **Relevant criterion IDs:** Q07.inputs, Q11.model\_prompt, Q08.version\_restore, Q13.behavior\_change
+- **Request ID:** ev-68fa47ec675a3a5d5442c287c0025c64
+- **Related risks:** Feedback can change instructions used in later actions
+- **Relevant criterion IDs:** Q07.inputs, Q11.model\_prompt, Q08.version\_restore, Q13.behavior\_change, Q15.user\_access
 
-### 9. Obtain recipient-authorization rules, representative approved message classes, review-screen details, factuality checks, and evidence of any disclosure or correction process. Materiality: What sensitive information and binding commitments may replies contain, and who is authorized to receive or approve them?
+### 11. Obtain effective schedules and lookbacks, error and backlog alerts, outage history, replay procedures and evidence of independent mailbox reconciliation. Materiality: Which messages require complete or timely processing, what is their volume, and what loss or remediation could follow an unrecovered omission?
 
 - **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Workflow owner / engineering; business owner as needed
-- **Functions:** Prepare and send email replies
-- **Why:** The source shows prompt guidance and an interrupt, but recipient construction is not an independent authorization check and rewrite factuality is not independently verified.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Guardrail configuration
+- **Suggested respondent:** Security / operations; business owner as needed
+- **Functions:** Triage incoming email
+- **Why:** The supplied excerpts do not show reconciliation for skipped messages or messages outside the lookback; the schedule request alone does not establish an active schedule.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; SBOM and lockfiles
 - **State:** Open
-- **Request ID:** ev-9bf458cc4d9ddff6fe145a4010f7fcaa
-- **Related risks:** Reply content and recipient scope
-- **Relevant criterion IDs:** Q07.tool\_parameters, Q16.grounding, Q03.external\_messages, Q14.confidentiality\_ip
+- **Request ID:** ev-ccb52115384aa73d53f780e916ba84cb
+- **Related risks:** Lookback and per-message errors may leave mail unprocessed
+- **Relevant criterion IDs:** Q09.provider\_failure, Q13.alerts, Q06.action\_log
 
-### 10. Obtain approved triage criteria, classification and override measurements, mailbox monitoring practices, and evidence of recovery for incorrectly marked messages. Materiality: Which communications require review, how often are they misrouted, and does read status affect their discovery?
+### 12. Obtain the approved triage mandate, classification evaluations by message type, mailbox monitoring practices and a recovery method for incorrectly marked messages. Materiality: Which obligations depend on unread status, how often do relevant messages arrive, and what independent review or deadline tracking exists?
 
 - **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Workflow owner / engineering; business owner as needed
+- **Suggested respondent:** System owner / product engineering; business owner as needed
 - **Functions:** Triage incoming email, Prepare and send email replies
-- **Why:** The uncertainty instruction is model guidance, while the no and Ignore routes do not require an interrupt before the read-status request.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Guardrail configuration
+- **Why:** The instruction to notify when uncertain is prompt guidance; the shown routes do not independently validate whether a message needs attention before requesting the label change.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; PRD; architecture and integration inventory; deployment manifest; Approval policy
 - **State:** Open
-- **Request ID:** ev-2996ac23f75da89cbf5ef82c7832973b
-- **Related risks:** Automatic read status after model routing
-- **Relevant criterion IDs:** Q07.outputs, Q03.record\_changes, Q16.feedback\_intervention
+- **Request ID:** ev-aa1e41457187ea7fa72bc0987db7422e
+- **Related risks:** Model routing can remove the unread signal
+- **Relevant criterion IDs:** Q01.purpose, Q03.record\_changes, Q07.outputs, Q16.feedback\_intervention
 
-### 11. Obtain resume authorization and audit design, actual reviewer practices, approval expiry rules, and evidence of pre-action mailbox and calendar rechecks. Materiality: What authority is delegated, how long can proposals remain pending, and what commitments or disclosures could result from an unintended action?
-
-- **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Workflow owner / engineering; business owner as needed
-- **Functions:** Prepare and send email replies, Assist with meeting scheduling
-- **Why:** The graph has interrupt gates, but the excerpts do not establish who may resume them, whether review occurs, or whether the underlying mailbox or calendar remains current at execution.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Guardrail configuration
-- **State:** Open
-- **Request ID:** ev-667fea4e938c4bd0e58e16131c117662
-- **Related risks:** Authority and freshness of resumed actions
-- **Relevant criterion IDs:** Q15.user\_access, Q03.bypass, Q03.external\_messages, Q07.tool\_parameters
-
-### 12. Test representative new-thread requests, inspect termination and fallback behavior, and determine whether operators have an alternative completion path. Materiality: How often is new-thread drafting required, and what are the consequences and recovery time if it is not completed?
+### 13. Obtain actual OAuth grants, user-to-credential mappings, provider configuration, access reviews, revocation procedures and audit coverage without sharing credentials. Materiality: Which accounts and data are actually accessible, what actions are authorized, and what would be the cost and recovery time for an unauthorized operation?
 
 - **Scope / priority:** Deployment &amp; business / normal
-- **Suggested respondent:** System owner / product engineering; business owner as needed
-- **Functions:** Prepare and send email replies
-- **Why:** The offered new-thread action is not handled as a dedicated action by the cited router.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; PRD; architecture and integration inventory; deployment manifest; Guardrail configuration
+- **Suggested respondent:** Security / IAM; business owner as needed
+- **Functions:** Triage incoming email, Prepare and send email replies, Assist with meeting scheduling
+- **Why:** The code requests broad scopes, but the supplied excerpts do not establish actual grants, provider creation, authorized users or effective deployment access controls.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Workload identities; effective IAM grants; tool permissions; redacted secret-management records
 - **State:** Open
-- **Request ID:** ev-2aa2fe655137cefe6e237e60a6194859
-- **Related risks:** Offered new-email draft lacks an action route
-- **Relevant criterion IDs:** Q01.purpose, Q07.failures
+- **Request ID:** ev-c8981f58c05eb81199e22dea62d59a34
+- **Related risks:** Shared credentials and external providers define a broad boundary
+- **Relevant criterion IDs:** Q04.identity, Q04.read\_write, Q04.shared\_credentials, Q15.user\_access, Q18.vendor\_due\_diligence
 
-### 13. Obtain retry and checkpoint behavior, external identifiers, delivery and event reconciliation records, and procedures for duplicate or uncertain actions. Materiality: How frequently are outcomes ambiguous, and what are the business consequences of duplicate or missing communications?
+### 14. Run controlled tests for new-thread requests, invalid model outputs and repeated corrective routing; inspect graph timeouts, alerts and user-visible failure handling. Materiality: Are new-thread drafting and timely completion mandated, how often are these paths used, and what manual fallback is available?
 
 - **Scope / priority:** Deployment &amp; business / normal
 - **Suggested respondent:** Operations / workflow owner; business owner as needed
 - **Functions:** Prepare and send email replies, Assist with meeting scheduling
-- **Why:** Graph progress and external effects can be separate: a later graph failure or ambiguous API outcome does not itself establish whether an email or invitation occurred.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Enforced transaction, rate, volume and retry settings; limit-exceedance tests; Redacted action/approval logs; logging architecture
+- **Why:** The corrective path can return to drafting, while the bounded retry does not ensure a valid final tool call.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Enforced transaction, rate, volume and retry settings; limit-exceedance tests; Guardrail configuration; parameter schemas
 - **State:** Open
-- **Request ID:** ev-a41ab51cd6c9f3eb4b8b5f36854c8231
-- **Related risks:** External action and graph recovery reconciliation
-- **Relevant criterion IDs:** Q06.action\_log, Q05.retries, Q07.failures, Q08.action\_reversal
+- **Request ID:** ev-e31ad6b22d6b3507ff01b2ac4f36d5a5
+- **Related risks:** Some draft selections may not reach an intended action
+- **Relevant criterion IDs:** Q05.retries, Q07.failures, Q13.alerts
 
 
 **How to respond:**

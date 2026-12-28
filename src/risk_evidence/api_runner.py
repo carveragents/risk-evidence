@@ -189,14 +189,22 @@ class Session:
             require(isinstance(output,list) and output,"API returned no output")
             calls=[x for x in output if x.get("type")=="function_call"]
             if calls:
-                require(reader is not None and len(calls)<=20,"Unexpected or excessive tool calls")
+                require(reader is not None,"Unexpected tool call without an authorized source reader")
+                require(len(calls)<=1000,"Provider returned more than 1000 tool calls in one response")
+                ids=[call.get("call_id") for call in calls]
+                require(all(call.get("name")=="read_source" and isinstance(call.get("call_id"),str) and call["call_id"] for call in calls),"Unapproved tool requested")
+                require(len(set(ids))==len(ids),"Duplicate tool call IDs")
                 history.extend(output)
-                for call in calls:
-                    require(call.get("name")=="read_source" and isinstance(call.get("call_id"),str),"Unapproved tool requested")
-                    try: args=json.loads(call["arguments"])
-                    except (ValueError,KeyError,TypeError): args=None
-                    result=reader.read(args)
-                    reject_secrets(result)
+                for position,call in enumerate(calls):
+                    if position>=20:
+                        # Answer every function call to keep the provider conversation valid,
+                        # without relaxing the per-response source-read bound.
+                        result={"error":"Per-response source-read limit reached; request this source again in a subsequent response if needed."}
+                    else:
+                        try: args=json.loads(call["arguments"])
+                        except (ValueError,KeyError,TypeError): args=None
+                        result=reader.read(args)
+                        reject_secrets(result)
                     history.append({"type":"function_call_output","call_id":call["call_id"],"output":json.dumps(result,ensure_ascii=False)})
                 continue
             texts=[]

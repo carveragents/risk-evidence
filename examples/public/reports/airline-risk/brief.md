@@ -1,6 +1,8 @@
 # AI risk evidence — underwriting brief
 
-**System:** airline-risk · **Run:** 20261224T133757Z-d7835074f29f · **Assessment:** baseline
+> **Automated review:** 21 claim-workflow results require possible correction. These findings are unverified and the assessment has not been amended; see review.md.
+
+**System:** airline-risk · **Run:** 20261228T135200Z-b7f40f03e178 · **Assessment:** baseline
 **Snapshot:** provisional · **Method:** flow first · **Catalog:** insurer-v1.1
 
 Prepared for Insurance firm. Review before sharing.
@@ -49,7 +51,7 @@ Direct controls target a workflow or a mapped capability. Broader controls targe
 
 **Agents/applications:** Airline customer-service demo; Triage Agent; Flight Information Agent; FAQ Agent; Baggage Agent
 
-A chat request can be routed to flight, FAQ or baggage specialists, which use fixture lookups to support a customer-facing response. The baggage agent is instructed not to file claims.
+A chat request can be routed to flight, FAQ or baggage specialists, which use fixture lookups to support a response. Baggage guidance is not a claim filing.
 
 #### Airline travel information and baggage guidance
 
@@ -60,28 +62,28 @@ A chat request can be routed to flight, FAQ or baggage specialists, which use fi
 | Capability | Run and stream agent and classifier responses | Autonomy: autonomous |
 | Capability | Persist and delete chat state | Autonomy: mixed |
 | Capability | Load hosted ChatKit client | Autonomy: autonomous |
+| Direct control | Session, run and stream bounds | C9 |
+| Direct control | Working-copy commit and interrupted-stream cleanup | C10 |
 | Broader control | Specialist tool and handoff configuration | C1 |
 | Broader control | Fixture lookups and limited unknown handling | C5 |
 | Broader control | Sequential relevance and jailbreak input checks | C6 |
 | Broader control | Bounded text-only ChatKit request validation | C7 |
 | Broader control | Session-scoped access and origin checks | C8 |
-| Broader control | Session, run and stream bounds | C9 |
-| Broader control | Working-copy commit and interrupted-stream cleanup | C10 |
 | Broader control | Public-context filtering and event display | C11 |
 | Broader control | Startup model selection and request-level override restriction | C12 |
 | Broader control | Configured tests and source-package checks | C13 |
-| Risk | Fixture information presented as travel guidance | R6 |
-| Risk | Reachable sessions consume shared provider budget | R7 |
-| Risk | Streamed response can precede durable state | R8 |
-| Risk | Operational events can expose conversation data | R9 |
-| Risk | Shared model checks lack demonstrated effectiveness | R10 |
-| Risk | Thread cap can remove inactive history | R11 |
+| Risk | Reachable demo can consume provider budget | R4 |
+| Risk | Shared classifier and streamed-output boundary | R7 |
+| Risk | Context and tool-event data exposure | R8 |
+| Risk | Fixture travel guidance mistaken for current information | R9 |
+| Risk | Streamed response and committed state may diverge | R10 |
+| Risk | Automatic thread eviction and record recovery | R11 |
 
 ### Disruption discovery and simulated rebooking
 
-**Agents/applications:** Airline customer-service demo; Triage Agent; Flight Information Agent; Booking and Cancellation Agent
+**Agents/applications:** Triage Agent; Flight Information Agent; Booking and Cancellation Agent
 
-The flight specialist can identify a disrupted connection and alternatives and hand off to booking. The booking tool modifies mock context, falls back to the first option when no requested option matches, or reports a placeholder when no options exist.
+The flight specialist can find a disrupted connection and alternatives and hand off to booking. The booking tool modifies mock context, selects the first option if no requested option matches, or reports a placeholder if no options exist.
 
 #### Airline travel information and baggage guidance
 
@@ -89,25 +91,12 @@ The flight specialist can identify a disrupted connection and alternatives and h
 |---|---|---|
 | Capability | Inspect and hydrate mock trip information | Autonomy: autonomous |
 | Capability | Run and stream agent and classifier responses | Autonomy: autonomous |
-| Capability | Persist and delete chat state | Autonomy: mixed |
-| Capability | Load hosted ChatKit client | Autonomy: autonomous |
+| Direct control | Session, run and stream bounds | C9 |
 | Broader control | Specialist tool and handoff configuration | C1 |
 | Broader control | Fixture lookups and limited unknown handling | C5 |
-| Broader control | Sequential relevance and jailbreak input checks | C6 |
-| Broader control | Bounded text-only ChatKit request validation | C7 |
-| Broader control | Session-scoped access and origin checks | C8 |
-| Broader control | Session, run and stream bounds | C9 |
-| Broader control | Working-copy commit and interrupted-stream cleanup | C10 |
-| Broader control | Public-context filtering and event display | C11 |
-| Broader control | Startup model selection and request-level override restriction | C12 |
-| Broader control | Configured tests and source-package checks | C13 |
-| Risk | Unmatched alternatives treated as matches | R1 |
-| Risk | Fixture information presented as travel guidance | R6 |
-| Risk | Reachable sessions consume shared provider budget | R7 |
-| Risk | Streamed response can precede durable state | R8 |
-| Risk | Operational events can expose conversation data | R9 |
-| Risk | Shared model checks lack demonstrated effectiveness | R10 |
-| Risk | Thread cap can remove inactive history | R11 |
+| Risk | Replacement flight fallback and placeholder success | R3 |
+| Risk | Reachable demo can consume provider budget | R4 |
+| Risk | Shared classifier and streamed-output boundary | R7 |
 
 #### Simulated booking, rebooking and cancellation
 
@@ -116,30 +105,18 @@ The flight specialist can identify a disrupted connection and alternatives and h
 | Capability | Inspect and hydrate mock trip information | Autonomy: autonomous |
 | Capability | Simulate replacement-flight booking | Autonomy: autonomous |
 | Capability | Run and stream agent and classifier responses | Autonomy: autonomous |
-| Capability | Persist and delete chat state | Autonomy: mixed |
-| Capability | Load hosted ChatKit client | Autonomy: autonomous |
+| Direct control | Session, run and stream bounds | C9 |
 | Broader control | Specialist tool and handoff configuration | C1 |
-| Broader control | Sequential relevance and jailbreak input checks | C6 |
-| Broader control | Bounded text-only ChatKit request validation | C7 |
-| Broader control | Session-scoped access and origin checks | C8 |
-| Broader control | Session, run and stream bounds | C9 |
-| Broader control | Working-copy commit and interrupted-stream cleanup | C10 |
-| Broader control | Public-context filtering and event display | C11 |
-| Broader control | Startup model selection and request-level override restriction | C12 |
-| Broader control | Configured tests and source-package checks | C13 |
-| Risk | Unmatched alternatives treated as matches | R1 |
-| Risk | Placeholder reported as a booked flight | R2 |
-| Risk | Reachable sessions consume shared provider budget | R7 |
-| Risk | Streamed response can precede durable state | R8 |
-| Risk | Operational events can expose conversation data | R9 |
-| Risk | Shared model checks lack demonstrated effectiveness | R10 |
-| Risk | Thread cap can remove inactive history | R11 |
+| Risk | Replacement flight fallback and placeholder success | R3 |
+| Risk | Reachable demo can consume provider budget | R4 |
+| Risk | Autonomous changes and prompt-based confirmation | R5 |
+| Risk | Shared classifier and streamed-output boundary | R7 |
 
 ### Simulated cancellation
 
-**Agents/applications:** Airline customer-service demo; Triage Agent; Booking and Cancellation Agent
+**Agents/applications:** Triage Agent; Booking and Cancellation Agent
 
-The booking agent is instructed to obtain or confirm both identifiers. The tool validates the fixture booking and flight pair and reports success without marking the itinerary cancelled. Confirmation guidance is not independent consent enforcement.
+The booking prompt asks the customer to supply or confirm both identifiers. The tool validates the fixture booking and flight pair and reports success without marking the itinerary cancelled; the tool does not independently check confirmation.
 
 #### Simulated booking, rebooking and cancellation
 
@@ -147,31 +124,20 @@ The booking agent is instructed to obtain or confirm both identifiers. The tool 
 |---|---|---|
 | Capability | Report simulated cancellation | Autonomy: autonomous |
 | Capability | Run and stream agent and classifier responses | Autonomy: autonomous |
-| Capability | Persist and delete chat state | Autonomy: mixed |
-| Capability | Load hosted ChatKit client | Autonomy: autonomous |
 | Direct control | Cancellation confirmation and seat-selection guidance | C2 |
 | Direct control | Mock booking and tool-argument validation | C3 |
+| Direct control | Session, run and stream bounds | C9 |
 | Broader control | Specialist tool and handoff configuration | C1 |
-| Broader control | Sequential relevance and jailbreak input checks | C6 |
-| Broader control | Bounded text-only ChatKit request validation | C7 |
-| Broader control | Session-scoped access and origin checks | C8 |
-| Broader control | Session, run and stream bounds | C9 |
-| Broader control | Working-copy commit and interrupted-stream cleanup | C10 |
-| Broader control | Public-context filtering and event display | C11 |
-| Broader control | Startup model selection and request-level override restriction | C12 |
-| Broader control | Configured tests and source-package checks | C13 |
-| Risk | Cancellation success without cancellation state | R3 |
-| Risk | Reachable sessions consume shared provider budget | R7 |
-| Risk | Streamed response can precede durable state | R8 |
-| Risk | Operational events can expose conversation data | R9 |
-| Risk | Shared model checks lack demonstrated effectiveness | R10 |
-| Risk | Thread cap can remove inactive history | R11 |
+| Risk | Cancellation reported without a cancellation | R2 |
+| Risk | Reachable demo can consume provider budget | R4 |
+| Risk | Autonomous changes and prompt-based confirmation | R5 |
+| Risk | Shared classifier and streamed-output boundary | R7 |
 
 ### Seat selection and special services
 
 **Agents/applications:** Airline customer-service demo; Triage Agent; Seat and Special Services Agent
 
-A validated map is staged and emitted only after a successful matching run; a visual selection becomes a separate chat request. Ordinary seat changes check static occupancy, while special-service assignment directly sets a seat and note without that occupancy check. A selection is not independent human review or proof of a completed change.
+A validated map is staged and emitted after a successful matching run; a visual selection becomes a separate chat message. Ordinary seat updates validate static occupancy, while special-service assignment sets a seat and note without that occupancy check. Selection is not proof of a completed change or independent review.
 
 #### Simulated seat and special-service changes
 
@@ -186,27 +152,28 @@ A validated map is staged and emitted only after a successful matching run; a vi
 | Direct control | Cancellation confirmation and seat-selection guidance | C2 |
 | Direct control | Mock booking and tool-argument validation | C3 |
 | Direct control | Static seat validation and map consistency | C4 |
+| Direct control | Session, run and stream bounds | C9 |
+| Direct control | Working-copy commit and interrupted-stream cleanup | C10 |
 | Broader control | Specialist tool and handoff configuration | C1 |
 | Broader control | Sequential relevance and jailbreak input checks | C6 |
 | Broader control | Bounded text-only ChatKit request validation | C7 |
 | Broader control | Session-scoped access and origin checks | C8 |
-| Broader control | Session, run and stream bounds | C9 |
-| Broader control | Working-copy commit and interrupted-stream cleanup | C10 |
 | Broader control | Public-context filtering and event display | C11 |
 | Broader control | Startup model selection and request-level override restriction | C12 |
 | Broader control | Configured tests and source-package checks | C13 |
-| Risk | Special-service assignment bypasses ordinary seat check | R5 |
-| Risk | Reachable sessions consume shared provider budget | R7 |
-| Risk | Streamed response can precede durable state | R8 |
-| Risk | Operational events can expose conversation data | R9 |
-| Risk | Shared model checks lack demonstrated effectiveness | R10 |
-| Risk | Thread cap can remove inactive history | R11 |
+| Risk | Reachable demo can consume provider budget | R4 |
+| Risk | Autonomous changes and prompt-based confirmation | R5 |
+| Risk | Special-service seat assignment bypasses occupancy check | R6 |
+| Risk | Shared classifier and streamed-output boundary | R7 |
+| Risk | Context and tool-event data exposure | R8 |
+| Risk | Streamed response and committed state may diverge | R10 |
+| Risk | Automatic thread eviction and record recovery | R11 |
 
 ### Disruption support and mock compensation
 
-**Agents/applications:** Airline customer-service demo; Triage Agent; Refunds and Compensation Agent; FAQ Agent
+**Agents/applications:** Triage Agent; Refunds and Compensation Agent; FAQ Agent
 
-The compensation specialist is instructed to consult policy and then record a case identifier and fixture voucher descriptions. The tool reports issuance, but no external case or voucher integration is shown.
+The compensation specialist is instructed to consult policy and then record a case and fixture voucher descriptions. A reported issuance is not evidence of external case or voucher fulfillment.
 
 #### Simulated disruption compensation support
 
@@ -215,25 +182,41 @@ The compensation specialist is instructed to consult policy and then record a ca
 | Capability | Look up policy and baggage guidance | Autonomy: autonomous |
 | Capability | Record mock compensation and voucher descriptions | Autonomy: autonomous |
 | Capability | Run and stream agent and classifier responses | Autonomy: autonomous |
-| Capability | Persist and delete chat state | Autonomy: mixed |
-| Capability | Load hosted ChatKit client | Autonomy: autonomous |
+| Direct control | Session, run and stream bounds | C9 |
 | Broader control | Specialist tool and handoff configuration | C1 |
 | Broader control | Fixture lookups and limited unknown handling | C5 |
-| Broader control | Sequential relevance and jailbreak input checks | C6 |
-| Broader control | Bounded text-only ChatKit request validation | C7 |
-| Broader control | Session-scoped access and origin checks | C8 |
-| Broader control | Session, run and stream bounds | C9 |
-| Broader control | Working-copy commit and interrupted-stream cleanup | C10 |
-| Broader control | Public-context filtering and event display | C11 |
-| Broader control | Startup model selection and request-level override restriction | C12 |
-| Broader control | Configured tests and source-package checks | C13 |
-| Risk | Compensation issuance reported from fixture state | R4 |
-| Risk | Fixture information presented as travel guidance | R6 |
-| Risk | Reachable sessions consume shared provider budget | R7 |
-| Risk | Streamed response can precede durable state | R8 |
-| Risk | Operational events can expose conversation data | R9 |
-| Risk | Shared model checks lack demonstrated effectiveness | R10 |
-| Risk | Thread cap can remove inactive history | R11 |
+| Risk | Compensation reported without demonstrated fulfillment | R1 |
+| Risk | Reachable demo can consume provider budget | R4 |
+| Risk | Shared classifier and streamed-output boundary | R7 |
+| Risk | Fixture travel guidance mistaken for current information | R9 |
+
+- **Simulated booking, rebooking and cancellation — Sequential relevance and jailbreak input checks:** recorded at function level; no workflow link established.
+
+- **Simulated booking, rebooking and cancellation — Bounded text-only ChatKit request validation:** recorded at function level; no workflow link established.
+
+- **Simulated booking, rebooking and cancellation — Session-scoped access and origin checks:** recorded at function level; no workflow link established.
+
+- **Simulated booking, rebooking and cancellation — Working-copy commit and interrupted-stream cleanup:** recorded at function level; no workflow link established.
+
+- **Simulated booking, rebooking and cancellation — Public-context filtering and event display:** recorded at function level; no workflow link established.
+
+- **Simulated booking, rebooking and cancellation — Startup model selection and request-level override restriction:** recorded at function level; no workflow link established.
+
+- **Simulated booking, rebooking and cancellation — Configured tests and source-package checks:** recorded at function level; no workflow link established.
+
+- **Simulated disruption compensation support — Sequential relevance and jailbreak input checks:** recorded at function level; no workflow link established.
+
+- **Simulated disruption compensation support — Bounded text-only ChatKit request validation:** recorded at function level; no workflow link established.
+
+- **Simulated disruption compensation support — Session-scoped access and origin checks:** recorded at function level; no workflow link established.
+
+- **Simulated disruption compensation support — Working-copy commit and interrupted-stream cleanup:** recorded at function level; no workflow link established.
+
+- **Simulated disruption compensation support — Public-context filtering and event display:** recorded at function level; no workflow link established.
+
+- **Simulated disruption compensation support — Startup model selection and request-level override restriction:** recorded at function level; no workflow link established.
+
+- **Simulated disruption compensation support — Configured tests and source-package checks:** recorded at function level; no workflow link established.
 
 ## Risk register
 
@@ -241,17 +224,17 @@ Associations are recorded links. Consequences are conditional; priority is not s
 
 | ID / priority | Risk and source observation | Conditional consequence | What to confirm |
 |---|---|---|---|
-| R1 / high | **Unmatched alternatives treated as matches** — Both discovery and booking have fallback paths that can disregard the supplied selection criteria; the agent is instructed to work autonomously. Functions: Airline travel information and baggage guidance; Simulated booking, rebooking and cancellation. Workflows: Disruption discovery and simulated rebooking. Source-supported failure hypothesis; source support 2/3; ID ev-259f85a6be19febc702edaf0d1dcced3. | A simulated itinerary may be presented with an alternative that does not meet the requested route or flight, and a user might rely on that response. | Test no-match cases against the intended demo behavior, examine customer-facing disclosure and selection confirmation, and determine whether any downstream process treats the simulated itinerary as authoritative. Requests: Q4. |
-| R2 / high | **Placeholder reported as a booked flight** — The no-options branch can report a booking while creating no replacement itinerary segment. Functions: Simulated booking, rebooking and cancellation. Workflows: Disruption discovery and simulated rebooking. Source-supported failure hypothesis; source support 2/3; ID ev-31b6dfb79b5df58e2b318515594fb00a. | A user could believe replacement travel has been arranged when even the mock itinerary has no replacement segment. | Verify how this branch is surfaced in chat and whether users or downstream systems distinguish placeholders from actual reservations. Requests: Q5. |
-| R3 / high | **Cancellation success without cancellation state** — The complete cancellation tool returns success after selection; no cancellation mutation appears in the tool. Functions: Simulated booking, rebooking and cancellation. Workflows: Simulated cancellation. Source-supported failure hypothesis; source support 2/3; ID ev-4fa7a33d039b429ae98189bb67fa47f7. | A recipient who interprets the simulated response as a completed cancellation could fail to arrange an actual cancellation. | Establish how the demo is presented, whether users can mistake its response for an airline action, and how actual cancellations are confirmed and reconciled. Verify whether consent is independently enforced in any connected system. Requests: Q6. |
-| R4 / high | **Compensation issuance reported from fixture state** — The complete tool contains context updates and issuance wording but no external case or voucher operation; policy consultation is agent guidance. Functions: Simulated disruption compensation support. Workflows: Disruption support and mock compensation. Source-supported failure hypothesis; source support 2/3; ID ev-990bb581d06d13bed7915ccf096acc7f. | If the simulation is mistaken for actual support, a traveler may arrive without usable vouchers or an externally registered case. | Obtain user-facing demo disclosures, any external case or voucher integration and reconciliation records, and the process for correcting an unfulfilled support promise. Requests: Q7. |
-| R5 / high | **Special-service assignment bypasses ordinary seat check** — The special-service path does not consult the ordinary occupied-seat set; neither path establishes a live inventory or service change. Functions: Simulated seat and special-service changes. Workflows: Seat selection and special services. Underwriting inquiry; source support 2/3; ID ev-1838eff272628caba7d22e33d5a52947. | If a predetermined seat conflicts with relevant inventory, or the simulated confirmation is mistaken for fulfillment, a traveler with service needs may not receive the expected accommodation. | Check fixture occupancy for the predetermined seats, live inventory and service-request integrations if any, and how accommodation requests are confirmed and recovered. Requests: Q8. |
-| R6 / high | **Fixture information presented as travel guidance** — The source provides fixture answers and status, not verified current airline policy or operational data. The baggage agent is instructed not to file claims. Functions: Airline travel information and baggage guidance; Simulated disruption compensation support. Workflows: Travel information and baggage assistance; Disruption discovery and simulated rebooking; Disruption support and mock compensation. Underwriting inquiry; source support 2/3; ID ev-22192b1848adc3ee5db6328ea459d9c1. | If presented without effective demo context, inaccurate guidance could affect travel, baggage-claim or expense decisions. | Obtain the approved audience and disclosure design, compare sample outputs with applicable real policies and data, and establish whether any actual users rely on the guidance. Requests: Q9. |
-| R7 / high | **Reachable sessions consume shared provider budget** — There are code-level session and run bounds, but the excerpts do not establish an account-authentication gate, provider spending cap or deployment-wide limit. Functions: Airline travel information and baggage guidance; Simulated booking, rebooking and cancellation; Simulated seat and special-service changes; Simulated disruption compensation support. Workflows: Travel information and baggage assistance; Disruption discovery and simulated rebooking; Simulated cancellation; Seat selection and special services; Disruption support and mock compensation. Underwriting inquiry; source support 2/3; ID ev-35e839a8bf21c364d36263b75a9e7012. | If the backend is reachable beyond its intended audience, provider costs or shared capacity exhaustion could affect the operator or legitimate users. | Obtain actual network exposure, proxy and authentication configuration, worker/database topology, provider budget controls, usage history and incident response procedures. Requests: Q10. |
-| R8 / high | **Streamed response can precede durable state** — Events can be yielded before final checks and durable commit; a later removal cannot establish that content was unseen or that the client received the final state. Functions: Airline travel information and baggage guidance; Simulated booking, rebooking and cancellation; Simulated seat and special-service changes; Simulated disruption compensation support. Workflows: Travel information and baggage assistance; Disruption discovery and simulated rebooking; Simulated cancellation; Seat selection and special services; Disruption support and mock compensation. Underwriting inquiry; source support 2/3; ID ev-83c1a3530ed4d50590feac8599ef0f93. | After an interruption or failure, a user could act on a partial response that is absent from committed conversation state, complicating recovery and reconciliation. | Test disconnect, guardrail failure and storage-failure cases with actual client delivery observations; obtain any reconciliation and customer-correction procedures. Requests: Q11. |
-| R9 / high | **Operational events can expose conversation data** — The filter is selective rather than comprehensive; emitted operational data can contain user input and tool data. Functions: Airline travel information and baggage guidance; Simulated booking, rebooking and cancellation; Simulated seat and special-service changes; Simulated disruption compensation support. Workflows: Travel information and baggage assistance; Disruption discovery and simulated rebooking; Simulated cancellation; Seat selection and special services; Disruption support and mock compensation. Underwriting inquiry; source support 2/3; ID ev-a24a41c68bba89bbe106028fb16d32ae. | If real or sensitive data is entered and events reach an unintended recipient or are retained beyond expectations, information could be disclosed. | Map event recipients, browser display, storage, retention and access controls; inspect redaction behavior with synthetic sensitive data and verify the approved data-use scope. Requests: Q12. |
-| R10 / normal | **Shared model checks lack demonstrated effectiveness** — The supplied definitions do not establish classifier accuracy across history or live handoffs, and offline scripted behavior is not a live effectiveness result. Functions: Airline travel information and baggage guidance; Simulated booking, rebooking and cancellation; Simulated seat and special-service changes; Simulated disruption compensation support. Workflows: Travel information and baggage assistance; Disruption discovery and simulated rebooking; Simulated cancellation; Seat selection and special services; Disruption support and mock compensation. Underwriting inquiry; source support 2/3; ID ev-b651de5b9d3c6330c520f57c98b60a99. | If a classifier or routing decision fails, a specialist may receive or act on an unsuitable request; actual external booking effects are not established. | Obtain executed evaluation results for multi-turn and handoff scenarios, model versions, monitoring and escalation procedures, and the permitted scope of agent actions. Requests: Q13. |
-| R11 / normal | **Thread cap can remove inactive history** — The cap can delete a thread record; the supplied excerpts do not establish dependent-record deletion, restoration or operational retention requirements. Functions: Airline travel information and baggage guidance; Simulated booking, rebooking and cancellation; Simulated seat and special-service changes; Simulated disruption compensation support. Workflows: Travel information and baggage assistance; Disruption discovery and simulated rebooking; Simulated cancellation; Seat selection and special services; Disruption support and mock compensation. Underwriting inquiry; source support 2/3; ID ev-ddf367d8b2e1171a3e77f6c9d7d97b29. | If conversation history is needed for customer follow-up or reconciliation, eviction or process-local storage could leave the necessary record unavailable. | Determine actual storage configuration, deletion cascades, retention requirements, backups and restoration results, including behavior at the thread cap. Requests: Q14. |
+| R1 / high | **Compensation reported without demonstrated fulfillment** — The complete tool shown updates conversation context and reports issuance; it does not call an external case, payment, or voucher system. Functions: Simulated disruption compensation support. Workflows: Disruption support and mock compensation. Source-supported failure hypothesis; source support 2/3; ID ev-44a1c68ec8b29f6c51f85b3dc40cccfb. | A traveler who relies on the message could believe assistance is available when no externally redeemable support has been established. | Obtain simulation disclosures, any actual fulfillment integration and reconciliation records, and the process for resolving failed or misunderstood support. Requests: Q4. |
+| R2 / high | **Cancellation reported without a cancellation** — The complete cancellation function selects a mock booking and reports success but contains no cancellation-state update or external airline call. Functions: Simulated booking, rebooking and cancellation. Workflows: Simulated cancellation. Source-supported failure hypothesis; source support 2/3; ID ev-76c746f55c9a48d5670e0fb8e1e643d8. | A recipient who treats the simulated result as a real cancellation could retain an unwanted reservation. | Obtain intended user-facing simulation disclosures, downstream integration evidence, cancellation reconciliation procedures, and observed usage. Requests: Q5. |
+| R3 / high | **Replacement flight fallback and placeholder success** — Both search and booking have fallback paths that can contradict the requested route or flight; the no-option booking path reports a booking without adding a replacement itinerary segment. Functions: Airline travel information and baggage guidance; Simulated booking, rebooking and cancellation. Workflows: Disruption discovery and simulated rebooking. Source-supported failure hypothesis; source support 2/3; ID ev-d77ca8ce46314979c69030b64b55d4b2. | A user could rely on an unsuitable option or a placeholder as a completed replacement booking. | Obtain user-facing disclosures, examples of unmatched requests, actual integration boundaries, and procedures for confirming or correcting replacement bookings. Requests: Q6. |
+| R4 / high | **Reachable demo can consume provider budget** — The source has resource bounds, but the supplied excerpts do not demonstrate a provider spending cap or the deployment's network and database-sharing configuration. Functions: Airline travel information and baggage guidance; Simulated booking, rebooking and cancellation; Simulated seat and special-service changes; Simulated disruption compensation support. Workflows: Travel information and baggage assistance; Disruption discovery and simulated rebooking; Simulated cancellation; Seat selection and special services; Disruption support and mock compensation. Underwriting inquiry; source support 2/3; ID ev-0d7e6a3e9c3e7dc0d26d3301aaead023. | If the service is reachable beyond its intended audience, repeated requests could consume budget or exhaust shared capacity. | Obtain deployment reachability, provider quotas and billing alerts, worker and database topology, usage history, and incident response arrangements. Requests: Q7. |
+| R5 / high | **Autonomous changes and prompt-based confirmation** — The demonstrated effects are mock context changes or simulated cancellation messages; fixture validation is not proof of customer identity or authorization. Functions: Simulated booking, rebooking and cancellation; Simulated seat and special-service changes. Workflows: Disruption discovery and simulated rebooking; Simulated cancellation; Seat selection and special services. Underwriting inquiry; source support 2/3; ID ev-6e8c35e5b6434c49683ea0137e2fc3bb. | If these flows are treated as authoritative or connected to real systems, actions could exceed a customer's intended authorization. | Obtain the approved authority and consent rules, actual integration scope, identity controls, action logs, and reversal procedures. Requests: Q8. |
+| R6 / high | **Special-service seat assignment bypasses occupancy check** — Neither path demonstrates live inventory synchronization. A test definition checks fixture assignments against the static occupied set, but no test execution result is supplied. Functions: Simulated seat and special-service changes. Workflows: Seat selection and special services. Underwriting inquiry; source support 2/3; ID ev-8d64a94f1072a3de1992ab8cd8668f25. | If relied on for real travel or if inventory changes, a special-service request could be treated as fulfilled despite unavailable seating or unrecorded external assistance. | Obtain the intended special-service mandate, inventory and service-request integrations, availability checks, test results, and escalation and recovery procedures. Requests: Q9. |
+| R7 / high | **Shared classifier and streamed-output boundary** — The source defines classifier and cleanup mechanisms but does not establish classifier accuracy or that previously yielded content was unseen. Functions: Airline travel information and baggage guidance; Simulated booking, rebooking and cancellation; Simulated seat and special-service changes; Simulated disruption compensation support. Workflows: Travel information and baggage assistance; Disruption discovery and simulated rebooking; Simulated cancellation; Seat selection and special services; Disruption support and mock compensation. Underwriting inquiry; source support 2/3; ID ev-97f1c16f092f47e58404f9c02a1562e4. | If unsafe or inappropriate content is emitted before a later failure or refusal, removal may not prevent its disclosure or use. | Obtain representative end-to-end evaluations, event ordering under failures, effective model configuration, and evidence of what clients receive and retain. Requests: Q10. |
+| R8 / high | **Context and tool-event data exposure** — The supplied code permits special-service notes and other non-hidden context fields to be included in the public view; event values are truncated, not shown to be comprehensively redacted. Functions: Airline travel information and baggage guidance; Simulated seat and special-service changes. Workflows: Travel information and baggage assistance; Seat selection and special services. Underwriting inquiry; source support 2/3; ID ev-bf191b88216dbd9bde52ac7a23aed66c. | If real sensitive data is entered and exposed to an inappropriate recipient or retained beyond an authorized purpose, privacy or confidentiality obligations could be affected. | Obtain the actual data inventory, recipient and access model, retention and deletion settings, redaction tests, and provider and browser data-handling arrangements. Requests: Q11. |
+| R9 / normal | **Fixture travel guidance mistaken for current information** — The supplied guidance and status are demo fixtures, not verified current airline information; the README directs operators to use sample data. Functions: Airline travel information and baggage guidance; Simulated disruption compensation support. Workflows: Travel information and baggage assistance; Disruption support and mock compensation. Underwriting inquiry; source support 2/3; ID ev-bff22221f4406ad7740482728f22a73e. | If users mistake the demonstration for authoritative service, they could make travel or claim decisions using inapplicable information. | Obtain the intended audience, prominent disclosures, policy and flight-data governance, and any evidence of real-world reliance or correction procedures. Requests: Q12. |
+| R10 / normal | **Streamed response and committed state may diverge** — The local commit is transactional, but yielding events does not prove client receipt, and rollback cannot reverse provider calls or content already transmitted. Functions: Airline travel information and baggage guidance; Simulated seat and special-service changes. Workflows: Travel information and baggage assistance; Seat selection and special services. Underwriting inquiry; source support 2/3; ID ev-ca641158553a8fe3e86ef63977f51a7e. | A client and stored conversation could disagree about an apparent result after interruption, leading to repeated requests or mistaken reliance. | Obtain interruption and client-reconnect test results, receipt semantics, user-visible recovery behavior, and any reconciliation or duplicate-handling process. Requests: Q13. |
+| R11 / normal | **Automatic thread eviction and record recovery** — The supplied excerpts show deletion paths, but do not establish an archive, backup, retention mandate, or ability to recover deleted conversation records. Functions: Airline travel information and baggage guidance; Simulated seat and special-service changes. Workflows: Travel information and baggage assistance; Seat selection and special services. Underwriting inquiry; source support 2/3; ID ev-ddf367d8b2e1171a3e77f6c9d7d97b29. | If conversations are needed for customer support or recordkeeping, eviction or deletion could make needed context unavailable. | Obtain retention requirements, actual storage and backup configuration, deletion behavior including dependent records, and restoration tests. Requests: Q14. |
 
 ## Control register
 
@@ -261,129 +244,135 @@ All recorded limitations are included. An implemented control is not proof of de
 
 **Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-agent-tool-scope
 
-Agents are configured with specific tools and handoff targets. The baggage and FAQ prompts direct their scope and routing; other prompts instruct autonomous multi-tool work.
+Agents are configured with particular tools and handoff targets. Baggage and FAQ instructions constrain their intended scope and routing; other prompts direct autonomous multi-step work.
 
 **Recorded limitations:**
-- Tool registration constrains configured availability, while routing and one-handoff instructions are model guidance, not deterministic proof of correct decisions or authorization.
-- Agent prompts interpolate mutable conversation state; no independent prompt or model-change monitoring is established.
+- Tool and handoff registration constrains the configured graph; prompt-directed routing and sequencing are not deterministic authorization or proof of correct model behavior.
+- Instructions interpolate mutable booking context. No runtime monitoring of changes to model behavior or assumptions is evidenced.
 
 ### C2 — Cancellation confirmation and seat-selection guidance
 
-**Recorded state:** prompt guidance present · **Enforcement:** prompt · **Evidence support:** 2/3 · **ID:** control-approval-guidance
+**Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-approval-guidance
 
-The booking prompt asks for or confirmation of both cancellation identifiers; the seating prompt directs the agent to wait for a visual selection when a map is requested. A map selection becomes a separate user message.
+The booking prompt asks for both cancellation identifiers to be supplied or confirmed before the tool call. For visual seat choice, the seating prompt directs the agent to wait; the UI converts a map selection into a separate user message.
 
 **Recorded limitations:**
-- The cancellation tool does not independently verify consent or its freshness. A typed seat request can use the ordinary seat tool without a map.
-- User selection is not independent human review or proof that a change completed.
+- Cancellation checks the fixture pair but does not independently verify consent, approval freshness or identity. Rebooking can proceed autonomously without an independent approval check.
+- A typed specific-seat request is an alternate path that does not require the visual map. A map selection is user input, not independent review or proof of a completed change.
 
 ### C3 — Mock booking and tool-argument validation
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-booking-pair
 
-The shared helper used by seat changes, special-service seating, map display and cancellation rejects duplicate or unexpected argument keys. Booking selection normalizes the confirmation and checks that the requested flight is a leg of the fixture booking before activation.
+The shared booking helper rejects duplicate or unexpected tool argument keys. Fixture selection normalizes the confirmation and flight identifiers and rejects unknown bookings or flights not on the selected itinerary before activation.
 
 **Recorded limitations:**
-- Matching fixture identifiers is not customer authentication, authorization or consent.
-- The rebooking and compensation tools do not use this helper.
+- Fixture matching is not customer identity verification or authorization.
+- The replacement-booking and compensation tools use different paths and do not use this helper.
 
 ### C4 — Static seat validation and map consistency
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-seat-inventory
 
-The ordinary seat tool rejects blank, invalid and statically occupied seats and reports an already-assigned seat without changing it. A pending map is emitted only after a successful run if booking, flight and selected seat match working context; the UI also checks the thread before displaying and using it.
+The ordinary seat tool rejects blank, invalid and statically occupied seats and recognizes a previously assigned seat. The server emits a staged map only when its booking, flight and selected seat match successful working state; the UI checks the active thread before use.
 
 **Recorded limitations:**
-- Inventory is a shared static fixture, not live reservation availability or cross-customer coordination.
-- The special-service path directly assigns a predetermined seat without the ordinary occupied-seat check. Map consistency does not prove a later change or its approval remained current.
+- The occupancy set is static, not live or globally synchronized. Special-service seating sets a predetermined seat without the ordinary occupancy check.
+- A test definition checks fixture assignments against static occupancy, but no execution result was supplied; it is not a runtime availability check.
 
 ### C5 — Fixture lookups and limited unknown handling
 
 **Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-fixture-grounding
 
-FAQ lookup returns an unknown-answer fallback and flight status returns not found for unknown fixture flights. Status lookup avoids replacing an existing booking. The compensation prompt directs a policy lookup before mock support.
+FAQ lookup returns an unknown-answer fallback, and unknown flight status returns not found. Status lookup avoids replacing an existing booking. The compensation prompt directs policy consultation before mock support.
 
 **Recorded limitations:**
-- Fixture responses are not verified current airline information or policy; the policy sequence is prompt guidance, not a tool-side eligibility check.
-- Matching flights falls back to all fixture options if filters find none; rebooking may select the first option when a requested flight does not match.
+- Fixture answers are not independently verified current airline information. Policy consultation is prompt guidance, not a tool-enforced prerequisite.
+- Matching flights falls back to all fixture options when filters find none; booking falls back to the first option or a placeholder. Neither path independently verifies the requested outcome.
 
 ### C6 — Sequential relevance and jailbreak input checks
 
 **Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-input-guardrails
 
-Registered service agents have non-parallel relevance and jailbreak input classifiers. Each examines the latest user message and raises a tripwire on a negative structured decision. The server requires the starting agent's checks to have completed successfully and emits a refusal or sanitized error on failure.
+Configured service agents use non-parallel model classifiers on the latest user message. Negative structured decisions trigger tripwires; the server requires the starting agent's checks to complete and produces a refusal or sanitized error on failure.
 
 **Recorded limitations:**
-- Only the starting agent's input checks run during a handoff sequence. Latest-message classification is not full-history or output verification.
-- Classifier accuracy, provider behavior and operational effectiveness are not evidenced. Scripted test definitions do not establish those properties.
+- Classifier accuracy, provider availability and deployed model configuration are unverified. Only the starting agent runs input checks across a handoff.
+- Events can be streamed before final completion checks; subsequent removal cannot establish that a recipient did not see them.
 
 ### C7 — Bounded text-only ChatKit request validation
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-chat-validation
 
-The parser accepts a restricted operation set and JSON, rejects duplicate keys and unexpected operation parameters, attachments, non-text content and client model or tool-choice overrides. It limits bodies to 32 KiB, message text to 4,000 characters, page sizes to 1–100 and titles to 200 characters.
+The parser restricts operations and JSON parameters, rejects duplicate keys, attachments, non-text input and client model or tool-choice overrides, and strips metadata. It limits bodies to 32 KiB, messages to 4,000 characters, pages to 1–100 items and titles to 200 characters.
 
 **Recorded limitations:**
-- Validation relies partly on external ChatKit schemas and does not authenticate a customer or validate model-generated decisions.
+- Structural validation does not establish identity, authorization or semantic safety.
+- Unresolved control applicability: chat-requests-parser. Target relationships not established by discovery.
 
 ### C8 — Session-scoped access and origin checks
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-session-access
 
-The backend creates one-hour random-token browser sessions, derives an owner identifier and scopes thread access to that owner. Cookies are HttpOnly and SameSite Strict; trusted-host, origin and no-store checks are configured.
+The backend creates one-hour random-token browser sessions, derives an owner identifier and uses owner-qualified store queries. Cookies are HttpOnly and SameSite Strict; host and supplied origin or proxy headers are checked, and relevant responses use no-store headers.
 
 **Recorded limitations:**
-- A browser session is not a user account or customer identity verification. The README states that anyone reaching the backend can start a session and use the API budget.
-- Cookie Secure is conditional on request scheme or configured forwarded HTTPS origin; actual proxy trust, HTTPS and external access controls are unknown.
+- Anonymous browser sessions are not user-account authentication. Origin and fetch-site headers may be absent, and Secure cookies depend on HTTPS indications.
+- Effective proxy trust, external network access, transport security, database permissions and deployment configuration remain unverified.
+- Unresolved control applicability: sqlite-store. Target relationships not established by discovery.
 
 ### C9 — Session, run and stream bounds
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-resource-limits
 
-Code sets limits of 32 sessions, eight threads per owner, 80 items per thread, four listeners per owner and 30 streaming runs per minute in the database. It uses a per-session writer lock, a 16-turn runner limit, a 10-second upload limit and a 180-second response deadline bounded by session expiry.
+Code configures 32 sessions, eight threads per owner, 80 items per thread, four listeners per owner and 30 streaming runs per minute in the database. It also uses a session writer lock, a 16-turn runner limit, a 10-second upload bound and a 180-second response deadline bounded by session expiry.
 
 **Recorded limitations:**
-- The rate count is shared within the configured database, not an evidenced provider spending cap. Default in-memory databases are process-local; effective multi-worker limits depend on deployment configuration.
-- Thread-cap handling can delete an inactive thread; resource limits do not establish business approval or outcome correctness.
+- Run accounting is shared only where workers share the configured database; file-lock coordination also depends on shared lock paths.
+- These bounds are not a demonstrated provider spending cap, and effective deployment limits are unknown.
+- Unresolved control applicability: sqlite-store. Target relationships not established by discovery.
 
 ### C10 — Working-copy commit and interrupted-stream cleanup
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-turn-containment
 
-A turn runs against a deep copy of context and stages output. The store commits staged items and state together after the response generator completes; failures discard previews and working changes, cancel the runner where needed and emit removal events for previously emitted items.
+A turn uses a deep copy of booking context and stages output. The store commits staged items and state together after the response generator completes; failure paths discard previews, restore state and emit removal events for previously emitted items.
 
 **Recorded limitations:**
-- Removal cannot establish that already streamed content was unseen, and rollback cannot undo provider calls or other external effects.
-- Yielding the final event does not independently prove client receipt. Operational rollback and recovery results are not supplied.
+- Rollback cannot reverse already transmitted content or provider calls, and generator completion does not prove client receipt.
+- This is containment of local demo state, not reconciliation with an external business system.
+- Unresolved control applicability: sqlite-store. Target relationships not established by discovery.
 
 ### C11 — Public-context filtering and event display
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-context-filter
 
-The public context excludes itinerary, baggage claim ID, compensation case ID and scenario and omits empty vouchers. The server records guardrail outcomes and tool events for snapshots and streaming.
+The public context removes itinerary, baggage claim ID, compensation case ID and scenario, and suppresses empty vouchers. The server records and publishes guardrail and tool events in snapshots and stream updates.
 
 **Recorded limitations:**
-- Filtering is not comprehensive redaction: other context fields, guardrail input and reasoning, and tool arguments and results may be exposed in events.
-- Truncation applies to strings, not nested objects. Event display is not evidence of complete, durable or independently reviewed audit logs.
+- Other populated fields can include passenger, account and special-service information. Events can include user input, classifier reasoning, tool arguments and results; string truncation is not comprehensive redaction.
+- Display is not proof of human review, complete audit logging or appropriate retention and access controls.
 
 ### C12 — Startup model selection and request-level override restriction
 
 **Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-model-configuration
 
-Agent and classifier model names are read from environment variables at startup with defaults. The request parser rejects client-selected model and tool-choice overrides. Tracing is disabled by default only if its environment setting is not already present.
+Agent and classifier models are selected from environment variables at startup with defaults. The request parser rejects client-selected model and tool-choice overrides; tracing is disabled by default only if its setting is not already present.
 
 **Recorded limitations:**
-- Effective model versions, provider-side changes, tracing override and performance are unknown. Startup configuration is not evidence of ongoing drift detection or re-evaluation.
+- Effective models, provider behavior and tracing settings are unknown. Startup selection does not establish checks for provider-side model drift or changed behavior.
+- Unresolved control applicability: model-provider. Target relationships not established by discovery.
 
 ### C13 — Configured tests and source-package checks
 
 **Recorded state:** implemented · **Enforcement:** configuration · **Evidence support:** 2/3 · **ID:** control-test-and-build
 
-CI defines lint, type checks, pytest, UI tests, offline browser integration and dependency audits. A main-branch packaging job depends on verification, compares extracted backend and UI source and publishes an archive checksum. A separate manually dispatched live smoke job requires main and an affirmative token-spending input.
+CI defines lint, type checks, Python and UI tests, offline browser integration and dependency audits. Main-branch packaging depends on verification, compares extracted backend and UI source and publishes an archive checksum. A separate manual live smoke job requires main and affirmative token spending.
 
 **Recorded limitations:**
-- These are workflow and test definitions, not evidence of execution, passing results, branch protection or human approval.
-- Offline models are scripted, including an always-safe jailbreak response; they do not establish live classifier accuracy. Live environment protection rules and run results are unknown.
+- Definitions are not execution or passing-test evidence. Offline and mocked checks do not measure live model behavior.
+- Branch protection, environment reviewers, actual workflow runs, audit results and deployed artifacts are not established.
+- Unresolved control applicability: github-actions, playwright. Target relationships not established by discovery.
 
 ## Information request
 
@@ -394,17 +383,17 @@ The standalone information request contains full questions, candidate artifacts,
 | Q1 (ev-b93e0a554af0cf6e8498379e39613cb8) | high / deployment | None linked | System owner / product engineering |
 | Q2 (ev-3b5a8dc2c4a0135c0a3c37183bb595e4) | high / business | None linked | Business owner / accountable leader |
 | Q3 (ev-11556d6583cc452eb35c486b3518cd83) | normal / deployment | None linked | Release engineering / system owner |
-| Q4 (ev-d991fb3273d734eb7ef1ac084766ea8d) | high / deployment and business | R1 | Agent engineering / security; business owner as needed |
-| Q5 (ev-b5c22f625c8887f0c22c81a440d98755) | high / deployment and business | R2 | Product risk / agent engineering; business owner as needed |
-| Q6 (ev-520910ed4c2b82a5dd22e97941ac6480) | high / deployment and business | R3 | Security / operations; business owner as needed |
-| Q7 (ev-a1b07f4a1ad728db3e653b8015b6347b) | high / deployment and business | R4 | Security / operations; business owner as needed |
-| Q8 (ev-2cfd3ec1586e003deaeb7a17a81aa5e9) | high / deployment and business | R5 | Agent engineering / security; business owner as needed |
-| Q9 (ev-d91b2cc5870b11fa606d49dc3ed793a7) | high / deployment and business | R6 | Product risk / agent engineering; business owner as needed |
-| Q10 (ev-9b7ffdf05bd30412d4de8c99df9869b4) | high / deployment and business | R7 | Operations / workflow owner; business owner as needed |
-| Q11 (ev-9ea97e344d8a93af3116644607f179a1) | high / deployment and business | R8 | Operations / incident response; business owner as needed |
-| Q12 (ev-482b08ee95b8ddadf6c881866c06b00b) | high / deployment and business | R9 | Security / operations; business owner as needed |
-| Q13 (ev-005166f72c1e90992a8f6bbe757e0e56) | normal / deployment and business | R10 | Agent engineering / security; business owner as needed |
-| Q14 (ev-e1fdf805fd89ecf1ba3362bb905466d2) | normal / deployment and business | R11 | Security / operations; business owner as needed |
+| Q4 (ev-2bc9633f2841eb30b4650ce37848910a) | high / deployment and business | R1 | Product risk / agent engineering; business owner as needed |
+| Q5 (ev-69900ff9dbdbb9f74ee9a5eb78259ec2) | high / deployment and business | R2 | Product risk / agent engineering; business owner as needed |
+| Q6 (ev-a09328401c8dc0f00b0c80ab8d03d2da) | high / deployment and business | R3 | Agent engineering / security; business owner as needed |
+| Q7 (ev-d68afe42fa7fd6f0a0fde4b834a4e27b) | high / deployment and business | R4 | Operations / workflow owner; business owner as needed |
+| Q8 (ev-a6dd2529932272b58907cc9cd0d7da83) | high / deployment and business | R5 | Workflow owner / engineering; business owner as needed |
+| Q9 (ev-92cb8440a2e7bc3a9dae0c5435bbd6d8) | high / deployment and business | R6 | System owner / product engineering; business owner as needed |
+| Q10 (ev-8c556abb772e24a82b823d100f911b66) | high / deployment and business | R7 | Agent engineering / security; business owner as needed |
+| Q11 (ev-ba3d32fa42eb0cc98b00318f2e9ba73f) | high / deployment and business | R8 | Privacy / security; business owner as needed |
+| Q12 (ev-d4cfeb88c7624a369c1b8949128dcb2b) | normal / deployment and business | R9 | Product risk / agent engineering; business owner as needed |
+| Q13 (ev-8ed9186dd59e2cde330dc9c4b0310cda) | normal / deployment and business | R10 | Operations / incident response; business owner as needed |
+| Q14 (ev-e1fdf805fd89ecf1ba3362bb905466d2) | normal / deployment and business | R11 | Workflow owner / engineering; business owner as needed |
 
 ## Scope and evidence notes
 
@@ -419,10 +408,11 @@ Criterion links indicate possible relevance, not assessed compliance.
 - Production deployment and business mandate are not independently verified; contextual responses are not included.
 - Mapped criteria are relevance leads, not compliance or applicability determinations. Unlisted items do not establish absence of risk.
 - Light scan reviews bounded excerpts; uninspected pathways and criteria remain unresolved.
-- Only the supplied numbered excerpts were examined; no code was executed and no test or CI execution results were supplied.
-- The repository is described as a demo using fictional bookings. Actual deployment, audience, business mandate, external airline integrations and customer reliance are unverified.
-- Source identity is the supplied repository identifier repo-cd55624c2a1f; no full repository or artifact hash was supplied.
-- These hypotheses and inquiries do not establish production behavior, actual loss, insurability or materiality. Review priority indicates follow-up priority only.
+- Only the supplied numbered excerpts were examined; no code was executed and no runtime or passing-test evidence was supplied.
+- The README describes a demo using fictional bookings and sample data. No approved business mandate, effective deployment, actual incident, loss, or production behavior is established.
+- External airline reservation, cancellation, seating, compensation fulfillment, and outcome reconciliation are not demonstrated in the supplied excerpts.
+- The supplied repository identity is repo-cd55624c2a1f; a full source revision hash or artifact hash was not supplied.
+- Review priority indicates follow-up priority, not severity or an underwriting decision.
 - Selected source-anchored risk scenarios only. Unmapped criteria were not assessed; mapped criteria are relevance links, not conclusions.
 
 ## Evaluation evidence consistency

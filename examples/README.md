@@ -214,7 +214,7 @@ for SYSTEM in airline-risk executive-risk trading-risk crm-risk; do
 done
 ```
 
-After inspecting the packages and confirming they contain only information intended for public sharing, extract all nine files per system:
+After inspecting the packages and confirming they contain only information intended for public sharing, extract their files per system:
 
 ```sh
 for SYSTEM in airline-risk executive-risk trading-risk crm-risk; do
@@ -224,6 +224,6 @@ for SYSTEM in airline-risk executive-risk trading-risk crm-risk; do
 done
 ```
 
-`unzip -o` replaces the current example files. Keep each package intact so its manifest checksums remain valid. Review any changed counts or source revisions and update both READMEs. The direct ZIP explicitly records that human review has not been performed; the optional approval workflow is not required for this local export.
+`unzip -o` replaces matching example files but does not remove files from an older package. When formats differ, move the old directory aside and extract into an empty directory so no stale files are left behind. Keep each package intact so its manifest checksums remain valid. Review any changed counts or source revisions and update both READMEs. The direct ZIP explicitly records that human review has not been performed; the optional approval workflow is not required for this local export. For the available output types and their meanings, see [How to read a package](public/README.md#how-to-read-a-package).
 
 A healthcare source scan is a possible additional demonstration, but no healthcare package is currently included here.

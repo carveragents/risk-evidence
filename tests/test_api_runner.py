@@ -492,6 +492,34 @@ class ApiRunnerTests(unittest.TestCase):
             self.assertEqual("Traceback (most recent call last)" in err.getvalue(),bool(debug))
             self.assertIn("Stage not started",err.getvalue())
 
+    def test_excess_source_requests_are_deferred_not_discarded(self):
+        with Workflow(self.config) as w:
+            reader=SourceReader(w.index(self.rid),w.config)
+            ref=reader.catalog[0]
+            args=json.dumps({'source_id':ref['source_id'],'path':ref['path'],'start_line':1})
+            calls=[{'type':'function_call','name':'read_source','call_id':f'call-{i}','arguments':args} for i in range(24)]
+            provider=FakeProvider()
+            with patch.object(provider,'request',side_effect=[{'status':'completed','output':calls},response({'ok':True})]) as request:
+                self.assertEqual(Session(provider,'fake').generate('test',{},reader),{'ok':True})
+            outputs=[x for x in request.call_args.args[0]['input'] if x.get('type')=='function_call_output']
+            self.assertEqual(len(outputs),24)
+            self.assertEqual(reader.reads,20)
+            self.assertIn('limit reached',json.loads(outputs[-1]['output'])['error'])
+            self.assertIn('lines',json.loads(outputs[0]['output']))
+
+    def test_duplicate_or_unapproved_tool_calls_rejected(self):
+        with Workflow(self.config) as w:
+            reader=SourceReader(w.index(self.rid),w.config)
+            provider=FakeProvider()
+            calls=[{'type':'function_call','name':'read_source','call_id':'same','arguments':'{}'}]*2
+            with patch.object(provider,'request',return_value={'status':'completed','output':calls}):
+                with self.assertRaisesRegex(EvidenceError,'Duplicate tool call'):
+                    Session(provider,'fake').generate('test',{},reader)
+            calls=[{'type':'function_call','name':'other','call_id':'x','arguments':'{}'}]
+            with patch.object(provider,'request',return_value={'status':'completed','output':calls}):
+                with self.assertRaisesRegex(EvidenceError,'Unapproved tool'):
+                    Session(provider,'fake').generate('test',{},reader)
+
     def test_tool_scope_and_budget(self):
         with Workflow(self.config) as w:
             reader=SourceReader(w.index(self.rid),w.config)

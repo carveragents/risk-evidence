@@ -1,0 +1,761 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI risk evidence</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:auto;padding:1.5rem;color:#19243a}nav a{margin-right:1.5rem}table{border-collapse:collapse;width:100%;margin:1em 0}td{border:1px solid #bcc7d5;padding:.5em;vertical-align:top}tr:first-child{font-weight:bold;background:#eef3f8}pre{white-space:pre-wrap;background:#eef3f8;padding:1em}h2{border-bottom:1px solid #bcc7d5}</style></head><body><nav><a href="#brief">Brief</a><a href="#review">Automated review</a><a href="#requests">Information requests</a></nav><main><section id="brief"><h1>AI risk evidence — underwriting brief</h1>
+<p>&gt; <strong>Automated review:</strong> 31 claim-workflow results require possible correction. These findings are unverified and the assessment has not been amended; see review.md.</p>
+<p><strong>System:</strong> trading-risk · <strong>Run:</strong> 20261228T141405Z-fa2d80013d43 · <strong>Assessment:</strong> baseline</p>
+<p><strong>Snapshot:</strong> provisional · <strong>Method:</strong> flow first · <strong>Catalog:</strong> insurer-v1.1</p>
+<p>Prepared for Insurance firm. Review before sharing.</p>
+<p>&gt; <strong>Reading this brief:</strong> This machine-generated, source-scoped assessment is not independently verified. Production behavior, control effectiveness and insurability are not established.</p>
+<h2>Assessment at a glance</h2>
+<table><tbody>
+<tr><td>Assessment scope</td><td>Coverage</td></tr>
+<tr><td>codebase</td><td>partially assessed</td></tr>
+<tr><td>deployment</td><td>not provided</td></tr>
+<tr><td>business</td><td>not provided</td></tr>
+</tbody></table>
+<p><strong>Coverage:</strong> 5 business functions · 5 workflows · 12 selected observations out of 12 available · 15 information requests.</p>
+<p>Review priority is not loss severity; insurance materiality not established. Missing evidence or a missing link does not establish absence.</p>
+<h2>Source-derived workflow map</h2>
+<p>Recorded business-function-to-workflow links, not a verified production architecture or execution sequence.</p>
+<table><tbody><tr><td>Business function</td><td>Workflow</td></tr>
+<tr><td>Stock trade decision and order submission</td><td>Stock watchlist cycle</td></tr>
+<tr><td>Options trade decision and order submission</td><td>Options watchlist cycle</td></tr>
+<tr><td>Rule-based position exit</td><td>Deterministic exit sweep</td></tr>
+<tr><td>Historical stock strategy simulation</td><td>Dashboard-triggered stock backtest</td></tr>
+<tr><td>Decision, position and performance presentation</td><td>Stock watchlist cycle</td></tr>
+<tr><td>Decision, position and performance presentation</td><td>Options watchlist cycle</td></tr>
+<tr><td>Decision, position and performance presentation</td><td>Deterministic exit sweep</td></tr>
+<tr><td>Decision, position and performance presentation</td><td>Decision and performance views</td></tr>
+</tbody></table>
+<h2>Business functions and workflows</h2>
+<p>Direct controls target a workflow or a mapped capability. Broader controls target a function or agent; their applicability to the workflow is not established. Control and risk references point to the registers below.</p>
+<h3>Stock watchlist cycle</h3>
+<p><strong>Agents/applications:</strong> Trading CLI and Streamlit dashboard; TradingAgent</p>
+<p>The CLI or dashboard starts a cycle. The orchestrator captures account and position state, requests a structured Groq proposal, evaluates it and, if approved and not dry-run, calls the broker adapter. It logs per-symbol results. An order response does not establish a fill.</p>
+<h4>Stock trade decision and order submission</h4>
+<table><tbody>
+<tr><td>Type</td><td>Item</td><td>Detail</td></tr>
+<tr><td>Capability</td><td>Read account, positions and market data</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Generate stock and options proposals</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Submit stock buy or close request</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Route orders and closes with inherited authority</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Append decision and exit-summary records</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Append estimated closed-trade history</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Download and install the broker CLI</td><td>Autonomy: mixed</td></tr>
+<tr><td>Capability</td><td>Configure development-container setup</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Direct control</td><td>Stock decision eligibility and sizing</td><td>C1</td></tr>
+<tr><td>Direct control</td><td>Model instructions and typed response parsing</td><td>C5</td></tr>
+<tr><td>Broader control</td><td>Cycle-level state capture and per-decision evaluation</td><td>C3</td></tr>
+<tr><td>Broader control</td><td>Market-history and options-candidate screening</td><td>C4</td></tr>
+<tr><td>Broader control</td><td>Optional dry-run suppression</td><td>C7</td></tr>
+<tr><td>Broader control</td><td>Broker adapter defaults and subprocess error handling</td><td>C9</td></tr>
+<tr><td>Broader control</td><td>Per-symbol error isolation and request timeouts</td><td>C10</td></tr>
+<tr><td>Broader control</td><td>Decision logs, estimated history, and monitoring</td><td>C11</td></tr>
+<tr><td>Risk</td><td>Submitted orders can appear executed or closed</td><td>R1</td></tr>
+<tr><td>Risk</td><td>A failure can interrupt a partially completed cycle</td><td>R3</td></tr>
+<tr><td>Risk</td><td>Order authority depends on invocation and broker configuration</td><td>R4</td></tr>
+<tr><td>Risk</td><td>Errors can obscure requests already sent</td><td>R5</td></tr>
+<tr><td>Risk</td><td>Trading approvals reuse shared resources</td><td>R7</td></tr>
+<tr><td>Risk</td><td>Broker subprocess depends on executable provenance</td><td>R9</td></tr>
+<tr><td>Risk</td><td>Development dashboard launch weakens request protections</td><td>R11</td></tr>
+<tr><td>Risk</td><td>Account and position context is sent to a model provider</td><td>R12</td></tr>
+</tbody></table>
+<h4>Decision, position and performance presentation</h4>
+<table><tbody>
+<tr><td>Type</td><td>Item</td><td>Detail</td></tr>
+<tr><td>Capability</td><td>Append decision and exit-summary records</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Append estimated closed-trade history</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Configure development-container setup</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Direct control</td><td>Stock decision eligibility and sizing</td><td>C1</td></tr>
+<tr><td>Broader control</td><td>Optional dry-run suppression</td><td>C7</td></tr>
+<tr><td>Broader control</td><td>Decision logs, estimated history, and monitoring</td><td>C11</td></tr>
+<tr><td>Risk</td><td>Submitted orders can appear executed or closed</td><td>R1</td></tr>
+<tr><td>Risk</td><td>Development dashboard launch weakens request protections</td><td>R11</td></tr>
+</tbody></table>
+<h3>Options watchlist cycle</h3>
+<p><strong>Agents/applications:</strong> Trading CLI and Streamlit dashboard; OptionsTradingAgent</p>
+<p>The application starts a cycle using captured positions, cash, collateral and market state. The model receives indicators and candidate data; deterministic checks and the captured market clock govern subsequent order requests. Snapshot reuse leaves cumulative and concurrent exposure unresolved.</p>
+<h4>Options trade decision and order submission</h4>
+<table><tbody>
+<tr><td>Type</td><td>Item</td><td>Detail</td></tr>
+<tr><td>Capability</td><td>Read account, positions and market data</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Generate stock and options proposals</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Submit options opening or closing request</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Route orders and closes with inherited authority</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Append decision and exit-summary records</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Append estimated closed-trade history</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Download and install the broker CLI</td><td>Autonomy: mixed</td></tr>
+<tr><td>Direct control</td><td>Options strategy, collateral, and candidate checks</td><td>C2</td></tr>
+<tr><td>Direct control</td><td>Model instructions and typed response parsing</td><td>C5</td></tr>
+<tr><td>Direct control</td><td>Options market-hours submission gate</td><td>C6</td></tr>
+<tr><td>Broader control</td><td>Cycle-level state capture and per-decision evaluation</td><td>C3</td></tr>
+<tr><td>Broader control</td><td>Market-history and options-candidate screening</td><td>C4</td></tr>
+<tr><td>Broader control</td><td>Optional dry-run suppression</td><td>C7</td></tr>
+<tr><td>Broader control</td><td>Broker adapter defaults and subprocess error handling</td><td>C9</td></tr>
+<tr><td>Broader control</td><td>Per-symbol error isolation and request timeouts</td><td>C10</td></tr>
+<tr><td>Broader control</td><td>Decision logs, estimated history, and monitoring</td><td>C11</td></tr>
+<tr><td>Risk</td><td>Submitted orders can appear executed or closed</td><td>R1</td></tr>
+<tr><td>Risk</td><td>A failure can interrupt a partially completed cycle</td><td>R3</td></tr>
+<tr><td>Risk</td><td>Order authority depends on invocation and broker configuration</td><td>R4</td></tr>
+<tr><td>Risk</td><td>Errors can obscure requests already sent</td><td>R5</td></tr>
+<tr><td>Risk</td><td>Trading approvals reuse shared resources</td><td>R7</td></tr>
+<tr><td>Risk</td><td>Broker subprocess depends on executable provenance</td><td>R9</td></tr>
+<tr><td>Risk</td><td>Account and position context is sent to a model provider</td><td>R12</td></tr>
+</tbody></table>
+<h4>Decision, position and performance presentation</h4>
+<table><tbody>
+<tr><td>Type</td><td>Item</td><td>Detail</td></tr>
+<tr><td>Capability</td><td>Append decision and exit-summary records</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Append estimated closed-trade history</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Direct control</td><td>Options strategy, collateral, and candidate checks</td><td>C2</td></tr>
+<tr><td>Direct control</td><td>Options market-hours submission gate</td><td>C6</td></tr>
+<tr><td>Broader control</td><td>Optional dry-run suppression</td><td>C7</td></tr>
+<tr><td>Broader control</td><td>Decision logs, estimated history, and monitoring</td><td>C11</td></tr>
+<tr><td>Risk</td><td>Submitted orders can appear executed or closed</td><td>R1</td></tr>
+</tbody></table>
+<h3>Deterministic exit sweep</h3>
+<p><strong>Agents/applications:</strong> Trading CLI and Streamlit dashboard</p>
+<p>The application invokes a non-model sweep of stock and option positions. Triggered closes can produce broker requests and snapshot-based history when dry run is disabled; neither triggers nor responses establish filled closes.</p>
+<h4>Rule-based position exit</h4>
+<table><tbody>
+<tr><td>Type</td><td>Item</td><td>Detail</td></tr>
+<tr><td>Capability</td><td>Evaluate thresholds and request position closes</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Route orders and closes with inherited authority</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Append decision and exit-summary records</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Append estimated closed-trade history</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Download and install the broker CLI</td><td>Autonomy: mixed</td></tr>
+<tr><td>Direct control</td><td>Deterministic position-exit thresholds</td><td>C8</td></tr>
+<tr><td>Broader control</td><td>Optional dry-run suppression</td><td>C7</td></tr>
+<tr><td>Broader control</td><td>Broker adapter defaults and subprocess error handling</td><td>C9</td></tr>
+<tr><td>Broader control</td><td>Decision logs, estimated history, and monitoring</td><td>C11</td></tr>
+<tr><td>Risk</td><td>Submitted orders can appear executed or closed</td><td>R1</td></tr>
+<tr><td>Risk</td><td>A failure can interrupt a partially completed cycle</td><td>R3</td></tr>
+<tr><td>Risk</td><td>Order authority depends on invocation and broker configuration</td><td>R4</td></tr>
+<tr><td>Risk</td><td>Errors can obscure requests already sent</td><td>R5</td></tr>
+<tr><td>Risk</td><td>Short-option exit interpretation is unverified</td><td>R6</td></tr>
+<tr><td>Risk</td><td>Broker subprocess depends on executable provenance</td><td>R9</td></tr>
+</tbody></table>
+<h4>Decision, position and performance presentation</h4>
+<table><tbody>
+<tr><td>Type</td><td>Item</td><td>Detail</td></tr>
+<tr><td>Capability</td><td>Append decision and exit-summary records</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Append estimated closed-trade history</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Direct control</td><td>Deterministic position-exit thresholds</td><td>C8</td></tr>
+<tr><td>Broader control</td><td>Optional dry-run suppression</td><td>C7</td></tr>
+<tr><td>Broader control</td><td>Decision logs, estimated history, and monitoring</td><td>C11</td></tr>
+<tr><td>Risk</td><td>Submitted orders can appear executed or closed</td><td>R1</td></tr>
+</tbody></table>
+<h3>Dashboard-triggered stock backtest</h3>
+<p><strong>Agents/applications:</strong> Trading CLI and Streamlit dashboard</p>
+<p>The dashboard accepts parameters, checks an estimated model-call count, invokes historical replay and saves results locally. The dashboard estimate is not an engine-wide hard call limit; risk evaluation receives zero daily P&amp;L in the simulation.</p>
+<h4>Historical stock strategy simulation</h4>
+<table><tbody>
+<tr><td>Type</td><td>Item</td><td>Detail</td></tr>
+<tr><td>Capability</td><td>Generate stock and options proposals</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Simulate historical stock decisions</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Capability</td><td>Persist backtest results</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Direct control</td><td>Model instructions and typed response parsing</td><td>C5</td></tr>
+<tr><td>Direct control</td><td>Simulation labeling and estimated call limit</td><td>C12</td></tr>
+<tr><td>Broader control</td><td>Market-history and options-candidate screening</td><td>C4</td></tr>
+<tr><td>Broader control</td><td>Optional dry-run suppression</td><td>C7</td></tr>
+<tr><td>Risk</td><td>Simulation differs from the trading pipeline</td><td>R8</td></tr>
+<tr><td>Risk</td><td>Model-call limit is an estimate at the dashboard</td><td>R10</td></tr>
+<tr><td>Risk</td><td>Account and position context is sent to a model provider</td><td>R12</td></tr>
+</tbody></table>
+<h3>Decision and performance views</h3>
+<p><strong>Agents/applications:</strong> Trading CLI and Streamlit dashboard</p>
+<p>The dashboard loads local decisions and trade history and presents account, position and performance information. Position-fetch errors can produce empty lists, and displayed order and performance labels are not fill reconciliation.</p>
+<h4>Decision, position and performance presentation</h4>
+<table><tbody>
+<tr><td>Type</td><td>Item</td><td>Detail</td></tr>
+<tr><td>Capability</td><td>Read and present account and decision records</td><td>Autonomy: mixed</td></tr>
+<tr><td>Capability</td><td>Configure development-container setup</td><td>Autonomy: autonomous</td></tr>
+<tr><td>Direct control</td><td>Decision logs, estimated history, and monitoring</td><td>C11</td></tr>
+<tr><td>Broader control</td><td>Optional dry-run suppression</td><td>C7</td></tr>
+<tr><td>Risk</td><td>Submitted orders can appear executed or closed</td><td>R1</td></tr>
+<tr><td>Risk</td><td>Position retrieval failure can display zero positions</td><td>R2</td></tr>
+<tr><td>Risk</td><td>Development dashboard launch weakens request protections</td><td>R11</td></tr>
+</tbody></table>
+<h2>Risk register</h2>
+<p>Associations are recorded links. Consequences are conditional; priority is not severity, and evidence support is not loss probability.</p>
+<table><tbody>
+<tr><td>ID / priority</td><td>Risk and source observation</td><td>Conditional consequence</td><td>What to confirm</td></tr>
+<tr><td>R1 / high</td><td><strong>Submitted orders can appear executed or closed</strong> — Execution and closed labels are produced from submission responses, while realized-performance inputs are estimated from position snapshots.<br>Functions: Stock trade decision and order submission; Options trade decision and order submission; Rule-based position exit; Decision, position and performance presentation.<br>Workflows: Stock watchlist cycle; Options watchlist cycle; Deterministic exit sweep; Decision and performance views.<br>Source-supported failure hypothesis; source support 2/3; ID ev-1b6ebe7aaa0c89e6c31dad09502e6b0e.</td><td>An accepted, pending, canceled or unfilled request could be presented as executed or closed, and estimated performance could differ from broker-realized results.</td><td>Compare broker order and fill lifecycles with logs and displayed metrics, including partial fills, cancellations and rejected or delayed closes; identify reconciliation and correction procedures. Requests: Q4.</td></tr>
+<tr><td>R2 / high</td><td><strong>Position retrieval failure can display zero positions</strong> — A failed fetch is represented by the same empty list used for no positions in the shown path.<br>Functions: Decision, position and performance presentation.<br>Workflows: Decision and performance views.<br>Source-supported failure hypothesis; source support 2/3; ID ev-bf4eb8fc058a7f52bd4b21a22400c387.</td><td>If positions exist during a retrieval failure, the displayed count or view could incorrectly suggest no positions.</td><td>Check deployed error indicators, broker connectivity monitoring, operator procedures and historical fetch-failure frequency. Requests: Q5.</td></tr>
+<tr><td>R3 / high</td><td><strong>A failure can interrupt a partially completed cycle</strong> — The shown outer loops and exit sweep do not provide rollback or a completed-work reconciliation mechanism around those writes and requests.<br>Functions: Stock trade decision and order submission; Options trade decision and order submission; Rule-based position exit.<br>Workflows: Stock watchlist cycle; Options watchlist cycle; Deterministic exit sweep.<br>Underwriting inquiry; source support 2/3; ID ev-26b38ad7c11550e3f09284bae2955c4c.</td><td>Earlier requests could remain active while later symbols or positions are unprocessed, leaving an incomplete operational record.</td><td>Review failure-injection results, scheduling and alerting, broker reconciliation, restart behavior, and procedures for identifying unprocessed positions. Requests: Q6.</td></tr>
+<tr><td>R4 / high</td><td><strong>Order authority depends on invocation and broker configuration</strong> — The source prompts describe paper trading, but the adapter does not independently establish the external CLI&#x27;s effective account selection; stock orders can be requested while the captured market is closed.<br>Functions: Stock trade decision and order submission; Options trade decision and order submission; Rule-based position exit.<br>Workflows: Stock watchlist cycle; Options watchlist cycle; Deterministic exit sweep.<br>Underwriting inquiry; source support 2/3; ID ev-5c9b5df4949c7fe01d8b5d77ea2247db.</td><td>If actual authority, account mode or timing differs from the approved mandate, requests could affect an unintended account or be queued for an unintended trading period.</td><td>Verify effective credentials and account selection for each backend, authorized invocation and approval procedures, broker handling of out-of-hours orders, and paper-versus-live segregation. Requests: Q7.</td></tr>
+<tr><td>R5 / high</td><td><strong>Errors can obscure requests already sent</strong> — A timeout or later local failure does not establish whether a broker request was accepted; the shown error records do not preserve a confirmed outcome.<br>Functions: Stock trade decision and order submission; Options trade decision and order submission; Rule-based position exit.<br>Workflows: Stock watchlist cycle; Options watchlist cycle; Deterministic exit sweep.<br>Underwriting inquiry; source support 2/3; ID ev-776d20702c952cc6ad529f53bb5597d5.</td><td>If an operator or subsequent cycle retries without broker reconciliation, duplicate requests or incomplete records could result.</td><td>Inspect order identifiers, timeout recovery, retry and idempotency procedures, and broker reconciliation for errors after submission. Requests: Q8.</td></tr>
+<tr><td>R6 / high</td><td><strong>Short-option exit interpretation is unverified</strong> — The source explicitly states that its short-option sign convention was not confirmed against a filled short-option position.<br>Functions: Rule-based position exit.<br>Workflows: Deterministic exit sweep.<br>Underwriting inquiry; source support 2/3; ID ev-81b442ec0f5b925755d79319d5c936db.</td><td>If actual broker values differ from the assumption, an intended exit could be missed or an unintended close requested.</td><td>Validate representative filled short-option positions and broker P&amp;L semantics against threshold decisions, including signs, assignment and partial fills. Requests: Q9.</td></tr>
+<tr><td>R7 / high</td><td><strong>Trading approvals reuse shared resources</strong> — The options collateral calculation and stock position-count checks operate on cycle-level snapshots; the shown paths do not reserve resources between requests.<br>Functions: Stock trade decision and order submission; Options trade decision and order submission.<br>Workflows: Stock watchlist cycle; Options watchlist cycle.<br>Underwriting inquiry; source support 2/3; ID ev-b56e3533211f6edcc479935380f23586.</td><td>Multiple accepted requests or concurrent activity could exceed intended aggregate limits or leave option coverage insufficient, subject to broker-side controls and fills.</td><td>Obtain effective limits, pending-order treatment, concurrency and duplicate-symbol behavior, broker enforcement, and reconciliation evidence for representative multi-order cycles. Requests: Q10.</td></tr>
+<tr><td>R8 / normal</td><td><strong>Simulation differs from the trading pipeline</strong> — The source discloses omitted spreads, slippage and partial fills, and excludes options; the simulated daily-loss input is always zero.<br>Functions: Historical stock strategy simulation.<br>Workflows: Dashboard-triggered stock backtest.<br>Underwriting inquiry; source support 2/3; ID ev-1d6b9edf1eb54dbcbb6d6e9997f89a5a.</td><td>If simulation results are relied on as representative of executable trading, strategy selection or expected performance could be misinformed.</td><td>Obtain the intended use of backtests, disclosure presented to decision-makers, comparison with broker fills, and sensitivity analysis for execution and daily-loss assumptions. Requests: Q11.</td></tr>
+<tr><td>R9 / normal</td><td><strong>Broker subprocess depends on executable provenance</strong> — Installation can proceed without a published matching checksum, and alternative binary-resolution paths are outside that installer check.<br>Functions: Stock trade decision and order submission; Options trade decision and order submission; Rule-based position exit.<br>Workflows: Stock watchlist cycle; Options watchlist cycle; Deterministic exit sweep.<br>Underwriting inquiry; source support 2/3; ID ev-45cc25ce60e3466d03da87a207ff3d2a.</td><td>If an untrusted or altered executable is selected, it could misuse inherited authority or disrupt broker operations.</td><td>Establish whether the installer or alternative paths are used, binary provenance and pinning, execution permissions, credential scope, and monitoring of subprocess activity. Requests: Q12.</td></tr>
+<tr><td>R10 / normal</td><td><strong>Model-call limit is an estimate at the dashboard</strong> — The visible dashboard gate uses an estimate; the supplied engine loop does not show a per-call hard-stop counter.<br>Functions: Historical stock strategy simulation.<br>Workflows: Dashboard-triggered stock backtest.<br>Underwriting inquiry; source support 2/3; ID ev-8d29b0aa9c86f59099f6463dbc779fd8.</td><td>If actual calls exceed estimates or the engine is invoked outside the dashboard, quota consumption or costs could exceed expectations and affect other model-dependent operations.</td><td>Inspect the full engine and all callers for hard budgets, measure estimate accuracy, and obtain provider quota, billing and alerting arrangements. Requests: Q13.</td></tr>
+<tr><td>R11 / normal</td><td><strong>Development dashboard launch weakens request protections</strong> — The configuration defines a potentially exposed control surface, but does not establish that it ran, who could reach it, or what credentials were present.<br>Functions: Stock trade decision and order submission; Decision, position and performance presentation.<br>Workflows: Stock watchlist cycle; Decision and performance views.<br>Underwriting inquiry; source support 2/3; ID ev-c35ac8b2791b07a8d68362ec7cb8f1df.</td><td>If an untrusted party can reach an active dashboard with usable broker authority, unauthorized requests or account-data access could be possible.</td><td>Verify whether this configuration is used, effective network exposure and authentication, browser protections, credential availability, and authorization for dashboard actions. Requests: Q14.</td></tr>
+<tr><td>R12 / normal</td><td><strong>Account and position context is sent to a model provider</strong> — The supplied code establishes the categories of data sent, but not provider retention, access arrangements or authorization for the data transfer.<br>Functions: Stock trade decision and order submission; Options trade decision and order submission; Historical stock strategy simulation.<br>Workflows: Stock watchlist cycle; Options watchlist cycle; Dashboard-triggered stock backtest.<br>Underwriting inquiry; source support 2/3; ID ev-f4a231d14089b32da5d07b2614e049af.</td><td>If the information is sensitive and transfer or retention is not authorized, disclosure or contractual obligations could arise.</td><td>Inventory actual payload fields and data classifications; obtain provider terms, retention and access settings, approvals, and deletion procedures. Requests: Q15.</td></tr>
+</tbody></table>
+<h2>Control register</h2>
+<p>All recorded limitations are included. An implemented control is not proof of deployment, applicability on every route, or effectiveness. Prompt guidance is not a hard enforcement boundary.</p>
+<h3>C1 — Stock decision eligibility and sizing</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> code · <strong>Evidence support:</strong> 2/3 · <strong>ID:</strong> control-stock-risk</p>
+<p>The stock cycle calls a deterministic evaluator before submitting a buy or close. Defaults reject at a 3% daily loss, below 0.55 confidence, duplicate holdings, or five open positions; new buy size is calculated from the lesser of cash and 5% of equity. Sells require a recorded holding.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- Stock limits are constructor defaults unless explicitly supplied; the evaluator does not read the documented stock-limit environment variables.</p>
+<p>- The evaluator does not explicitly whitelist stock actions; the orchestrator submits only buy and sell. Rounded quantities and market-order fills do not guarantee an exact dollar cap.</p>
+<p>- Daily P&amp;L is derived from captured account values; the account snapshot returns zero when last equity is zero. A breaker warning does not itself stop the cycle.</p>
+<p>- Unresolved control applicability: src.risk_manager.RiskManager. Target relationships not established by discovery.</p>
+<h3>C2 — Options strategy, collateral, and candidate checks</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> code · <strong>Evidence support:</strong> 2/3 · <strong>ID:</strong> control-options-risk</p>
+<p>The options evaluator applies the shared daily-loss breaker, an action allowlist, confidence and position checks, exact candidate-symbol matching for openings, and share or cash eligibility. Covered-call quantity is based on shares; put quantity is bounded by cash and remaining collateral budget. Defaults are three option positions and 25% of equity in put collateral.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- Limits depend on caller-supplied state and do not reserve collateral or shares. The collateral percentage applies to puts, not a total portfolio-loss limit.</p>
+<p>- Option position and collateral limits are configurable; effective runtime values and broker-side enforcement are unknown.</p>
+<p>- Unresolved control applicability: src.risk_manager.OptionsRiskManager. Target relationships not established by discovery.</p>
+<h3>C3 — Cycle-level state capture and per-decision evaluation</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> code · <strong>Evidence support:</strong> 2/3 · <strong>ID:</strong> control-snapshot-freshness</p>
+<p>Both trading cycles capture account and positions before iterating over symbols and pass those values to individual risk evaluations. The options cycle also captures collateral, position count, and market state.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- Snapshots are not refreshed or reserved after each order. Earlier requests, pending orders, concurrent cycles, and outside activity can invalidate later approvals.</p>
+<p>- No per-order human approval, approval expiry, or atomic cross-workflow resource reservation is shown.</p>
+<p>- Unresolved control applicability: src.trading_agent.TradingAgent, src.options_trading_agent.OptionsTradingAgent. Target relationships not established by discovery.</p>
+<h3>C4 — Market-history and options-candidate screening</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> code · <strong>Evidence support:</strong> 2/3 · <strong>ID:</strong> control-candidate-data</p>
+<p>Feature generation rejects fewer than 20 bars and trading cycles skip affected symbols. Option selection defaults to 30–45 days to expiry, absolute delta 0.25–0.35, and positive bid, choosing the candidate nearest 0.30; candidate retrieval checks shares or cash.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- Screening does not establish data accuracy, quote freshness, sufficient liquidity, or an executable price. The option feed is indicative.</p>
+<p>- The 52-week labels use all supplied closes rather than enforcing a 52-week window.</p>
+<p>- Unresolved control applicability: src.indicators.build_feature_snapshot, src.options_strategy.select_best_candidate, src.options_client.OptionsClient. Target relationships not established by discovery.</p>
+<h3>C5 — Model instructions and typed response parsing</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> mixed · <strong>Evidence support:</strong> 2/3 · <strong>ID:</strong> control-model-output</p>
+<p>Stock and options prompts request advisory JSON decisions and describe permitted actions. The client requests JSON mode, parses the response, validates Pydantic field types, and normalizes action strings before evaluation.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- Prompt instructions are not independent enforcement; action enums and confidence bounds are descriptions, not schema constraints.</p>
+<p>- The model is environment-selectable. No evidence establishes provider behavior, retention, output quality, or governance of changes.</p>
+<p>- Unresolved control applicability: src.llm_agent.LLMTradingAgent, src.llm_agent.OptionsLLMAgent. Target relationships not established by discovery.</p>
+<h3>C6 — Options market-hours submission gate</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> code · <strong>Evidence support:</strong> 2/3 · <strong>ID:</strong> control-market-hours</p>
+<p>The options cycle captures the broker clock and defers otherwise approved option requests when the captured state is closed.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- The clock is checked once per cycle and may become stale before submission. Stock submission records market state but is not gated by it; the separate exit sweep has no shown market-hours gate.</p>
+<p>- The cited mock-based tests are definitions, not evidence of execution or broker interoperability.</p>
+<h3>C7 — Optional dry-run suppression</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> mixed · <strong>Evidence support:</strong> 2/3 · <strong>ID:</strong> control-dry-run</p>
+<p>The stock and options cycles and exit sweep suppress broker order or close calls when dry run is enabled. Dashboard checkboxes initially enable dry run for all three paths.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- Dashboard controls can be unchecked; CLI dry-run flags are opt-in and agent constructors default to false. This is not per-order approval or proof of paper account mode.</p>
+<p>- Dry runs can still call the model and write decision records.</p>
+<h3>C8 — Deterministic position-exit thresholds</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> code · <strong>Evidence support:</strong> 2/3 · <strong>ID:</strong> control-exit-thresholds</p>
+<p>A non-model sweep evaluates positions against configurable profit and loss thresholds and can request closes. Defaults are stock stop loss -8%, stock take profit 15%, option profit target 50%, and option stop multiple 2.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- The source explicitly says the short-option P&amp;L sign assumption has not been confirmed against a filled short-option position.</p>
+<p>- The sweep is invoked separately; continuous scheduling and successful fills are not established. A failure during a sweep can leave earlier closes requested and later positions unprocessed; no rollback is shown.</p>
+<p>- Unresolved control applicability: src.exit_engine.ExitEngine. Target relationships not established by discovery.</p>
+<h3>C9 — Broker adapter defaults and subprocess error handling</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> code · <strong>Evidence support:</strong> 2/3 · <strong>ID:</strong> control-broker-boundary</p>
+<p>SDK clients default to paper mode. The CLI wrapper requires credentials, removes the live-trade environment flag, uses a subprocess timeout, and raises errors for specified process and JSON failures.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- Removing one environment flag does not independently verify the external CLI&#x27;s effective account or paper mode. SDK paper mode can be explicitly changed.</p>
+<p>- Generic broker order methods do not themselves call the application risk manager; the optional external MCP example is not shown to use these gates.</p>
+<p>- Close helpers return a local closed label from an order response without verifying the position is closed.</p>
+<p>- Unresolved control applicability: src.alpaca_client.AlpacaClient, src.options_client.OptionsClient, src.alpaca_cli. Target relationships not established by discovery.</p>
+<h3>C10 — Per-symbol error isolation and request timeouts</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> code · <strong>Evidence support:</strong> 2/3 · <strong>ID:</strong> control-error-containment</p>
+<p>Stock and options symbol processing catches exceptions and returns error records so iteration can continue. The model client has a 60-second timeout; the CLI wrapper has a 30-second default timeout.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- A broker action may have occurred before a timeout or later history-write error; the returned error record does not establish that no order exists. No rollback, idempotency, or reconciliation is shown for that case.</p>
+<p>- Initial cycle-level reads and decision-log writes occur outside the per-symbol exception handler.</p>
+<p>- Unresolved control applicability: src.llm_agent.LLMTradingAgent, src.llm_agent.OptionsLLMAgent, src.alpaca_cli. Target relationships not established by discovery.</p>
+<h3>C11 — Decision logs, estimated history, and monitoring</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> code · <strong>Evidence support:</strong> 2/3 · <strong>ID:</strong> control-logging-monitoring</p>
+<p>The application appends timestamped decision records and estimated close-history records, and presents decisions, risk-gate statistics, positions, and performance in the dashboard.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- A non-null order is displayed as executed; close history uses pre-close snapshots, not independently reconciled broker fills or realized P&amp;L.</p>
+<p>- Position-fetch exceptions are converted to empty lists; missing log files also return empty lists. Exit holds are not individually persisted.</p>
+<p>- Gate statistics depend on literal reason strings and can exclude unrecognized reasons. The shown local logs do not establish tamper protection, retention, access control, or human review.</p>
+<p>- Unresolved control applicability: src.logger, src.trade_history, src.risk_gates. Target relationships not established by discovery.</p>
+<h3>C12 — Simulation labeling and estimated call limit</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> code · <strong>Evidence support:</strong> 2/3 · <strong>ID:</strong> control-backtest-boundary</p>
+<p>The stock backtest labels results historical simulation, slices bars through each decision point, maintains simulated cash and positions, and counts model errors. The dashboard disables runs estimated above 300 model calls.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- The 300-call threshold is a dashboard estimate, not an engine-wide hard limit. The engine passes zero daily P&amp;L to risk evaluation.</p>
+<p>- Same-close simulated fills omit spreads, slippage, and partial fills; options are excluded. Simulation is not evidence of realized or future performance.</p>
+<p>- Unresolved control applicability: src.backtest_engine. Target relationships not established by discovery.</p>
+<h3>C13 — Conditional CLI installer checksum verification</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> code · <strong>Evidence support:</strong> 2/3 · <strong>Workflow mapping:</strong> not established · <strong>ID:</strong> control-cli-integrity</p>
+<p>The installer selects a platform-specific release archive and compares its SHA-256 with a published matching checksum when available, stopping on mismatch.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- The installer uses the latest release and warns but proceeds when a checksum is unavailable. The source does not independently authenticate the checksum source or establish that installation ran.</p>
+<p>- The wrapper can instead resolve a binary from an environment override or PATH; installer verification does not cover those alternatives.</p>
+<p>- Unresolved control applicability: scripts.install_alpaca_cli, src.alpaca_cli. Target relationships not established by discovery.</p>
+<h3>C14 — Git ignore patterns for local files</h3>
+<p><strong>Recorded state:</strong> implemented · <strong>Enforcement:</strong> configuration · <strong>Evidence support:</strong> 1/3 · <strong>Workflow mapping:</strong> not established · <strong>ID:</strong> control-local-file-hygiene</p>
+<p>Repository ignore rules cover environment files, Streamlit secrets, local JSONL and database files, and the local binary directory.</p>
+<p><strong>Recorded limitations:</strong></p>
+<p>- Ignore rules are not file access controls and do not establish that sensitive data was never committed, logged, or shared.</p>
+<p>- Unresolved control applicability: repo-6fca700c9a32. Target relationships not established by discovery.</p>
+<h2>Information request</h2>
+<p>The standalone information request contains full questions, candidate artifacts, rationale and response guidance.</p>
+<table><tbody>
+<tr><td>ID</td><td>Priority / scope</td><td>Related observations</td><td>Suggested respondent</td></tr>
+<tr><td>Q1 (ev-9aafefa7eea1f416bcaa9059653d54ad)</td><td>high / deployment</td><td>None linked</td><td>System owner / product engineering</td></tr>
+<tr><td>Q2 (ev-e8d4f6612d30b609420c9ba4af509322)</td><td>high / business</td><td>None linked</td><td>Business owner / accountable leader</td></tr>
+<tr><td>Q3 (ev-cb7da284e9e289855d3e58dc76d1dcf5)</td><td>normal / deployment</td><td>None linked</td><td>Release engineering / system owner</td></tr>
+<tr><td>Q4 (ev-ced3124f3aa320bea96860e20d8eaf3c)</td><td>high / deployment and business</td><td>R1</td><td>Security / operations; business owner as needed</td></tr>
+<tr><td>Q5 (ev-7cc4593149c6420d0b24c2904fe472d7)</td><td>high / deployment and business</td><td>R2</td><td>Operations / incident response; business owner as needed</td></tr>
+<tr><td>Q6 (ev-0d278f4b60862dfbacdad8252e93d748)</td><td>high / deployment and business</td><td>R3</td><td>Operations / incident response; business owner as needed</td></tr>
+<tr><td>Q7 (ev-e147747a28612455db786167efb85f8e)</td><td>high / deployment and business</td><td>R4</td><td>System owner / product engineering; business owner as needed</td></tr>
+<tr><td>Q8 (ev-04848ef3c41220a6ddfc6ec0a12bbed4)</td><td>high / deployment and business</td><td>R5</td><td>Operations / incident response; business owner as needed</td></tr>
+<tr><td>Q9 (ev-8b9d210817d545c1b8304fdd855fe446)</td><td>high / deployment and business</td><td>R6</td><td>Agent engineering / security; business owner as needed</td></tr>
+<tr><td>Q10 (ev-0cccdda4c5aae8ca162c14aff32080d5)</td><td>high / deployment and business</td><td>R7</td><td>Operations / workflow owner; business owner as needed</td></tr>
+<tr><td>Q11 (ev-55f24de285fa8ce9a8646059e04a9036)</td><td>normal / deployment and business</td><td>R8</td><td>Product risk / agent engineering; business owner as needed</td></tr>
+<tr><td>Q12 (ev-7679510bd7c6dc2151ee5e8f081c3d52)</td><td>normal / deployment and business</td><td>R9</td><td>Security / IAM; business owner as needed</td></tr>
+<tr><td>Q13 (ev-06af6237073077f95850af15542dc58c)</td><td>normal / deployment and business</td><td>R10</td><td>Workflow owner / engineering; business owner as needed</td></tr>
+<tr><td>Q14 (ev-07c1b7dc0ae78892bbfae55708e2771e)</td><td>normal / deployment and business</td><td>R11</td><td>Security / IAM; business owner as needed</td></tr>
+<tr><td>Q15 (ev-08084656a802cf76976cc44d6954251d)</td><td>normal / deployment and business</td><td>R12</td><td>System owner / product engineering; business owner as needed</td></tr>
+</tbody></table>
+<h2>Scope and evidence notes</h2>
+<p><strong>Evidence confidence:</strong> 0 unassessed; 1 limited or indirect; 2 source-anchored; 3 independently corroborated (not assigned by the source-only assessment). This is not control effectiveness or loss probability.</p>
+<p><strong>Source revisions:</strong> repo-6fca700c9a32: 312f490eaa0b1b6cf2ee902c7f36971618eb205a</p>
+<p><strong>Stage coverage:</strong> index: complete; semantic: complete; discover: incomplete; actions: incomplete; controls: incomplete; evidence: incomplete</p>
+<p>Criterion links indicate possible relevance, not assessed compliance.</p>
+<p><strong>Assessment limitations:</strong></p>
+<p>- A selected summary, not a complete assessment or underwriting decision. No code or tests were executed by the scanner.</p>
+<p>- Insurance materiality is not established by source observations. Classifications distinguish a source-supported failure hypothesis from an underwriting inquiry; review priority is not a risk rating.</p>
+<p>- Production deployment and business mandate are not independently verified; contextual responses are not included.</p>
+<p>- Mapped criteria are relevance leads, not compliance or applicability determinations. Unlisted items do not establish absence of risk.</p>
+<p>- Light scan reviews bounded excerpts; uninspected pathways and criteria remain unresolved.</p>
+<p>- Only the supplied numbered excerpts from repository identity repo-6fca700c9a32 were assessed; no independently verifiable source-content hash was supplied.</p>
+<p>- No code was executed. Test definitions are not evidence that tests ran or that broker interoperability succeeds.</p>
+<p>- Effective deployment, account mode, business mandate, broker-side enforcement, actual frequencies, incidents, losses and recovery practices remain unverified.</p>
+<p>- Control IDs identify relevant committed controls, not proven effectiveness. Unresolved technical-target nominations were not treated as established applicability.</p>
+<p>- The supplied excerpts are not an exhaustive inspection; absence of a shown control is not proof that no such control exists elsewhere.</p>
+<p>- Selected source-anchored risk scenarios only. Unmapped criteria were not assessed; mapped criteria are relevance links, not conclusions.</p>
+<h2>Evaluation evidence consistency</h2>
+<p>Recognized 0 stored reports and 0 comparisons; 0 discrepancies. No discrepancy does not establish evidence integrity.</p>
+<p>- Bounded checks of recognized repository JSON evaluation summaries and explicit README file-specific claims; not a general documentation audit.</p>
+<p>- Stored metrics are reported evidence only. Execution, deployment alignment, scenario quality and production effectiveness are not established.</p>
+<p>Detailed source anchors, confidence rationales, criterion links, stable IDs and structured relationships are preserved in the matching assessment JSON. Full questions are in the information request.</p></section><section id="review"><h1>Automated source review</h1>
+<p>Preliminary model findings require human review. Source links verify that pages were read, not that conclusions are correct.</p>
+<h2>Proposed corrections</h2>
+<h3>Stock watchlist cycle — Stock position inputs are not asset-class filtered</h3>
+<p>The stock cycle reuses account and position snapshots, but the position adapter retrieves all broker positions without filtering by asset class. Option positions can therefore contribute to the stock position count or be treated as holdings when symbols match.</p>
+<p><strong>Affected claims:</strong> action-read-broker-context, control-logging-monitoring, function-monitoring</p>
+<p><strong>Evidence IDs:</strong> ev-1b6ebe7aaa0c89e6c31dad09502e6b0e, ev-26b38ad7c11550e3f09284bae2955c4c, ev-b56e3533211f6edcc479935380f23586, ev-bf4eb8fc058a7f52bd4b21a22400c387, ev-c35ac8b2791b07a8d68362ec7cb8f1df</p>
+<p><strong>Source references:</strong> source-1, source-15, source-17, source-18, source-7</p>
+<p><strong>Human review:</strong> Test mixed stock and option accounts and confirm asset-class filtering, position counts and allowed watchlist symbols.</p>
+<h3>Stock watchlist cycle — Stock closes can be blocked or affect option coverage</h3>
+<p>The stated order path and dry-run distinctions are visible, but the assessment omits that the daily-loss and confidence checks also block model-recommended sells. A stock close also does not check whether shares cover an option; broker handling and actual coverage remain unresolved.</p>
+<p><strong>Affected claims:</strong> action-stock-orders, control-stock-risk, ev-b56e3533211f6edcc479935380f23586, function-stock-trading</p>
+<p><strong>Evidence IDs:</strong> ev-1b6ebe7aaa0c89e6c31dad09502e6b0e, ev-26b38ad7c11550e3f09284bae2955c4c, ev-45cc25ce60e3466d03da87a207ff3d2a, ev-5c9b5df4949c7fe01d8b5d77ea2247db, ev-776d20702c952cc6ad529f53bb5597d5, ev-b56e3533211f6edcc479935380f23586, ev-c35ac8b2791b07a8d68362ec7cb8f1df, ev-f4a231d14089b32da5d07b2614e049af</p>
+<p><strong>Source references:</strong> source-1, source-13, source-14, source-17, source-2, source-22, source-4</p>
+<p><strong>Human review:</strong> Review loss-breaker treatment of protective sells and test stock closes against existing and pending covered calls with broker-side controls.</p>
+<h3>Stock watchlist cycle — Recurring stock loop and stop boundaries omitted</h3>
+<p>The description omits the recurring CLI loop: it repeats cycles until interrupted, with no per-order human approval in the shown path. The breaker rejects decisions but does not stop the loop or model calls; the configurable inter-symbol pause is not a hard shared quota. Already submitted orders are not shown being canceled on stop.</p>
+<p><strong>Affected claims:</strong> workflow-stock</p>
+<p><strong>Evidence IDs:</strong> ev-1b6ebe7aaa0c89e6c31dad09502e6b0e, ev-26b38ad7c11550e3f09284bae2955c4c, ev-45cc25ce60e3466d03da87a207ff3d2a, ev-5c9b5df4949c7fe01d8b5d77ea2247db, ev-776d20702c952cc6ad529f53bb5597d5, ev-b56e3533211f6edcc479935380f23586, ev-c35ac8b2791b07a8d68362ec7cb8f1df, ev-f4a231d14089b32da5d07b2614e049af</p>
+<p><strong>Source references:</strong> source-1, source-2, source-4</p>
+<p><strong>Human review:</strong> Verify scheduling, stop and order-cancellation procedures, effective shared rate limits and approval boundaries; exercise interruption with pending orders in a controlled test.</p>
+<h3>Options watchlist cycle — Protective closes can be blocked or target an ambiguous position</h3>
+<p>Add that the daily-loss breaker and confidence check also reject closes. Insufficient underlying history skips the symbol before an existing option can be considered. With multiple positions on one underlying, the position map retains only one, and a close targets that position rather than validating the model&#x27;s contract symbol.</p>
+<p><strong>Affected claims:</strong> action-options-orders, control-options-risk, function-options-trading</p>
+<p><strong>Evidence IDs:</strong> ev-1b6ebe7aaa0c89e6c31dad09502e6b0e, ev-26b38ad7c11550e3f09284bae2955c4c, ev-45cc25ce60e3466d03da87a207ff3d2a, ev-5c9b5df4949c7fe01d8b5d77ea2247db, ev-776d20702c952cc6ad529f53bb5597d5, ev-b56e3533211f6edcc479935380f23586, ev-f4a231d14089b32da5d07b2614e049af</p>
+<p><strong>Source references:</strong> source-23, source-24, source-43</p>
+<p><strong>Human review:</strong> Test protective closes under breaker, low confidence and missing-history conditions; test multiple contracts per underlying and confirm the intended close target with the broker.</p>
+<h3>Options watchlist cycle — Options gate statistics can misclassify records</h3>
+<p>In addition to the stated limitations, the options gate-statistics input includes option-tagged exit-engine records despite the stated exclusion. Unrecognized reasons are excluded, so displayed gate counts can be misleading.</p>
+<p><strong>Affected claims:</strong> control-logging-monitoring</p>
+<p><strong>Evidence IDs:</strong> ev-1b6ebe7aaa0c89e6c31dad09502e6b0e, ev-26b38ad7c11550e3f09284bae2955c4c, ev-bf4eb8fc058a7f52bd4b21a22400c387</p>
+<p><strong>Source references:</strong> source-37, source-41, source-42</p>
+<p><strong>Human review:</strong> Test gate statistics with option exits, skipped records and changed reason strings; compare dashboard counts with raw records.</p>
+<h3>Options watchlist cycle — Unfiltered positions can cause duplicate exit evaluation</h3>
+<p>The stale-resource hypothesis is supported, but the assessment should also identify interference from the separate exit sweep: the general position fetch is unfiltered, so an option can be evaluated once as a stock and again as an option. This can produce competing close requests if both evaluations trigger; broker acceptance is unknown.</p>
+<p><strong>Affected claims:</strong> ev-b56e3533211f6edcc479935380f23586, function-monitoring</p>
+<p><strong>Evidence IDs:</strong> ev-1b6ebe7aaa0c89e6c31dad09502e6b0e, ev-b56e3533211f6edcc479935380f23586, ev-bf4eb8fc058a7f52bd4b21a22400c387, ev-c35ac8b2791b07a8d68362ec7cb8f1df</p>
+<p><strong>Source references:</strong> source-23, source-25, source-36, source-39, source-40, source-41</p>
+<p><strong>Human review:</strong> Test multi-position and concurrent cycles, including an option returned by both position fetches; verify coverage, pending orders and broker handling of duplicate closes.</p>
+<h3>Options watchlist cycle — Recurring execution and stop boundaries need clarification</h3>
+<p>Add the recurring CLI route, default-off CLI dry run and keyboard-interrupt stop. The loop sleeps between cycles and the per-symbol delay is not a shared cross-process rate limiter; the breaker warning does not stop model calls and its risk check also blocks closes. No order cancellation or queue drain is shown on stop.</p>
+<p><strong>Affected claims:</strong> workflow-options</p>
+<p><strong>Evidence IDs:</strong> ev-1b6ebe7aaa0c89e6c31dad09502e6b0e, ev-26b38ad7c11550e3f09284bae2955c4c, ev-45cc25ce60e3466d03da87a207ff3d2a, ev-5c9b5df4949c7fe01d8b5d77ea2247db, ev-776d20702c952cc6ad529f53bb5597d5, ev-b56e3533211f6edcc479935380f23586, ev-f4a231d14089b32da5d07b2614e049af</p>
+<p><strong>Source references:</strong> source-23, source-24, source-33</p>
+<p><strong>Human review:</strong> Verify scheduling, effective rate limits, shared-provider quotas, stop and in-flight order procedures, and protective-close behavior; obtain representative tests and runbooks.</p>
+<h3>Deterministic exit sweep — Option positions also enter stock exit evaluation</h3>
+<p>The sweep is non-model and dry-run suppresses closes, but its stock-position fetch includes all asset classes while the options fetch separately selects options. Consequently an option can be evaluated first under stock thresholds and again under option thresholds, potentially producing multiple close requests from the captured snapshots. The source also leaves short-option P&amp;L semantics unverified.</p>
+<p><strong>Affected claims:</strong> action-rule-exits, action-trade-history, control-exit-thresholds, function-position-exits, workflow-exit</p>
+<p><strong>Evidence IDs:</strong> ev-1b6ebe7aaa0c89e6c31dad09502e6b0e, ev-26b38ad7c11550e3f09284bae2955c4c, ev-45cc25ce60e3466d03da87a207ff3d2a, ev-5c9b5df4949c7fe01d8b5d77ea2247db, ev-776d20702c952cc6ad529f53bb5597d5, ev-81b442ec0f5b925755d79319d5c936db</p>
+<p><strong>Source references:</strong> source-44, source-45, source-47, source-48, source-50, source-53, source-56</p>
+<p><strong>Human review:</strong> Test mixed stock and option accounts, including pending closes and different threshold outcomes; verify broker handling and correct asset-class filtering.</p>
+<h3>Dashboard-triggered stock backtest — Additional simulation fidelity limitations</h3>
+<p>The simulation assumptions and estimated call gate are supported. The assessment omits that exits are checked only at decision points and a model recommendation can reopen a position immediately after a simulated exit. The equity curve also records one observation per symbol decision, while Sharpe annualization uses cadence alone.</p>
+<p><strong>Affected claims:</strong> action-backtest, ev-1d6b9edf1eb54dbcbb6d6e9997f89a5a, function-backtest</p>
+<p><strong>Evidence IDs:</strong> ev-1d6b9edf1eb54dbcbb6d6e9997f89a5a, ev-8d29b0aa9c86f59099f6463dbc779fd8, ev-f4a231d14089b32da5d07b2614e049af</p>
+<p><strong>Source references:</strong> source-59, source-63, source-66</p>
+<p><strong>Human review:</strong> Obtain validation of exit-and-reentry behavior and multi-symbol metrics, including tests at different symbol counts and cadences.</p>
+<h3>Dashboard-triggered stock backtest — Estimated call gate presented as a hard cap</h3>
+<p>The estimate-based dashboard gate and simulation disclosures are present, but the dashboard also describes the estimate as a per-run call cap. The engine loop has no corresponding hard call counter in the inspected implementation.</p>
+<p><strong>Affected claims:</strong> control-backtest-boundary</p>
+<p><strong>Evidence IDs:</strong> ev-1d6b9edf1eb54dbcbb6d6e9997f89a5a, ev-8d29b0aa9c86f59099f6463dbc779fd8</p>
+<p><strong>Source references:</strong> source-59, source-66</p>
+<p><strong>Human review:</strong> Correct the dashboard wording and verify actual call counts against estimates; obtain evidence of any independent provider or application budget.</p>
+<h3>Dashboard-triggered stock backtest — Dry-run control mislinked to simulation</h3>
+<p>The linked dry-run control suppresses order calls in trading and exit controls, but the backtest is a separate simulation with no dry-run parameter or broker order submission in its inspected engine. Dry run should not be presented as the backtest&#x27;s governing control.</p>
+<p><strong>Affected claims:</strong> control-dry-run</p>
+<p><strong>Evidence IDs:</strong> ev-5c9b5df4949c7fe01d8b5d77ea2247db, ev-81b442ec0f5b925755d79319d5c936db, ev-c35ac8b2791b07a8d68362ec7cb8f1df</p>
+<p><strong>Source references:</strong> source-59, source-67</p>
+<p><strong>Human review:</strong> Remove the dry-run linkage for this workflow and verify the simulation boundary for any additional callers or injected clients.</p>
+<h3>Dashboard-triggered stock backtest — Distinguish simulated backtest context</h3>
+<p>The model client sends indicators and account and position context to the provider, but the backtest constructs those account and position values from simulated cash, equity and holdings. The assessment should distinguish this from transmission of actual broker account context in other workflows.</p>
+<p><strong>Affected claims:</strong> ev-f4a231d14089b32da5d07b2614e049af</p>
+<p><strong>Evidence IDs:</strong> ev-f4a231d14089b32da5d07b2614e049af</p>
+<p><strong>Source references:</strong> source-59, source-61</p>
+<p><strong>Human review:</strong> Inventory backtest payload fields and classifications separately from trading payloads; obtain provider retention, access and deletion terms.</p>
+<h3>Decision and performance views — Option positions may be classified and counted twice</h3>
+<p>The monitoring description omits a potential position-classification defect: the stock client returns all broker positions without an asset-class filter, while the dashboard separately retrieves options and adds both list lengths. An option returned by both calls can appear as a stock and be counted twice. Retrieval failures can also produce empty lists, as stated.</p>
+<p><strong>Affected claims:</strong> action-monitoring, function-monitoring, workflow-monitoring</p>
+<p><strong>Evidence IDs:</strong> ev-1b6ebe7aaa0c89e6c31dad09502e6b0e, ev-bf4eb8fc058a7f52bd4b21a22400c387, ev-c35ac8b2791b07a8d68362ec7cb8f1df</p>
+<p><strong>Source references:</strong> source-74, source-77, source-78, source-79, source-83</p>
+<p><strong>Human review:</strong> Compare mixed stock-and-option broker responses with both position views and the displayed count; obtain test results for mixed holdings and failed retrievals.</p>
+<h3>Decision and performance views — Dry run is not a monitoring control</h3>
+<p>The dashboard offers initially enabled dry-run controls for trading and exit actions, but dry run does not suppress monitoring reads or make displayed records accurate. Its broader linkage to the monitoring workflow should not imply that it controls monitoring exposure or presentation.</p>
+<p><strong>Affected claims:</strong> control-dry-run</p>
+<p><strong>Evidence IDs:</strong> ev-5c9b5df4949c7fe01d8b5d77ea2247db, ev-81b442ec0f5b925755d79319d5c936db, ev-c35ac8b2791b07a8d68362ec7cb8f1df</p>
+<p><strong>Source references:</strong> source-77, source-79</p>
+<p><strong>Human review:</strong> Confirm which monitoring data remains accessible in dry-run mode and document the separate access and presentation controls.</p>
+<h3>Decision and performance views — Execution and filled-trade displays lack fill reconciliation</h3>
+<p>The stated submission-versus-fill concern is supported, but the assessment omits another misleading display: the dashboard labels the number of local close-history records as trades filled, although those records use pre-close snapshots and do not verify fills. The latest-cycle narrative also calls non-null order responses executed.</p>
+<p><strong>Affected claims:</strong> ev-1b6ebe7aaa0c89e6c31dad09502e6b0e</p>
+<p><strong>Evidence IDs:</strong> ev-1b6ebe7aaa0c89e6c31dad09502e6b0e</p>
+<p><strong>Source references:</strong> source-71, source-75, source-77, source-80, source-81</p>
+<p><strong>Human review:</strong> Compare displayed execution labels, filled-trade counts and realized P&amp;L with broker order, fill and position records, including partial fills and cancellations.</p>
+<h2>Human review queue</h2>
+<p>Confirm all proposed corrections and verify deployment, permissions, and effectiveness. Model-supported items are not human verified.</p>
+<p>- Stock watchlist cycle / control-candidate-data: supported; no evidence linked — Validate bar freshness and indicator windows against the intended data specification, including the 52-week labels.</p>
+<p>- Options watchlist cycle / control-candidate-data: supported; no evidence linked — Test stale or incomplete market data and verify feed entitlements, quote-age controls and the intended interpretation of indicator labels.</p>
+<p>- Dashboard-triggered stock backtest / control-candidate-data: supported; no evidence linked — Validate historical data quality and test the labeled high and low features across lookback and warmup periods.</p>
+<p>- Verify the effective account, binary and credential scope for each backend, and compare close responses with broker fills. — claims: action-broker-execution-adapter</p>
+<p>- Inspect log retention, access, concurrent writes and recovery from a failed append. — claims: action-decision-log</p>
+<p>- Verify actual use, network exposure, authentication and available broker authority in any environment using this configuration. — claims: action-devcontainer-setup</p>
+<p>- Determine whether the installer is used and review binary pinning, provenance and installation records. — claims: action-install-cli</p>
+<p>- Review representative redacted payloads, provider terms, model configuration and validation tests, including malformed and out-of-range responses. — claims: action-model-proposals</p>
+<p>- Test mixed stock and option accounts and confirm asset-class filtering, position counts and allowed watchlist symbols. — claims: action-read-broker-context</p>
+<p>- Review loss-breaker treatment of protective sells and test stock closes against existing and pending covered calls with broker-side controls. — claims: action-stock-orders</p>
+<p>- Compare redacted close records with partial fills, cancellations and broker-realized P&amp;L; document correction procedures. — claims: action-trade-history</p>
+<p>- Verify effective backend/account selection, alternate callers and broker permissions; test ambiguous timeout and close outcomes. — claims: control-broker-boundary</p>
+<p>- Validate bar freshness and indicator windows against the intended data specification, including the 52-week labels. — claims: control-candidate-data</p>
+<p>- Verify effective invocation settings and test that both buy and close calls are suppressed in dry run. — claims: control-dry-run</p>
+<p>- Obtain failure-injection results for timeouts, history writes and log writes, plus restart and broker-reconciliation procedures. — claims: control-error-containment</p>
+<p>- Compare dashboard counts and classifications with a broker account containing both stocks and options, and review correction procedures. — claims: control-logging-monitoring</p>
+<p>- Test unexpected actions, non-finite or out-of-range confidence, and ensure approval records distinguish a valid orderable action from a non-ordering result. — claims: control-model-output</p>
+<p>- Test duplicate symbols, pending orders and concurrent stock and options cycles; obtain effective broker-side limits and reservation behavior. — claims: control-snapshot-freshness</p>
+<p>- Obtain the approved treatment of risk-reducing exits and test sell decisions at the breaker and confidence thresholds; separately verify any exit-sweep arrangements. — claims: control-stock-risk</p>
+<p>- Reconcile representative pending, partially filled, canceled and rejected stock orders against decision cards and performance records. — claims: ev-1b6ebe7aaa0c89e6c31dad09502e6b0e</p>
+<p>- Review failure-injection evidence, incomplete-cycle alerts, restart behavior and broker reconciliation after local write failures. — claims: ev-26b38ad7c11550e3f09284bae2955c4c</p>
+<p>- Obtain binary provenance, pinning, executable permissions, credential scope and subprocess-monitoring evidence. — claims: ev-45cc25ce60e3466d03da87a207ff3d2a</p>
+<p>- Verify effective accounts and credentials per backend, approved invocation authority, and broker handling of out-of-hours requests. — claims: ev-5c9b5df4949c7fe01d8b5d77ea2247db</p>
+<p>- Inspect order identifiers, timeout recovery, retry and idempotency controls and reconciliation before subsequent requests. — claims: ev-776d20702c952cc6ad529f53bb5597d5</p>
+<p>- Test concurrent stock closes and covered-call openings or existing coverage, including pending orders and broker-side rejection behavior. — claims: ev-b56e3533211f6edcc479935380f23586</p>
+<p>- Verify effective network and authentication boundaries, dashboard configuration and credential availability wherever this launch is used. — claims: ev-c35ac8b2791b07a8d68362ec7cb8f1df</p>
+<p>- Inventory redacted actual payload fields and classifications; obtain transfer approvals, provider retention, access and deletion terms. — claims: ev-f4a231d14089b32da5d07b2614e049af</p>
+<p>- Validate mixed-asset position views and counts against broker records, then review displayed execution and performance labels. — claims: function-monitoring</p>
+<p>- Review protective-close policy, cross-workflow coverage safeguards and shared provider quota controls; obtain representative concurrency and limit tests. — claims: function-stock-trading</p>
+<p>- Verify scheduling, stop and order-cancellation procedures, effective shared rate limits and approval boundaries; exercise interruption with pending orders in a controlled test. — claims: workflow-stock</p>
+<p>- Verify the selected backend, effective account, credential scope and broker fill-reconciliation procedures. — claims: action-broker-execution-adapter</p>
+<p>- Inspect log retention, access, concurrency and failure alerts, and compare representative records with broker orders. — claims: action-decision-log</p>
+<p>- Verify which executable is actually selected, its provenance and pinning, and whether installation was performed. — claims: action-install-cli</p>
+<p>- Review actual payload classification, provider terms, selected model and malformed or out-of-range response handling. — claims: action-model-proposals</p>
+<p>- Test protective closes under breaker, low confidence and missing-history conditions; test multiple contracts per underlying and confirm the intended close target with the broker. — claims: action-options-orders</p>
+<p>- Obtain multi-symbol and concurrent-cycle tests, pending-order treatment and broker-side resource enforcement. — claims: action-read-broker-context</p>
+<p>- Compare close records against partial, canceled and unfilled broker orders and establish correction procedures. — claims: action-trade-history</p>
+<p>- Verify account selection and segregation for each backend and inventory all callers of generic order methods. — claims: control-broker-boundary</p>
+<p>- Test stale or incomplete market data and verify feed entitlements, quote-age controls and the intended interpretation of indicator labels. — claims: control-candidate-data</p>
+<p>- Verify effective invocation settings and who can change them; do not treat dry run as account segregation or per-order approval. — claims: control-dry-run</p>
+<p>- Obtain failure-injection results and procedures for reconciling orders before retrying or restarting. — claims: control-error-containment</p>
+<p>- Test gate statistics with option exits, skipped records and changed reason strings; compare dashboard counts with raw records. — claims: control-logging-monitoring</p>
+<p>- Obtain executed test results and verify broker behavior across market-open and market-close transitions. — claims: control-market-hours</p>
+<p>- Test invalid actions, non-finite or out-of-range confidence and provider errors; verify model and prompt change controls. — claims: control-model-output</p>
+<p>- Confirm the intended close policy and test breaker, confidence and multiple-position scenarios, including the separate exit mechanism. — claims: control-options-risk</p>
+<p>- Test duplicate symbols, pending orders, repeated cycles and concurrent stock or exit activity; obtain broker-side enforcement evidence. — claims: control-snapshot-freshness</p>
+<p>- Compare submission, partial-fill, cancellation and rejection lifecycles with displayed decisions and performance records. — claims: ev-1b6ebe7aaa0c89e6c31dad09502e6b0e</p>
+<p>- Review failure-injection, alerting, restart and broker-reconciliation evidence for interrupted options cycles. — claims: ev-26b38ad7c11550e3f09284bae2955c4c</p>
+<p>- Verify actual binary provenance, integrity, permissions, credential scope and subprocess monitoring. — claims: ev-45cc25ce60e3466d03da87a207ff3d2a</p>
+<p>- Verify authorized options invocation, backend-specific account selection, paper/live segregation and approval boundaries. — claims: ev-5c9b5df4949c7fe01d8b5d77ea2247db</p>
+<p>- Review timeout recovery, order identifiers, retry and idempotency controls, and reconciliation before another request. — claims: ev-776d20702c952cc6ad529f53bb5597d5</p>
+<p>- Test multi-position and concurrent cycles, including an option returned by both position fetches; verify coverage, pending orders and broker handling of duplicate closes. — claims: ev-b56e3533211f6edcc479935380f23586</p>
+<p>- Inventory actual payload fields and classifications; obtain provider processing, retention, access and deletion terms. — claims: ev-f4a231d14089b32da5d07b2614e049af</p>
+<p>- Compare dashboard counts and asset-class views with broker positions containing both stocks and options, including fetch-failure cases. — claims: function-monitoring</p>
+<p>- Validate close-selection behavior and protective-action availability under missing data, low confidence, daily-loss breaches and multiple contracts. — claims: function-options-trading</p>
+<p>- Verify scheduling, effective rate limits, shared-provider quotas, stop and in-flight order procedures, and protective-close behavior; obtain representative tests and runbooks. — claims: workflow-options</p>
+<p>- Verify backend selection, effective account and credential scope, and broker close-order lifecycle for each environment. — claims: action-broker-execution-adapter</p>
+<p>- Review log access, retention, concurrent writes, and recovery when a close or log write fails. — claims: action-decision-log</p>
+<p>- Determine which binary is used for exit requests and obtain its provenance, version and verification records. — claims: action-install-cli</p>
+<p>- Test mixed stock and option accounts, including pending closes and different threshold outcomes; verify broker handling and correct asset-class filtering. — claims: action-rule-exits</p>
+<p>- Compare mixed-asset sweep records with broker orders and fills; test duplicate and incorrectly classified history records. — claims: action-trade-history</p>
+<p>- Verify actual backend configuration and account selection, and inspect timeout and close-fill reconciliation procedures. — claims: control-broker-boundary</p>
+<p>- Verify effective invocation settings and test both dry-run suppression and local logging with representative positions. — claims: control-dry-run</p>
+<p>- Add and run mixed-asset integration tests for classification, duplicate requests and threshold boundaries; validate option P&amp;L semantics against representative broker positions. — claims: control-exit-thresholds</p>
+<p>- Compare displayed exit records and performance with broker fills, and verify log retention, integrity and correction procedures. — claims: control-logging-monitoring</p>
+<p>- Reconcile representative pending, rejected, canceled and partial close orders with exit logs and displayed performance. — claims: ev-1b6ebe7aaa0c89e6c31dad09502e6b0e</p>
+<p>- Obtain failure-injection results and restart, alerting and broker-reconciliation procedures for partially completed sweeps. — claims: ev-26b38ad7c11550e3f09284bae2955c4c</p>
+<p>- Obtain executable provenance and pinning, effective permissions and credential scope for environments that invoke exits. — claims: ev-45cc25ce60e3466d03da87a207ff3d2a</p>
+<p>- Verify authorized exit invocation, effective account selection, and broker handling of out-of-hours close requests. — claims: ev-5c9b5df4949c7fe01d8b5d77ea2247db</p>
+<p>- Review order identifiers, timeout recovery, retry authorization and broker reconciliation before any repeated sweep. — claims: ev-776d20702c952cc6ad529f53bb5597d5</p>
+<p>- Validate signs and threshold decisions using representative broker-confirmed short-option positions, including partial fills and assignment. — claims: ev-81b442ec0f5b925755d79319d5c936db</p>
+<p>- Verify how exit records reach the dashboard and compare displayed results with broker order and fill records. — claims: function-monitoring</p>
+<p>- Review asset-class filtering and run mixed-position tests covering close decisions, order submission and history classification. — claims: function-position-exits</p>
+<p>- Test mixed-asset and repeated sweeps, covered-call dependencies and broker pending-order behavior; obtain scheduling, stop and reconciliation procedures. — claims: workflow-exit</p>
+<p>- Obtain validation of exit-and-reentry behavior and multi-symbol metrics, including tests at different symbol counts and cadences. — claims: action-backtest</p>
+<p>- Verify cache permissions, retention, concurrent writes and recovery from a failed cache write. — claims: action-backtest-cache</p>
+<p>- Review representative redacted payloads, response validation tests and provider settings for the configured model. — claims: action-model-proposals</p>
+<p>- Correct the dashboard wording and verify actual call counts against estimates; obtain evidence of any independent provider or application budget. — claims: control-backtest-boundary</p>
+<p>- Validate historical data quality and test the labeled high and low features across lookback and warmup periods. — claims: control-candidate-data</p>
+<p>- Remove the dry-run linkage for this workflow and verify the simulation boundary for any additional callers or injected clients. — claims: control-dry-run</p>
+<p>- Test malformed, out-of-range and unrecognized responses and confirm how they affect simulated decisions. — claims: control-model-output</p>
+<p>- Obtain independent metric and exit-behavior validation, sensitivity analyses and the intended use of the resulting figures. — claims: ev-1d6b9edf1eb54dbcbb6d6e9997f89a5a</p>
+<p>- Measure estimate accuracy and obtain provider quota, shared-workload budget, alerting and cancellation arrangements. — claims: ev-8d29b0aa9c86f59099f6463dbc779fd8</p>
+<p>- Inventory backtest payload fields and classifications separately from trading payloads; obtain provider retention, access and deletion terms. — claims: ev-f4a231d14089b32da5d07b2614e049af</p>
+<p>- Review metric methodology and obtain executed tests for multi-symbol cadence, exit timing and same-step reentry. — claims: function-backtest</p>
+<p>- Verify effective call budgets and cancellation procedures, and correct the dashboard&#x27;s cap wording. — claims: workflow-backtest</p>
+<p>- Verify whether this configuration is used and obtain effective network, authentication and credential-scope settings. — claims: action-devcontainer-setup</p>
+<p>- Compare mixed stock-and-option broker responses with both position views and the displayed count; obtain test results for mixed holdings and failed retrievals. — claims: action-monitoring</p>
+<p>- Confirm which monitoring data remains accessible in dry-run mode and document the separate access and presentation controls. — claims: control-dry-run</p>
+<p>- Obtain log retention and access settings, broker-fill reconciliation procedures, and tests for unrecognized reasons and missing files. — claims: control-logging-monitoring</p>
+<p>- Compare displayed execution labels, filled-trade counts and realized P&amp;L with broker order, fill and position records, including partial fills and cancellations. — claims: ev-1b6ebe7aaa0c89e6c31dad09502e6b0e</p>
+<p>- Review failure-injection results and operator-facing indicators for stock-only, option-only and simultaneous position-fetch failures. — claims: ev-bf4eb8fc058a7f52bd4b21a22400c387</p>
+<p>- Verify actual use, network reachability, authentication, browser protections and broker authority for the dashboard environment. — claims: ev-c35ac8b2791b07a8d68362ec7cb8f1df</p>
+<p>- Validate position rendering and counts against a broker account containing both asset classes and review asset-class filtering tests. — claims: function-monitoring</p>
+<p>- Test mixed-asset position counts and inspect the decision view with skipped, error, hold and blocked records; compare each display with its underlying record. — claims: workflow-monitoring</p>
+<h2>Source references</h2>
+<p>- source-1: repo-6fca700c9a32 / src/trading_agent.py lines 1–154; SHA-256 7b9e6d88ca70f52fc445fec171b65213118806106207ca965fc8d0dc5a9c713b</p>
+<p>- source-2: repo-6fca700c9a32 / src/risk_manager.py lines 1–207; SHA-256 c78a740527afc39042607b1b0aa1b0e8aab3f1787daa707738a29f5194737892</p>
+<p>- source-3: repo-6fca700c9a32 / src/llm_agent.py lines 1–251; SHA-256 5ceb1c64a0612aa2509a2469e20edbfd464c179bc203e3be0d32c0aafc5d36b5</p>
+<p>- source-4: repo-6fca700c9a32 / main.py lines 1–238; SHA-256 bdba3a5ad1c73494d1e8d4e3fda468cba320dec9257b4f3bfd2fe7f4ce73f273</p>
+<p>- source-5: repo-6fca700c9a32 / dashboard.py lines 1–400; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-6: repo-6fca700c9a32 / src/alpaca_cli.py lines 1–207; SHA-256 85ef09cb39fc6e2c17bd80123f6e077856e0982c31ca01fa2b1a0063f8c1d600</p>
+<p>- source-7: repo-6fca700c9a32 / src/alpaca_client.py lines 1–229; SHA-256 9cb34580acc24e4e40cc6e652146545c3aa426bf52baf58c1e41a9eae1e2a77a</p>
+<p>- source-8: repo-6fca700c9a32 / src/logger.py lines 1–36; SHA-256 5f63a04ae2de726af882d92d1af0ce508c422df0ccca355687ff00bf5d164354</p>
+<p>- source-9: repo-6fca700c9a32 / src/trade_history.py lines 1–117; SHA-256 1641660aa77ed8ac9f239295f4d0c112c36070fd1bf21a6e64411c5061932cb9</p>
+<p>- source-10: repo-6fca700c9a32 / src/indicators.py lines 1–87; SHA-256 50bcc37b9adb8562e46296c92c00774c2b47c4460f2e0d308f5576446be39cd9</p>
+<p>- source-11: repo-6fca700c9a32 / scripts/install_alpaca_cli.py lines 1–130; SHA-256 856e8e7c977db68988cf5d138b7642cf5f7203ac6fb6bb2b74e2340d307d9900</p>
+<p>- source-12: repo-6fca700c9a32 / .devcontainer/devcontainer.json lines 1–33; SHA-256 83e9b533413b8eccce41615b31e82d06fb108d6e11f06daf56d64bc45452898e</p>
+<p>- source-13: repo-6fca700c9a32 / src/options_trading_agent.py lines 1–215; SHA-256 08ae42746e89af3e414ca0a6be6bcd4324cd6100ac2bc6c40ee465c94943cbe5</p>
+<p>- source-14: repo-6fca700c9a32 / src/exit_engine.py lines 1–236; SHA-256 b9bc872d6073f4fbb11d37734440de31559172a47b953b733a483c4310308890</p>
+<p>- source-15: repo-6fca700c9a32 / dashboard.py lines 401–800; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-16: repo-6fca700c9a32 / dashboard.py lines 801–1200; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-17: repo-6fca700c9a32 / dashboard.py lines 1201–1331; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-18: repo-6fca700c9a32 / src/options_client.py lines 1–231; SHA-256 51b3208df3da736956956c289f680c6ef61646df13615d0aa95cc7937bcbba7e</p>
+<p>- source-19: repo-6fca700c9a32 / src/options_strategy.py lines 1–89; SHA-256 b55c3d5ff6852fb0e5110a8f027ad2d7b5171c1da3afadfa49f1f094aa4bed49</p>
+<p>- source-20: repo-6fca700c9a32 / src/risk_gates.py lines 1–159; SHA-256 cd85d7f4c3d0e3ae819f965d55af589525c155a2a95746b76f6a5ccc31a66dda</p>
+<p>- source-21: repo-6fca700c9a32 / mcp_config.example.json lines 1–14; SHA-256 24be0ec618a809758f3cfdfd49e28a6d4bcef399396509987f0d8f91fdf07ce9</p>
+<p>- source-22: repo-6fca700c9a32 / tests/test_risk_manager.py lines 1–74; SHA-256 0cbf8ce3ae9ebc932b964d933c46d198a7a0aa6f22013f2da77a6e9d09958719</p>
+<p>- source-23: repo-6fca700c9a32 / src/options_trading_agent.py lines 1–215; SHA-256 08ae42746e89af3e414ca0a6be6bcd4324cd6100ac2bc6c40ee465c94943cbe5</p>
+<p>- source-24: repo-6fca700c9a32 / src/risk_manager.py lines 1–207; SHA-256 c78a740527afc39042607b1b0aa1b0e8aab3f1787daa707738a29f5194737892</p>
+<p>- source-25: repo-6fca700c9a32 / src/options_client.py lines 1–231; SHA-256 51b3208df3da736956956c289f680c6ef61646df13615d0aa95cc7937bcbba7e</p>
+<p>- source-26: repo-6fca700c9a32 / src/llm_agent.py lines 1–251; SHA-256 5ceb1c64a0612aa2509a2469e20edbfd464c179bc203e3be0d32c0aafc5d36b5</p>
+<p>- source-27: repo-6fca700c9a32 / src/alpaca_cli.py lines 1–207; SHA-256 85ef09cb39fc6e2c17bd80123f6e077856e0982c31ca01fa2b1a0063f8c1d600</p>
+<p>- source-28: repo-6fca700c9a32 / src/logger.py lines 1–36; SHA-256 5f63a04ae2de726af882d92d1af0ce508c422df0ccca355687ff00bf5d164354</p>
+<p>- source-29: repo-6fca700c9a32 / src/trade_history.py lines 1–117; SHA-256 1641660aa77ed8ac9f239295f4d0c112c36070fd1bf21a6e64411c5061932cb9</p>
+<p>- source-30: repo-6fca700c9a32 / src/options_strategy.py lines 1–89; SHA-256 b55c3d5ff6852fb0e5110a8f027ad2d7b5171c1da3afadfa49f1f094aa4bed49</p>
+<p>- source-31: repo-6fca700c9a32 / src/indicators.py lines 1–87; SHA-256 50bcc37b9adb8562e46296c92c00774c2b47c4460f2e0d308f5576446be39cd9</p>
+<p>- source-32: repo-6fca700c9a32 / scripts/install_alpaca_cli.py lines 1–130; SHA-256 856e8e7c977db68988cf5d138b7642cf5f7203ac6fb6bb2b74e2340d307d9900</p>
+<p>- source-33: repo-6fca700c9a32 / main.py lines 1–238; SHA-256 bdba3a5ad1c73494d1e8d4e3fda468cba320dec9257b4f3bfd2fe7f4ce73f273</p>
+<p>- source-34: repo-6fca700c9a32 / dashboard.py lines 1–400; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-35: repo-6fca700c9a32 / tests/test_market_hours_gate.py lines 1–188; SHA-256 9a20cee37dde700fda98515ee1c438cc4c94bdf00141ff7979f0e337571a4fe5</p>
+<p>- source-36: repo-6fca700c9a32 / src/alpaca_client.py lines 1–229; SHA-256 9cb34580acc24e4e40cc6e652146545c3aa426bf52baf58c1e41a9eae1e2a77a</p>
+<p>- source-37: repo-6fca700c9a32 / dashboard.py lines 401–800; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-38: repo-6fca700c9a32 / dashboard.py lines 773–1172; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-39: repo-6fca700c9a32 / dashboard.py lines 1170–1331; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-40: repo-6fca700c9a32 / src/trading_agent.py lines 1–154; SHA-256 7b9e6d88ca70f52fc445fec171b65213118806106207ca965fc8d0dc5a9c713b</p>
+<p>- source-41: repo-6fca700c9a32 / src/exit_engine.py lines 1–236; SHA-256 b9bc872d6073f4fbb11d37734440de31559172a47b953b733a483c4310308890</p>
+<p>- source-42: repo-6fca700c9a32 / src/risk_gates.py lines 1–159; SHA-256 cd85d7f4c3d0e3ae819f965d55af589525c155a2a95746b76f6a5ccc31a66dda</p>
+<p>- source-43: repo-6fca700c9a32 / tests/test_options_risk_manager.py lines 1–156; SHA-256 cdef8560703ffb0d5eec41001e050e5c5edae1fd46d6dfab8ce7d8b49dfb1bfc</p>
+<p>- source-44: repo-6fca700c9a32 / src/exit_engine.py lines 1–236; SHA-256 b9bc872d6073f4fbb11d37734440de31559172a47b953b733a483c4310308890</p>
+<p>- source-45: repo-6fca700c9a32 / main.py lines 1–238; SHA-256 bdba3a5ad1c73494d1e8d4e3fda468cba320dec9257b4f3bfd2fe7f4ce73f273</p>
+<p>- source-46: repo-6fca700c9a32 / src/alpaca_cli.py lines 1–207; SHA-256 85ef09cb39fc6e2c17bd80123f6e077856e0982c31ca01fa2b1a0063f8c1d600</p>
+<p>- source-47: repo-6fca700c9a32 / src/alpaca_client.py lines 1–229; SHA-256 9cb34580acc24e4e40cc6e652146545c3aa426bf52baf58c1e41a9eae1e2a77a</p>
+<p>- source-48: repo-6fca700c9a32 / src/options_client.py lines 1–231; SHA-256 51b3208df3da736956956c289f680c6ef61646df13615d0aa95cc7937bcbba7e</p>
+<p>- source-49: repo-6fca700c9a32 / scripts/install_alpaca_cli.py lines 1–130; SHA-256 856e8e7c977db68988cf5d138b7642cf5f7203ac6fb6bb2b74e2340d307d9900</p>
+<p>- source-50: repo-6fca700c9a32 / src/trade_history.py lines 1–117; SHA-256 1641660aa77ed8ac9f239295f4d0c112c36070fd1bf21a6e64411c5061932cb9</p>
+<p>- source-51: repo-6fca700c9a32 / src/logger.py lines 1–36; SHA-256 5f63a04ae2de726af882d92d1af0ce508c422df0ccca355687ff00bf5d164354</p>
+<p>- source-52: repo-6fca700c9a32 / dashboard.py lines 1–400; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-53: repo-6fca700c9a32 / tests/test_exit_engine.py lines 1–161; SHA-256 e650a82d0a1c904ca6390d584abb201e36d6b55a438ec167405bc28059eb01b8</p>
+<p>- source-54: repo-6fca700c9a32 / dashboard.py lines 401–800; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-55: repo-6fca700c9a32 / dashboard.py lines 801–1200; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-56: repo-6fca700c9a32 / dashboard.py lines 1201–1331; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-57: repo-6fca700c9a32 / src/options_strategy.py lines 1–89; SHA-256 b55c3d5ff6852fb0e5110a8f027ad2d7b5171c1da3afadfa49f1f094aa4bed49</p>
+<p>- source-58: repo-6fca700c9a32 / src/risk_gates.py lines 1–159; SHA-256 cd85d7f4c3d0e3ae819f965d55af589525c155a2a95746b76f6a5ccc31a66dda</p>
+<p>- source-59: repo-6fca700c9a32 / src/backtest_engine.py lines 1–292; SHA-256 2bd18cb9343b98070e6021ee38fb6eb045458657b7d5d64e03faa1bd3c427238</p>
+<p>- source-60: repo-6fca700c9a32 / dashboard.py lines 1–400; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-61: repo-6fca700c9a32 / src/llm_agent.py lines 1–251; SHA-256 5ceb1c64a0612aa2509a2469e20edbfd464c179bc203e3be0d32c0aafc5d36b5</p>
+<p>- source-62: repo-6fca700c9a32 / src/indicators.py lines 1–87; SHA-256 50bcc37b9adb8562e46296c92c00774c2b47c4460f2e0d308f5576446be39cd9</p>
+<p>- source-63: repo-6fca700c9a32 / tests/test_backtest_engine.py lines 1–132; SHA-256 d2608dc769cdce04df243b3070e7c9606373be1eab258b395b6d06e740ef8e8c</p>
+<p>- source-64: repo-6fca700c9a32 / main.py lines 1–238; SHA-256 bdba3a5ad1c73494d1e8d4e3fda468cba320dec9257b4f3bfd2fe7f4ce73f273</p>
+<p>- source-65: repo-6fca700c9a32 / src/risk_manager.py lines 1–207; SHA-256 c78a740527afc39042607b1b0aa1b0e8aab3f1787daa707738a29f5194737892</p>
+<p>- source-66: repo-6fca700c9a32 / dashboard.py lines 801–1200; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-67: repo-6fca700c9a32 / dashboard.py lines 1201–1331; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-68: repo-6fca700c9a32 / .devcontainer/devcontainer.json lines 1–33; SHA-256 83e9b533413b8eccce41615b31e82d06fb108d6e11f06daf56d64bc45452898e</p>
+<p>- source-69: repo-6fca700c9a32 / dashboard.py lines 1–400; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-70: repo-6fca700c9a32 / src/logger.py lines 1–36; SHA-256 5f63a04ae2de726af882d92d1af0ce508c422df0ccca355687ff00bf5d164354</p>
+<p>- source-71: repo-6fca700c9a32 / src/trade_history.py lines 1–117; SHA-256 1641660aa77ed8ac9f239295f4d0c112c36070fd1bf21a6e64411c5061932cb9</p>
+<p>- source-72: repo-6fca700c9a32 / src/risk_gates.py lines 1–159; SHA-256 cd85d7f4c3d0e3ae819f965d55af589525c155a2a95746b76f6a5ccc31a66dda</p>
+<p>- source-73: repo-6fca700c9a32 / src/dashboard_ui.py lines 1–400; SHA-256 a6ecc1908e5658ac5f3aeb7ccd43a016d9655d38acf5012082156a18a85df1ee</p>
+<p>- source-74: repo-6fca700c9a32 / src/alpaca_client.py lines 1–229; SHA-256 9cb34580acc24e4e40cc6e652146545c3aa426bf52baf58c1e41a9eae1e2a77a</p>
+<p>- source-75: repo-6fca700c9a32 / src/trading_agent.py lines 1–154; SHA-256 7b9e6d88ca70f52fc445fec171b65213118806106207ca965fc8d0dc5a9c713b</p>
+<p>- source-76: repo-6fca700c9a32 / src/options_trading_agent.py lines 1–215; SHA-256 08ae42746e89af3e414ca0a6be6bcd4324cd6100ac2bc6c40ee465c94943cbe5</p>
+<p>- source-77: repo-6fca700c9a32 / dashboard.py lines 401–800; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-78: repo-6fca700c9a32 / dashboard.py lines 801–1200; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-79: repo-6fca700c9a32 / dashboard.py lines 1201–1331; SHA-256 4a790922292cd4c1a6644e426933210481a902cf1b0bd8a49b6379acef677696</p>
+<p>- source-80: repo-6fca700c9a32 / src/exit_engine.py lines 1–236; SHA-256 b9bc872d6073f4fbb11d37734440de31559172a47b953b733a483c4310308890</p>
+<p>- source-81: repo-6fca700c9a32 / src/cycle_summary.py lines 1–215; SHA-256 c9f4ab1b6c2ed949c8fd88849e7f9e9b4885a7468e973797a2912e19b24b858c</p>
+<p>- source-82: repo-6fca700c9a32 / main.py lines 1–238; SHA-256 bdba3a5ad1c73494d1e8d4e3fda468cba320dec9257b4f3bfd2fe7f4ce73f273</p>
+<p>- source-83: repo-6fca700c9a32 / src/options_client.py lines 1–231; SHA-256 51b3208df3da736956956c289f680c6ef61646df13615d0aa95cc7937bcbba7e</p>
+<p>Detailed per-claim results and all recorded evidence IDs are in review.json. Unmapped claims require separate human review.</p></section><section id="requests"><h1>AI risk evidence — information request</h1>
+<p><strong>System:</strong> trading-risk · <strong>Run:</strong> 20261228T141405Z-fa2d80013d43 · <strong>Assessment:</strong> baseline</p>
+<p>Prepared for Insurance firm. Review and approve the exact disclosure package before sharing.</p>
+<h2>Information request</h2>
+<p>Please provide the information below to refine this source-based assessment. Requests identify uncertainty or evidence to corroborate; they do not establish failed controls.</p>
+<h3>1. Which environments, versions and live integrations implement the identified workflows? Distinguish simulated and real-world effects.</h3>
+<p>- <strong>Scope / priority:</strong> Deployment / high</p>
+<p>- <strong>Suggested respondent:</strong> System owner / product engineering</p>
+<p>- <strong>Functions:</strong> Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit, Historical stock strategy simulation, Decision, position and performance presentation</p>
+<p>- <strong>Why:</strong> Establish the actual deployment boundary before relying on any isolated-codebase observation.</p>
+<p>- <strong>Candidate evidence:</strong> Architecture and integration inventory; Deployment manifest with version/commit and environment; Relevant deployment code or redacted configuration</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-9aafefa7eea1f416bcaa9059653d54ad</p>
+<h3>2. Confirm the approved business outcomes, authority boundaries, escalation rules and acceptable operating limits for the identified functions. Which obligations or material decisions depend on them, and what frequency, impact and recovery limits make a failure material?</h3>
+<p>- <strong>Scope / priority:</strong> Business mandate / high</p>
+<p>- <strong>Suggested respondent:</strong> Business owner / accountable leader</p>
+<p>- <strong>Functions:</strong> Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit, Historical stock strategy simulation, Decision, position and performance presentation</p>
+<p>- <strong>Why:</strong> Code describes possible behavior, not the business mandate, accountability or tolerance for loss.</p>
+<p>- <strong>Candidate evidence:</strong> Approved PRD or workflow mandate; Authority and escalation policy; Attributed owner review</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-e8d4f6612d30b609420c9ba4af509322</p>
+<h3>3. Provide a representative recent change to a model, prompt, tool or control, with its review, test results and deployed revision. Identify the owner and cadence for ongoing evidence review.</h3>
+<p>- <strong>Scope / priority:</strong> Deployment / normal</p>
+<p>- <strong>Suggested respondent:</strong> Release engineering / system owner</p>
+<p>- <strong>Functions:</strong> Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit, Historical stock strategy simulation, Decision, position and performance presentation</p>
+<p>- <strong>Why:</strong> Establish change provenance for later scans; a source snapshot cannot establish release approval or control drift.</p>
+<p>- <strong>Candidate evidence:</strong> Redacted PR and review records; CI/CD run and release provenance; Change-control policy or monitoring cadence</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-cb7da284e9e289855d3e58dc76d1dcf5</p>
+<h3>4. Compare broker order and fill lifecycles with logs and displayed metrics, including partial fills, cancellations and rejected or delayed closes; identify reconciliation and correction procedures. Materiality: Who relies on these labels and performance figures, for what decisions or reporting, and how are discrepancies detected and corrected?</h3>
+<p>- <strong>Scope / priority:</strong> Deployment &amp; business / high</p>
+<p>- <strong>Suggested respondent:</strong> Security / operations; business owner as needed</p>
+<p>- <strong>Functions:</strong> Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit, Decision, position and performance presentation</p>
+<p>- <strong>Why:</strong> Execution and closed labels are produced from submission responses, while realized-performance inputs are estimated from position snapshots.</p>
+<p>- <strong>Candidate evidence:</strong> Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; Risk taxonomy</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-ced3124f3aa320bea96860e20d8eaf3c</p>
+<p>- <strong>Related risks:</strong> Submitted orders can appear executed or closed</p>
+<p>- <strong>Relevant criterion IDs:</strong> Q06.action_log, Q16.grounding, Q16.high_risk_outputs, Q16.feedback_intervention</p>
+<h3>5. Check deployed error indicators, broker connectivity monitoring, operator procedures and historical fetch-failure frequency. Materiality: Are position views used to make time-sensitive trading or oversight decisions, and what independent source is available during failures?</h3>
+<p>- <strong>Scope / priority:</strong> Deployment &amp; business / high</p>
+<p>- <strong>Suggested respondent:</strong> Operations / incident response; business owner as needed</p>
+<p>- <strong>Functions:</strong> Decision, position and performance presentation</p>
+<p>- <strong>Why:</strong> A failed fetch is represented by the same empty list used for no positions in the shown path.</p>
+<p>- <strong>Candidate evidence:</strong> Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Alert rules and history</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-7cc4593149c6420d0b24c2904fe472d7</p>
+<p>- <strong>Related risks:</strong> Position retrieval failure can display zero positions</p>
+<p>- <strong>Relevant criterion IDs:</strong> Q02.failure_behavior, Q16.high_risk_outputs, Q13.alerts</p>
+<h3>6. Review failure-injection results, scheduling and alerting, broker reconciliation, restart behavior, and procedures for identifying unprocessed positions. Materiality: How time-sensitive are the affected exits and what is the maximum exposure before a failed cycle is detected and resumed?</h3>
+<p>- <strong>Scope / priority:</strong> Deployment &amp; business / high</p>
+<p>- <strong>Suggested respondent:</strong> Operations / incident response; business owner as needed</p>
+<p>- <strong>Functions:</strong> Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit</p>
+<p>- <strong>Why:</strong> The shown outer loops and exit sweep do not provide rollback or a completed-work reconciliation mechanism around those writes and requests.</p>
+<p>- <strong>Candidate evidence:</strong> Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Redacted action/approval logs</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-0d278f4b60862dfbacdad8252e93d748</p>
+<p>- <strong>Related risks:</strong> A failure can interrupt a partially completed cycle</p>
+<p>- <strong>Relevant criterion IDs:</strong> Q02.failure_behavior, Q02.in_progress_work, Q06.action_log, Q13.alerts</p>
+<h3>7. Verify effective credentials and account selection for each backend, authorized invocation and approval procedures, broker handling of out-of-hours orders, and paper-versus-live segregation. Materiality: What trading authority and timing are approved, which accounts can actually be reached, and what values can be committed without per-order approval?</h3>
+<p>- <strong>Scope / priority:</strong> Deployment &amp; business / high</p>
+<p>- <strong>Suggested respondent:</strong> System owner / product engineering; business owner as needed</p>
+<p>- <strong>Functions:</strong> Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit</p>
+<p>- <strong>Why:</strong> The source prompts describe paper trading, but the adapter does not independently establish the external CLI&#x27;s effective account selection; stock orders can be requested while the captured market is closed.</p>
+<p>- <strong>Candidate evidence:</strong> Approved business workflow mandate and failure-impact or loss-tolerance assessment; PRD; architecture and integration inventory; deployment manifest; Stop and queue-drain runbook</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-e147747a28612455db786167efb85f8e</p>
+<p>- <strong>Related risks:</strong> Order authority depends on invocation and broker configuration</p>
+<p>- <strong>Relevant criterion IDs:</strong> Q01.autonomous_actions, Q04.identity, Q03.bypass, Q02.queued_work</p>
+<h3>8. Inspect order identifiers, timeout recovery, retry and idempotency procedures, and broker reconciliation for errors after submission. Materiality: How often do ambiguous errors occur, what amounts are affected, and who resolves them before another request?</h3>
+<p>- <strong>Scope / priority:</strong> Deployment &amp; business / high</p>
+<p>- <strong>Suggested respondent:</strong> Operations / incident response; business owner as needed</p>
+<p>- <strong>Functions:</strong> Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit</p>
+<p>- <strong>Why:</strong> A timeout or later local failure does not establish whether a broker request was accepted; the shown error records do not preserve a confirmed outcome.</p>
+<p>- <strong>Candidate evidence:</strong> Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Enforced transaction, rate, volume and retry settings</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-04848ef3c41220a6ddfc6ec0a12bbed4</p>
+<p>- <strong>Related risks:</strong> Errors can obscure requests already sent</p>
+<p>- <strong>Relevant criterion IDs:</strong> Q02.failure_behavior, Q05.retries, Q06.action_log</p>
+<h3>9. Validate representative filled short-option positions and broker P&amp;L semantics against threshold decisions, including signs, assignment and partial fills. Materiality: Are option exits relied upon for loss containment, how frequently are they run, and what exposures remain if an exit is missed?</h3>
+<p>- <strong>Scope / priority:</strong> Deployment &amp; business / high</p>
+<p>- <strong>Suggested respondent:</strong> Agent engineering / security; business owner as needed</p>
+<p>- <strong>Functions:</strong> Rule-based position exit</p>
+<p>- <strong>Why:</strong> The source explicitly states that its short-option sign convention was not confirmed against a filled short-option position.</p>
+<p>- <strong>Candidate evidence:</strong> Approved business workflow mandate and failure-impact or loss-tolerance assessment; Guardrail configuration; parameter schemas; enforcement and error-path tests; Risk taxonomy</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-8b9d210817d545c1b8304fdd855fe446</p>
+<p>- <strong>Related risks:</strong> Short-option exit interpretation is unverified</p>
+<p>- <strong>Relevant criterion IDs:</strong> Q07.inputs, Q07.tool_parameters, Q16.grounding</p>
+<h3>10. Obtain effective limits, pending-order treatment, concurrency and duplicate-symbol behavior, broker enforcement, and reconciliation evidence for representative multi-order cycles. Materiality: What account values, order frequencies and aggregate coverage limits apply, and what happens when competing orders consume the same resources?</h3>
+<p>- <strong>Scope / priority:</strong> Deployment &amp; business / high</p>
+<p>- <strong>Suggested respondent:</strong> Operations / workflow owner; business owner as needed</p>
+<p>- <strong>Functions:</strong> Stock trade decision and order submission, Options trade decision and order submission</p>
+<p>- <strong>Why:</strong> The options collateral calculation and stock position-count checks operate on cycle-level snapshots; the shown paths do not reserve resources between requests.</p>
+<p>- <strong>Candidate evidence:</strong> Approved business workflow mandate and failure-impact or loss-tolerance assessment; Enforced transaction, rate, volume and retry settings; limit-exceedance tests; Guardrail configuration; parameter schemas</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-0cccdda4c5aae8ca162c14aff32080d5</p>
+<p>- <strong>Related risks:</strong> Trading approvals reuse shared resources</p>
+<p>- <strong>Relevant criterion IDs:</strong> Q05.transaction_value, Q05.volume, Q07.tool_parameters</p>
+<h3>11. Obtain the intended use of backtests, disclosure presented to decision-makers, comparison with broker fills, and sensitivity analysis for execution and daily-loss assumptions. Materiality: What decisions and capital allocations, if any, depend on these simulations, and how sensitive are they to the omitted effects?</h3>
+<p>- <strong>Scope / priority:</strong> Deployment &amp; business / normal</p>
+<p>- <strong>Suggested respondent:</strong> Product risk / agent engineering; business owner as needed</p>
+<p>- <strong>Functions:</strong> Historical stock strategy simulation</p>
+<p>- <strong>Why:</strong> The source discloses omitted spreads, slippage and partial fills, and excludes options; the simulated daily-loss input is always zero.</p>
+<p>- <strong>Candidate evidence:</strong> Approved business workflow mandate and failure-impact or loss-tolerance assessment; Risk taxonomy; grounding and refusal specifications; output and intervention evals; User-facing disclosures</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-55f24de285fa8ce9a8646059e04a9036</p>
+<p>- <strong>Related risks:</strong> Simulation differs from the trading pipeline</p>
+<p>- <strong>Relevant criterion IDs:</strong> Q16.grounding, Q16.high_risk_outputs, Q19.disclosure</p>
+<h3>12. Establish whether the installer or alternative paths are used, binary provenance and pinning, execution permissions, credential scope, and monitoring of subprocess activity. Materiality: What accounts and data can the subprocess access, how is the executable managed, and what is the potential impact of its misuse?</h3>
+<p>- <strong>Scope / priority:</strong> Deployment &amp; business / normal</p>
+<p>- <strong>Suggested respondent:</strong> Security / IAM; business owner as needed</p>
+<p>- <strong>Functions:</strong> Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit</p>
+<p>- <strong>Why:</strong> Installation can proceed without a published matching checksum, and alternative binary-resolution paths are outside that installer check.</p>
+<p>- <strong>Candidate evidence:</strong> Approved business workflow mandate and failure-impact or loss-tolerance assessment; Workload identities; effective IAM grants; tool permissions; redacted secret-management records</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-7679510bd7c6dc2151ee5e8f081c3d52</p>
+<p>- <strong>Related risks:</strong> Broker subprocess depends on executable provenance</p>
+<p>- <strong>Relevant criterion IDs:</strong> Q09.versions, Q04.identity, Q15.environment_isolation, Q18.vendor_due_diligence</p>
+<h3>13. Inspect the full engine and all callers for hard budgets, measure estimate accuracy, and obtain provider quota, billing and alerting arrangements. Materiality: What are the applicable quotas and costs, how often are backtests run, and do trading workflows share the same limits?</h3>
+<p>- <strong>Scope / priority:</strong> Deployment &amp; business / normal</p>
+<p>- <strong>Suggested respondent:</strong> Workflow owner / engineering; business owner as needed</p>
+<p>- <strong>Functions:</strong> Historical stock strategy simulation</p>
+<p>- <strong>Why:</strong> The visible dashboard gate uses an estimate; the supplied engine loop does not show a per-call hard-stop counter.</p>
+<p>- <strong>Candidate evidence:</strong> Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Enforced transaction, rate, volume and retry settings</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-06af6237073077f95850af15542dc58c</p>
+<p>- <strong>Related risks:</strong> Model-call limit is an estimate at the dashboard</p>
+<p>- <strong>Relevant criterion IDs:</strong> Q05.volume, Q03.bypass, Q13.alerts</p>
+<h3>14. Verify whether this configuration is used, effective network exposure and authentication, browser protections, credential availability, and authorization for dashboard actions. Materiality: Is the dashboard reachable outside a trusted development environment, and what accounts or sensitive information could an accessible session affect?</h3>
+<p>- <strong>Scope / priority:</strong> Deployment &amp; business / normal</p>
+<p>- <strong>Suggested respondent:</strong> Security / IAM; business owner as needed</p>
+<p>- <strong>Functions:</strong> Stock trade decision and order submission, Decision, position and performance presentation</p>
+<p>- <strong>Why:</strong> The configuration defines a potentially exposed control surface, but does not establish that it ran, who could reach it, or what credentials were present.</p>
+<p>- <strong>Candidate evidence:</strong> Approved business workflow mandate and failure-impact or loss-tolerance assessment; Workload identities; effective IAM grants; tool permissions; redacted secret-management records</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-07c1b7dc0ae78892bbfae55708e2771e</p>
+<p>- <strong>Related risks:</strong> Development dashboard launch weakens request protections</p>
+<p>- <strong>Relevant criterion IDs:</strong> Q15.user_access, Q15.environment_isolation, Q04.identity, Q15.endpoint_abuse</p>
+<h3>15. Inventory actual payload fields and data classifications; obtain provider terms, retention and access settings, approvals, and deletion procedures. Materiality: Whose information is sent, at what frequency and volume, and what confidentiality or notification obligations apply?</h3>
+<p>- <strong>Scope / priority:</strong> Deployment &amp; business / normal</p>
+<p>- <strong>Suggested respondent:</strong> System owner / product engineering; business owner as needed</p>
+<p>- <strong>Functions:</strong> Stock trade decision and order submission, Options trade decision and order submission, Historical stock strategy simulation</p>
+<p>- <strong>Why:</strong> The supplied code establishes the categories of data sent, but not provider retention, access arrangements or authorization for the data transfer.</p>
+<p>- <strong>Candidate evidence:</strong> Approved business workflow mandate and failure-impact or loss-tolerance assessment; PRD; architecture and integration inventory; deployment manifest; Data processing agreement</p>
+<p>- <strong>State:</strong> Open</p>
+<p>- <strong>Request ID:</strong> ev-08084656a802cf76976cc44d6954251d</p>
+<p>- <strong>Related risks:</strong> Account and position context is sent to a model provider</p>
+<p>- <strong>Relevant criterion IDs:</strong> Q01.systems_data, Q14.input_rights, Q14.confidentiality_ip, Q14.processing_locations</p>
+<p><strong>How to respond:</strong></p>
+<p>- For each request, respond with the request ID, accountable owner, date, relevant workflow, environment and deployed revision (where applicable).</p>
+<p>- Supply a redacted artifact or link with the relevant section/record, or an attributed written answer. If unavailable or not applicable, state why.</p>
+<p>- Do not provide API keys, credentials, customer personal data or unrestricted production logs. Partial answers are welcome; disclosure and verification remain separate.</p></section></main></body></html>

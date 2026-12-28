@@ -1,6 +1,8 @@
 # AI risk evidence — underwriting brief
 
-**System:** crm-risk · **Run:** 20261224T133757Z-a2bf2d5b1257 · **Assessment:** baseline
+> **Automated review:** 23 claim-workflow results require possible correction. These findings are unverified and the assessment has not been amended; see review.md.
+
+**System:** crm-risk · **Run:** 20261228T142741Z-2ae75448f4cb · **Assessment:** baseline
 **Snapshot:** provisional · **Method:** flow first · **Catalog:** insurer-v1.1
 
 Prepared for Insurance firm. Review before sharing.
@@ -46,7 +48,7 @@ Direct controls target a workflow or a mapped capability. Broader controls targe
 
 **Agents/applications:** DealFlow AI Agent API; CustomerContextAgent; DealAnalysisAgent; CRMGovernanceAgent; ExecutiveSynthesisAgent
 
-A synchronous or background request creates a task and runs ordered context, analysis, recommendation, draft and approval nodes. Pending cases stop; eligible changed drafts route to writeback, while no-change cases finalize. Approval resumes a writeback-and-report graph; rejection records the decision without invoking it. Node audit records and task state are persisted subject to transaction success.
+A synchronous or background request creates a task and runs context retrieval, analysis, recommendations, drafting and approval routing. Pending cases stop; eligible changed drafts route to writeback, while no-change cases finalize. Approval resumes writeback and report generation; rejection records state without invoking writeback. Task and audit persistence depend on successful transactions.
 
 #### Retrieve customer and opportunity context
 
@@ -55,19 +57,18 @@ A synchronous or background request creates a task and runs ordered context, ana
 | Capability | Retrieve CRM and support context | Autonomy: autonomous |
 | Capability | Embed search queries and source documents | Autonomy: autonomous |
 | Direct control | Conditional approval routing | C1 |
-| Direct control | Pending-state decision and resume | C2 |
-| Direct control | Writeback recording and outcome status | C4 |
-| Direct control | Scoped retrieval and request limits | C5 |
-| Direct control | Deterministic analysis and bounded drafting | C6 |
-| Direct control | Task state, node audit, and background error recording | C8 |
+| Direct control | Task state, node audit and background error recording | C8 |
+| Broader control | Scoped retrieval and request limits | C5 |
+| Broader control | Deterministic analysis and bounded drafting | C6 |
 | Broader control | Narrative-only synthesis and grounding instruction | C7 |
 | Broader control | Local-first embedding and synthesis configuration | C9 |
 | Broader control | Defined sanity checks and CI jobs | C12 |
 | Broader control | Health response and generic unhandled-error response | C13 |
-| Risk | Incomplete or broadened analysis context | R3 |
-| Risk | Artificial support associations used as context | R5 |
-| Risk | Context and trace disclosure | R7 |
-| Risk | Optional provider receives business data | R8 |
+| Risk | Broadened or incomplete context influences analysis | R4 |
+| Risk | Configured providers receive runtime content | R5 |
+| Risk | Artificial associations used as customer context | R7 |
+| Risk | Customer context and traces may be exposed | R8 |
+| Risk | Search and embedding resource demand | R12 |
 
 #### Analyze and report on sales opportunities
 
@@ -79,23 +80,19 @@ A synchronous or background request creates a task and runs ordered context, ana
 | Capability | Persist and expose task state and audit | Autonomy: autonomous |
 | Capability | Initialize database schema | Autonomy: autonomous |
 | Direct control | Conditional approval routing | C1 |
-| Direct control | Pending-state decision and resume | C2 |
-| Direct control | Writeback recording and outcome status | C4 |
-| Direct control | Scoped retrieval and request limits | C5 |
-| Direct control | Deterministic analysis and bounded drafting | C6 |
-| Direct control | Task state, node audit, and background error recording | C8 |
-| Broader control | Narrative-only synthesis and grounding instruction | C7 |
+| Direct control | Narrative-only synthesis and grounding instruction | C7 |
+| Direct control | Task state, node audit and background error recording | C8 |
+| Broader control | Scoped retrieval and request limits | C5 |
+| Broader control | Deterministic analysis and bounded drafting | C6 |
 | Broader control | Local-first embedding and synthesis configuration | C9 |
 | Broader control | Defined sanity checks and CI jobs | C12 |
 | Broader control | Health response and generic unhandled-error response | C13 |
-| Risk | Remote effects may outlive local records | R2 |
-| Risk | Incomplete or broadened analysis context | R3 |
-| Risk | Artificial support associations used as context | R5 |
-| Risk | Context and trace disclosure | R7 |
-| Risk | Optional provider receives business data | R8 |
-| Risk | Narrative output may not be grounded | R10 |
-| Risk | Health status does not establish readiness | R11 |
-| Risk | Background task completion and recovery | R12 |
+| Risk | Broadened or incomplete context influences analysis | R4 |
+| Risk | Configured providers receive runtime content | R5 |
+| Risk | Artificial associations used as customer context | R7 |
+| Risk | Customer context and traces may be exposed | R8 |
+| Risk | Health response does not verify dependencies | R10 |
+| Risk | Queued reviews may lack interruption recovery | R11 |
 
 #### Draft, route and apply CRM updates
 
@@ -108,28 +105,27 @@ A synchronous or background request creates a task and runs ordered context, ana
 | Capability | Persist and expose task state and audit | Autonomy: autonomous |
 | Direct control | Conditional approval routing | C1 |
 | Direct control | Pending-state decision and resume | C2 |
+| Direct control | Adapter field restrictions and HubSpot dry run | C3 |
 | Direct control | Writeback recording and outcome status | C4 |
-| Direct control | Scoped retrieval and request limits | C5 |
-| Direct control | Deterministic analysis and bounded drafting | C6 |
-| Direct control | Task state, node audit, and background error recording | C8 |
-| Broader control | Adapter field restrictions and HubSpot dry run | C3 |
+| Direct control | Task state, node audit and background error recording | C8 |
+| Broader control | Deterministic analysis and bounded drafting | C6 |
 | Broader control | Narrative-only synthesis and grounding instruction | C7 |
 | Broader control | Defined sanity checks and CI jobs | C12 |
 | Broader control | Health response and generic unhandled-error response | C13 |
 | Risk | Simulated writeback recorded as applied | R1 |
-| Risk | Remote effects may outlive local records | R2 |
-| Risk | Incomplete or broadened analysis context | R3 |
-| Risk | Approval authority and automatic routing | R4 |
-| Risk | Artificial support associations used as context | R5 |
-| Risk | Context and trace disclosure | R7 |
-| Risk | Approved draft may be stale | R9 |
-| Risk | Background task completion and recovery | R12 |
+| Risk | Remote write and local outcome can diverge | R3 |
+| Risk | Broadened or incomplete context influences analysis | R4 |
+| Risk | Approval identity and automatic routing | R6 |
+| Risk | Artificial associations used as customer context | R7 |
+| Risk | Customer context and traces may be exposed | R8 |
+| Risk | Saved approvals may be stale or concurrent | R9 |
+| Risk | Queued reviews may lack interruption recovery | R11 |
 
 ### Direct context and vector search
 
 **Agents/applications:** DealFlow AI Agent API
 
-An API consumer requests global or scoped vector search, or account or opportunity context. This is a read-oriented interface distinct from initiating the review graph.
+An API consumer requests global or scoped vector search, or account or opportunity context, without initiating the opportunity-review graph. The inspected routes show database-session dependencies but no route-level authorization; external controls are unknown.
 
 #### Retrieve customer and opportunity context
 
@@ -141,14 +137,17 @@ An API consumer requests global or scoped vector search, or account or opportuni
 | Broader control | Local-first embedding and synthesis configuration | C9 |
 | Broader control | Defined sanity checks and CI jobs | C12 |
 | Broader control | Health response and generic unhandled-error response | C13 |
-| Risk | Context and trace disclosure | R7 |
-| Risk | Optional provider receives business data | R8 |
+| Risk | Broadened or incomplete context influences analysis | R4 |
+| Risk | Configured providers receive runtime content | R5 |
+| Risk | Artificial associations used as customer context | R7 |
+| Risk | Customer context and traces may be exposed | R8 |
+| Risk | Search and embedding resource demand | R12 |
 
 ### Dataset ingestion and embedding preparation
 
 **Agents/applications:** Dataset preparation pipeline
 
-A command target chains download, transformation, synthetic-layer generation and database loading. The transform creates artificial associations and the loader replaces selected data and generates document embeddings. No pipeline run or data provenance verification is established.
+A command target chains download, transformation, synthetic-layer generation and loading. Transformation creates artificial associations; loading replaces selected database data and creates embedded documents. No actual run is established.
 
 #### Prepare customer data and retrieval documents
 
@@ -162,10 +161,11 @@ A command target chains download, transformation, synthetic-layer generation and
 | Direct control | Staged data loading commits | C11 |
 | Broader control | Local-first embedding and synthesis configuration | C9 |
 | Broader control | Defined sanity checks and CI jobs | C12 |
-| Risk | Artificial support associations used as context | R5 |
-| Risk | Data replacement can leave incomplete state | R6 |
-| Risk | Optional provider receives business data | R8 |
-| Risk | Health status does not establish readiness | R11 |
+| Risk | Data replacement can stop after deletion | R2 |
+| Risk | Configured providers receive runtime content | R5 |
+| Risk | Artificial associations used as customer context | R7 |
+| Risk | Health response does not verify dependencies | R10 |
+| Risk | Search and embedding resource demand | R12 |
 
 ## Risk register
 
@@ -173,18 +173,18 @@ Associations are recorded links. Consequences are conditional; priority is not s
 
 | ID / priority | Risk and source observation | Conditional consequence | What to confirm |
 |---|---|---|---|
-| R1 / high | **Simulated writeback recorded as applied** — The persisted status does not preserve the HubSpot dry-run status; the mock adapter also does not mutate the local CRM database. Functions: Draft, route and apply CRM updates. Workflows: Opportunity review and conditional writeback. Source-supported failure hypothesis; source support 2/3; ID ev-5ee7c3ea538d7c9e6ab5456f96adb247. | A consumer relying on the applied status could believe a CRM update occurred when it was only simulated. | Identify effective adapter settings, consumers of writeback status, and independent CRM outcome checks; compare representative records with target-system history. Requests: Q4. |
-| R2 / high | **Remote effects may outlive local records** — A remote PATCH can precede the local commit. The shown pending check is not an atomic transition, and the inspected path shows no remote readback or compensation. Functions: Draft, route and apply CRM updates; Analyze and report on sales opportunities. Workflows: Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-8681957f213055c4d22dd2b60b81def4. | A commit failure or concurrent decisions could leave remote and local records inconsistent or cause repeated external effects, depending on external CRM behavior. | Obtain concurrency tests, transaction and retry behavior, HubSpot side-effect semantics, idempotency controls, and reconciliation and compensation records. Requests: Q5. |
-| R3 / high | **Incomplete or broadened analysis context** — The defined retrieval evaluation checks scope and can pass with zero samples; it does not establish semantic relevance or representative decision quality. Functions: Retrieve customer and opportunity context; Analyze and report on sales opportunities; Draft, route and apply CRM updates. Workflows: Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-93fbf63a2269d6e900104f8bcbdd60ca. | If unrelated, incomplete or contextually misleading inputs affect the rules, a review or draft could be unsuitable for the opportunity. | Request representative labeled evaluations, retrieval fallback frequency, ticket-volume distributions, examples of negated signals, and evidence of review before consequential use. Requests: Q6. |
-| R4 / high | **Approval authority and automatic routing** — The inspected approval route shows no reviewer authentication. Source defaults include stage as an approval-required field, but effective settings and external access controls are unknown. Functions: Draft, route and apply CRM updates. Workflows: Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-a40ae94ace7eb5a5343c5d6ed412a9d0. | If access or configuration permits actions outside the approved mandate, CRM changes could be applied without the intended authority. | Obtain the approved write mandate, effective approval settings, identity and authorization architecture, adapter mode and token scope, and evidence of reviewer verification. Requests: Q7. |
-| R5 / high | **Artificial support associations used as context** — The associations are generated rather than established customer joins, while derived notes are separately marked synthetic. Functions: Prepare customer data and retrieval documents; Retrieve customer and opportunity context; Analyze and report on sales opportunities; Draft, route and apply CRM updates. Workflows: Dataset ingestion and embedding preparation; Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-a6ec26a663d9972ae078f6938fec4996. | If this dataset is used as factual customer history, unrelated support information could influence a recommendation or proposed CRM change. | Establish data provenance, actual loaded datasets and environments, labeling visible to users, intended use, and validation of ticket-to-customer relationships. Requests: Q8. |
-| R6 / high | **Data replacement can leave incomplete state** — Replacement is not a single all-or-nothing transaction, and both scripts use a configured database session. Functions: Prepare customer data and retrieval documents. Workflows: Dataset ingestion and embedding preparation. Underwriting inquiry; source support 2/3; ID ev-b29a922633ca04b205ef28b3823334b0. | If run against a consequential database or interrupted after a commit, the operation could remove or leave incomplete data until restored or reconciled. | Identify execution targets and permissions, change approval, backups, restoration tests, input completeness checks, and reconciliation of dependent records. Requests: Q9. |
-| R7 / high | **Context and trace disclosure** — Search filters restrict query scope when supplied but do not themselves establish caller authorization. Trace errors may include stored exception text. Functions: Retrieve customer and opportunity context; Analyze and report on sales opportunities; Draft, route and apply CRM updates. Workflows: Direct context and vector search; Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-bd490eae8bcb31e4726d2814967a5fb9. | If effective access controls are insufficient for the data and users involved, customer information or operational details could be disclosed beyond the intended audience. | Obtain deployment access diagrams, authentication and tenant-isolation enforcement, data classifications, trace redaction and retention settings, and access logs. Requests: Q10. |
-| R8 / normal | **Optional provider receives business data** — Source defaults select local providers; effective settings and provider data-handling terms are not established. Functions: Retrieve customer and opportunity context; Analyze and report on sales opportunities; Prepare customer data and retrieval documents. Workflows: Direct context and vector search; Opportunity review and conditional writeback; Dataset ingestion and embedding preparation. Underwriting inquiry; source support 2/3; ID ev-881adcb4d80832cadf0323ed1ddb2889. | If external providers receive restricted content without appropriate authorization or safeguards, business or contractual data-handling obligations could be affected. | Obtain effective provider settings, data-flow inventory, content classifications, contractual terms, retention settings, and approval for each external transfer. Requests: Q11. |
-| R9 / normal | **Approved draft may be stale** — The shown resume path contains no fresh CRM read, expiry check or version comparison before applying the saved draft. Functions: Draft, route and apply CRM updates. Workflows: Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-8943635eb2966e4f9242c9ed15c79b75. | If CRM context changes while approval is pending, an old draft could overwrite or conflict with a newer business decision. | Obtain pending-task age distributions, CRM concurrency and version controls, approval-time context presented to reviewers, and conflict-resolution procedures. Requests: Q12. |
-| R10 / normal | **Narrative output may not be grounded** — The inspected path shows prompt instructions but no independent validation of the generated summary. No narrative-to-writeback path is shown. Functions: Analyze and report on sales opportunities. Workflows: Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-8ae6cb73fe517c0bd2b09fe8fc62cd07. | If an inaccurate summary is relied upon without verification, a reader could make an unsuitable business decision. | Obtain effective provider configuration, representative output evaluations, factuality checks, user-facing disclosures, and evidence of how summaries are used. Requests: Q13. |
-| R11 / normal | **Health status does not establish readiness** — A health response can be returned after an initialization failure; it does not establish that database-dependent workflows are ready. Functions: Analyze and report on sales opportunities; Prepare customer data and retrieval documents. Workflows: Opportunity review and conditional writeback; Dataset ingestion and embedding preparation. Underwriting inquiry; source support 2/3; ID ev-a9926ee3c80c612e9e0d98fe26fc2766. | If an orchestrator or operator treats the response as readiness, requests could be directed to an instance unable to perform its workflows. | Obtain deployment probes, startup and dependency monitoring, incident procedures, and evidence of readiness testing under database failure. Requests: Q14. |
-| R12 / normal | **Background task completion and recovery** — The inspected path does not show a durable queue or restart recovery for queued or running tasks. Functions: Analyze and report on sales opportunities; Draft, route and apply CRM updates. Workflows: Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-d843c1130e0825af309cec8b1b9fc115. | If a process stops or error recording fails, a task may remain unresolved and an expected review may not be completed or reconciled. | Request worker deployment and restart design, queue durability, stuck-task monitoring, retry procedures, and observed completion and recovery metrics. Requests: Q15. |
+| R1 / high | **Simulated writeback recorded as applied** — An applied writeback row can represent a dry-run or mock operation rather than a CRM mutation. Functions: Draft, route and apply CRM updates. Workflows: Opportunity review and conditional writeback. Source-supported failure hypothesis; source support 2/3; ID ev-8e8170d78ead923353ce4285a43040d4. | A user or downstream process relying on the row as confirmation could proceed while the intended CRM state remains unchanged. | Determine effective adapter settings, how writeback rows are consumed, and whether target-state readback distinguishes simulations from actual changes. Requests: Q4. |
+| R2 / high | **Data replacement can stop after deletion** — The replacement is not one atomic transaction: committed deletion precedes replacement and vector building. Functions: Prepare customer data and retrieval documents. Workflows: Dataset ingestion and embedding preparation. Source-supported failure hypothesis; source support 2/3; ID ev-aceed450a732f90be60c758c81c3f0bc. | If run against a database containing needed records and a later stage fails, data may remain absent or only partially rebuilt until restored. | Identify databases reachable by loader credentials, execution and approval history, backup isolation, restoration tests, and recovery time objectives. Requests: Q5. |
+| R3 / high | **Remote write and local outcome can diverge** — A remote effect can occur before final local persistence; the cited path does not show post-write readback or compensation. Functions: Draft, route and apply CRM updates. Workflows: Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-46d8236036e13e375eabf438b92d3792. | A later error or ambiguous response could leave a changed remote deal without a corresponding reliable local outcome, complicating retries and reconciliation. | Obtain effective live-write configuration, retry behavior, remote audit and readback procedures, and evidence of recovery after failures between PATCH and commit. Requests: Q6. |
+| R4 / high | **Broadened or incomplete context influences analysis** — Fallback can broaden the source scope, ticket totals can be incomplete, and keyword matching does not assess context or negation. Functions: Retrieve customer and opportunity context; Analyze and report on sales opportunities; Draft, route and apply CRM updates. Workflows: Opportunity review and conditional writeback; Direct context and vector search. Underwriting inquiry; source support 2/3; ID ev-6f66806274b16a0f1d488c9fddbf635a. | If broader, incomplete, or misleading inputs are treated as definitive, a report or proposed change could be inappropriate for the opportunity. | Review representative retrieval relevance, accountless and fallback frequency, ticket completeness, provenance shown to reviewers, and decision-quality testing against the intended mandate. Requests: Q7. |
+| R5 / high | **Configured providers receive runtime content** — Source defaults are local, but optional external requests transmit runtime inputs. Effective configuration and provider handling are unknown. Functions: Retrieve customer and opportunity context; Analyze and report on sales opportunities; Prepare customer data and retrieval documents. Workflows: Direct context and vector search; Opportunity review and conditional writeback; Dataset ingestion and embedding preparation. Underwriting inquiry; source support 2/3; ID ev-881adcb4d80832cadf0323ed1ddb2889. | If transmitted content exceeds permitted data-sharing arrangements, processing could create confidentiality or contractual exposure. | Obtain effective provider settings, data-flow inventory, contractual and retention terms, permitted data classes, and evidence of any filtering before transmission. Requests: Q8. |
+| R6 / high | **Approval identity and automatic routing** — The inspected route and service do not authenticate the supplied approver. Current drafting changes stage, which is approval-required in source defaults; effective settings and external access controls are unknown. Functions: Draft, route and apply CRM updates. Workflows: Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-a40ae94ace7eb5a5343c5d6ed412a9d0. | If an unauthorized caller can reach the route, or effective routing differs from the business mandate, a change could be applied without the intended authority. | Obtain the approved authority matrix, effective field and threshold settings, deployment authentication and authorization controls, adapter configuration, and evidence of actual decision identities. Requests: Q9. |
+| R7 / high | **Artificial associations used as customer context** — The artificial relationship is not separately identified by the ticket's non-synthetic flag. Derived notes are marked synthetic. Functions: Prepare customer data and retrieval documents; Retrieve customer and opportunity context; Analyze and report on sales opportunities; Draft, route and apply CRM updates. Workflows: Dataset ingestion and embedding preparation; Opportunity review and conditional writeback; Direct context and vector search. Underwriting inquiry; source support 2/3; ID ev-a6ec26a663d9972ae078f6938fec4996. | If this dataset is treated as real customer history, unrelated support information could influence reports, recommendations, or proposed updates. | Establish intended dataset use, execution and data lineage, separation from real customer records, consumer labeling, and validation of associations. Requests: Q10. |
+| R8 / high | **Customer context and traces may be exposed** — Identifier filtering is present but does not itself establish caller authorization; deployment-level controls are not shown. Functions: Retrieve customer and opportunity context; Analyze and report on sales opportunities; Draft, route and apply CRM updates. Workflows: Direct context and vector search; Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-bd490eae8bcb31e4726d2814967a5fb9. | If access controls are absent or misconfigured, a caller could receive customer information or task details outside their permitted scope. | Inspect effective identity, authorization, tenant isolation, network access, logging and retention controls; inventory actual data classes and authorized users. Requests: Q11. |
+| R9 / high | **Saved approvals may be stale or concurrent** — The shown decision and resume path contains no visible atomic pending transition, expiry, draft version check, or fresh CRM-state check. Functions: Draft, route and apply CRM updates. Workflows: Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-e49b4b6b01249e9d6149cf8218d952f9. | If decisions overlap or the CRM changes while approval is pending, a duplicate or stale update could be sent, subject to database and deployment behavior not established here. | Test concurrent approve/reject requests and intervening CRM changes using representative transaction isolation; inspect any additional locking, expiry, versioning, and reconciliation controls. Requests: Q12. |
+| R10 / normal | **Health response does not verify dependencies** — An OK health response can be returned even after an initialization failure; it does not establish readiness. Functions: Analyze and report on sales opportunities; Prepare customer data and retrieval documents. Workflows: Opportunity review and conditional writeback; Dataset ingestion and embedding preparation. Underwriting inquiry; source support 2/3; ID ev-2d43d1659dd15d8e1d5d13f94ef9e61f. | If deployment automation treats this response as a readiness check, it could route work to an instance unable to process it. | Inspect actual liveness and readiness probes, dependency monitoring, alerting, startup logs, and failover behavior. Requests: Q13. |
+| R11 / normal | **Queued reviews may lack interruption recovery** — The cited path does not establish durable queueing, restart recovery, or independently committed audit records. Functions: Analyze and report on sales opportunities; Draft, route and apply CRM updates. Workflows: Opportunity review and conditional writeback. Underwriting inquiry; source support 2/3; ID ev-d843c1130e0825af309cec8b1b9fc115. | A process interruption or failed error transaction could leave work pending or its outcome unclear until detected and reconciled. | Inspect deployment process lifecycle, queue and restart mechanisms, monitoring of aged tasks, retry policy, and reconciliation with any external writes. Requests: Q14. |
+| R12 / normal | **Search and embedding resource demand** — Result limits do not bound the Python path's scan of matching documents, and the shown loader constructs a batch from all collected documents. Functions: Retrieve customer and opportunity context; Prepare customer data and retrieval documents. Workflows: Direct context and vector search; Opportunity review and conditional writeback; Dataset ingestion and embedding preparation. Underwriting inquiry; source support 2/3; ID ev-e62a1f32fa57971175eb5ec95bb77df8. | With large datasets or heavy request traffic, resource use or provider costs could exceed available capacity and delay service. | Measure dataset sizes, backend selection, request and input limits, concurrency, rate limits, embedding batch limits, cost controls, and load-test results. Requests: Q15. |
 
 ## Control register
 
@@ -194,131 +194,147 @@ All recorded limitations are included. An implemented control is not proof of de
 
 **Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-conditional-approval
 
-The approval helper checks the configured threshold and important-field set. The graph skips writeback for no-change drafts, pauses triggering changes, and can automatically approve other changes. Source defaults include stage among important fields; current draft logic proposes stage changes.
+The approval helper checks a configurable analysis threshold and configured important fields. The graph skips writeback for an unchanged draft, pauses triggering changes and automatically approves other changed drafts. Current drafting proposes stage changes, and the source default lists stage as approval-required.
 
 **Recorded limitations:**
-- Approval is not universal. Effective settings are unknown, and the fixed drafting threshold can differ from the configurable approval threshold.
-- The router trusts state; direct writeback and resume calls do not independently enforce approval. The adapter docstring's claim that every writeback is human-gated is not established.
+- Approval is not universal; effective threshold and field settings are unknown and cached settings may require refresh to reflect changes.
+- The CRM wrapper and resume entrypoint do not independently enforce approval. This graph control does not establish authorization for direct callers.
+- Unresolved control applicability: app.tools.approval\_tools, app.agents.graph. Target relationships not established by discovery.
 
 ### C2 — Pending-state decision and resume
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-approval-lifecycle
 
-The approval service rejects decisions on tasks not marked pending. Approval resumes from saved state; rejection saves a rejected state without invoking writeback. Routes accept a caller-supplied approver string.
+The approval service rejects decisions when stored status is not pending. Approval resumes the saved draft through the writeback graph; rejection records a rejected state and does not invoke writeback.
 
 **Recorded limitations:**
-- No authentication or authorization of the supplied approver is shown in these paths; a recorded name is not proof of a human review.
-- No atomic pending transition or locking is shown. Concurrent decisions and duplicate effects are unresolved.
-- Resume uses the saved draft without a shown expiry, version comparison, or fresh CRM-context check. Request approval-freshness and concurrent-transition evidence.
+- The route accepts a caller-supplied approver string; inspected route and service do not authenticate or authorize that identity. Actual human review is not established.
+- No atomic pending transition, expiry, draft version check or revalidation of changed CRM data is visible in the inspected decision and resume path. Concurrent decisions and approval freshness remain unresolved.
+- Rejection accepts an approver argument but does not record it in the shown rejection state or audit entry.
+- Unresolved control applicability: app.services.approval\_service, app.agents.graph. Target relationships not established by discovery.
 
 ### C3 — Adapter field restrictions and HubSpot dry run
 
 **Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-crm-field-and-dry-run
 
-Local updates apply only editable fields and silently skip others. HubSpot maps and rejects fields outside its allowlist; its dry-run branch returns before PATCH. Source settings default to the local adapter and HubSpot dry-run.
+The local service applies only editable fields and skips others. HubSpot maps a fixed field allowlist, rejects other fields and, when dry-run is enabled, returns before sending a PATCH. Source defaults select the local adapter and enable HubSpot dry-run.
 
 **Recorded limitations:**
-- These restrictions do not authenticate a reviewer or independently enforce approval. Effective adapter, dry-run mode, token scope, and external controls are unknown.
-- Mocked adapter tests are definitions, not live CRM outcomes or observed test results.
+- Effective adapter, dry-run setting and external token scope are unknown. Field-name restrictions do not establish approval, value validity or a successful business outcome.
+- Local unsupported fields are silently skipped rather than rejected. Mock writes are simulated in memory.
+- Unresolved control applicability: app.integrations.crm\_adapter, app.services.crm\_service. Target relationships not established by discovery.
 
 ### C4 — Writeback recording and outcome status
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-writeback-recording
 
-The writeback node records the adapter's returned applied mapping and creates a database row marked applied. HubSpot checks response status after PATCH, but the wrapper discards adapter status and the node does not independently read back the target.
+HubSpot checks response status after PATCH. The graph records the wrapper's applied mapping and creates a writeback row marked applied. The local update flushes changes and the workflow commits after graph completion.
 
 **Recorded limitations:**
-- A dry-run or simulated result can still produce an applied row; neither the row nor a successful HTTP response independently proves the intended remote business outcome.
-- The returned idempotency key is not sent in the PATCH. A remote effect can precede a failed local commit; no compensating action or reconciliation is shown in these paths. Request matching external records and failure-recovery evidence.
+- The wrapper discards adapter status, and the node labels a writeback applied even when HubSpot dry-run returns an empty mapping. Neither a row nor a successful HTTP status independently confirms the target business state.
+- No post-write readback or reconciliation is visible in this path. A remote effect can precede final local persistence; containment or compensation after a later failure is not established.
+- The adapter returns an idempotency key but does not send it with PATCH; duplicate or ambiguous outcomes remain unresolved.
+- Unresolved control applicability: app.integrations.crm\_adapter, app.tools.crm\_tools, app.agents.graph. Target relationships not established by discovery.
 
 ### C5 — Scoped retrieval and request limits
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-search-scope
 
-Vector queries can filter by account or opportunity, and the vector-search request bounds top\_k to 1–50. The review wrapper tries opportunity scope, then account scope, then global search when no account is available.
+Vector queries can filter by account or opportunity. The vector-search request schema bounds result count, and the review node requests six documents. The review wrapper tries opportunity scope first, then account scope, or global scope when no account is available.
 
 **Recorded limitations:**
-- Scoping is a query filter, not an authorization or tenant-isolation check. The direct search endpoint also offers global search.
-- Context endpoint top\_k parameters have no explicit bounds in the inspected routes. Account ticket summaries use at most 50 unordered tickets, not necessarily all tickets. External access controls are unknown.
+- Identifier filtering is not authorization or tenant isolation. The inspected routes show only a database-session dependency; external access controls are unknown.
+- The schema bound applies to the vector-search request, not the separate context endpoint query parameters or service itself. No similarity threshold is shown.
+- Fallback broadens the source scope. Local ticket summaries use at most 50 account tickets without explicit ordering, so their totals may be incomplete.
+- Unresolved control applicability: app.services.vector\_search\_service. Target relationships not established by discovery.
 
 ### C6 — Deterministic analysis and bounded drafting
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-analysis-guardrails
 
-Analysis uses fixed ticket, stage, and keyword rules, clamps the computed value, and detects missing fields. The governance role drafts specific stage changes; narrative synthesis is called after routing and writeback in the inspected graph.
+Analysis uses fixed ticket, stage and keyword rules, bounds its computed value and identifies missing fields. Governance drafting proposes specific stage changes. The graph runs narrative synthesis after routing and any writeback.
 
 **Recorded limitations:**
-- Keyword matching does not interpret negation or context; deterministic behavior does not establish calibration, representative accuracy, or business suitability.
-- Retrieved text and mutable source data influence analysis. No independent assessment of those inputs or of the intended business outcome is shown.
+- Substring matching does not evaluate negation, provenance or context. Determinism and bounded values do not establish calibration or decision quality.
+- Drafting uses a fixed threshold while approval uses configurable settings; changing one does not necessarily change the other. Runtime assumptions and input data quality are not independently validated.
+- Unresolved control applicability: app.tools.risk\_tools, app.agents.graph. Target relationships not established by discovery.
 
 ### C7 — Narrative-only synthesis and grounding instruction
 
 **Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-narrative-prompt
 
-The optional external synthesis prompt instructs the model to use supplied structured data and not recommend writing to CRM. The report node places the generated text in the executive-summary field; provider exceptions fall back to a local template.
+The external synthesis prompt asks for a concise summary based on supplied structured data, without invented facts or a recommendation to write to CRM. The graph places the resulting text in the final report after routing and writeback; provider-call exceptions fall back to a local template.
 
 **Recorded limitations:**
-- Prompt instructions are not output validation or proof of factual grounding. Runtime report content is interpolated into the prompt and can be sent externally.
-- The inspected prompt is code-defined; repository-wide absence of a mutable prompt-management path is not established. Request provider settings, data-handling terms, and prompt-change controls.
+- Prompt instructions are not output validation or proof of factual grounding. Runtime report content is interpolated into the prompt; no runtime prompt-editing interface was established in the inspected path.
+- The fallback catches synthesis-call exceptions, not necessarily provider construction or missing-library failures. Actual provider behavior is unknown.
+- Unresolved control applicability: app.services.llm\_service. Target relationships not established by discovery.
 
-### C8 — Task state, node audit, and background error recording
+### C8 — Task state, node audit and background error recording
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-audit-and-background
 
-Graph nodes write audit summaries; instrumentation records timing and attempts to record exceptions. Task state is saved and committed at workflow boundaries. The asynchronous path commits queued state and schedules an in-process background runner, which validates opportunity existence and attempts error-state recording.
+Graph nodes record summaries; instrumentation attaches timing and attempts to record exceptions. State is saved and committed at workflow boundaries. The asynchronous path commits queued state, schedules a background task and attempts to record errors.
 
 **Recorded limitations:**
-- Audit persistence depends on transaction success; error recording can also fail. Error text may be stored without redaction, and trace access and retention controls are not established.
-- No durable worker queue, restart recovery, duplicate handling, or independent reconciliation of side effects is shown.
+- Audit helpers flush rather than independently commit; persistence and error recording depend on transaction success. Truncation is not redaction, and error messages may contain sensitive information.
+- The inspected background path does not establish a durable queue, interruption recovery, audit immutability, retention or trace access control.
+- Unresolved control applicability: app.services.agent\_task\_service, app.agents.instrumentation. Target relationships not established by discovery.
 
 ### C9 — Local-first embedding and synthesis configuration
 
 **Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-provider-selection
 
-Source defaults select local embeddings and local narrative synthesis. When configured with an available key, external embedding can receive query or document text; external synthesis can receive the structured report. Missing keys cause local fallback.
+Source defaults select local embeddings and local narrative synthesis. When the external provider is selected with a key, embedding sends input text and narrative synthesis sends the structured report; missing keys select local providers.
 
 **Recorded limitations:**
-- Defaults do not establish effective deployment settings or provider data-handling terms.
-- The external embedding request does not pass the configured dimension or validate returned vector dimensions; the loader pairs documents and embeddings using non-strict zip. Request compatibility and data-flow verification.
+- Effective settings and provider data handling are unknown. Local defaults are not a deployment guarantee.
+- The embedding request does not specify or validate output dimensions; local cosine calculation pairs vectors with truncating zip. Provider changes and dimensional compatibility need verification.
+- Unresolved control applicability: app.services.embedding\_service, app.services.llm\_service. Target relationships not established by discovery.
 
 ### C10 — Synthetic data labeling and integrity checks
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-data-provenance
 
-The transformation marks derived notes and contacts synthetic, and the synthetic workflow generator marks its generated rows. The evaluation definition checks for unflagged meeting and risk notes and nonzero selected table counts.
+Transformation marks derived notes and contacts synthetic. The evaluation definition checks selected table counts and flags on meeting and risk notes.
 
 **Recorded limitations:**
-- Ticket-to-account and opportunity associations are artificial, although ticket rows are marked non-synthetic. These associations do not establish actual customer relationships.
-- The generator's missing-field selection uses Python's built-in hash, so its fixed-seed determinism claim is not guaranteed across processes. The integrity check does not establish complete provenance or suitability, and no run is evidenced.
+- Tickets are assigned to accounts and opportunities without a real join key while ticket rows are marked non-synthetic. The flag does not identify the artificial relationship as such.
+- The checks are definitions, not evidence of execution, full provenance, dataset rights or validation that synthetic associations are not represented as customer history.
+- Unresolved control applicability: app.services.evaluation\_service. Target relationships not established by discovery.
 
 ### C11 — Staged data loading commits
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-data-load-transactions
 
-The loader deletes selected tables in foreign-key order and commits, loads available CSVs and commits, then applies missing fields and builds vector documents before another commit. Missing CSV files are skipped.
+The loader deletes selected tables in foreign-key order and commits, loads available CSVs and commits, then applies synthetic blanks and builds vector documents before another commit. Missing input files are skipped.
 
 **Recorded limitations:**
-- Deletion is committed before replacement, so failure can leave cleared or partially reloaded data; these commits do not provide all-or-nothing containment.
-- The script targets the configured database. No execution, target-environment authorization, backup, restoration, or reconciliation is evidenced.
+- The deletion is committed before replacement, so a later failure or missing file can leave data absent or partially loaded. The staged commits do not provide all-or-nothing containment.
+- No execution, backup, restoration, approval or recovery procedure is established by this source.
+- Unresolved control applicability: scripts.load\_postgres. Target relationships not established by discovery.
 
 ### C12 — Defined sanity checks and CI jobs
 
-**Recorded state:** implemented · **Enforcement:** operational · **Evidence support:** 2/3 · **ID:** control-evaluation-ci
+**Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-evaluation-ci
 
-The evaluation code defines scoped retrieval, heuristic separation, approval routing, and data-integrity checks. CI configuration defines SQLite tests and lint, PostgreSQL integration tests, and a Docker build/import smoke check.
+Evaluation code defines scoped retrieval, illustrative analysis separation, approval routing and selected data-integrity checks. CI configuration defines SQLite tests and lint, PostgreSQL integration tests and a Docker build/import check.
 
 **Recorded limitations:**
-- Definitions are not evidence of execution or passing results. Retrieval evaluation passes with zero samples and tests scope rather than semantic relevance.
-- The approval test checks a writeback row and a non-null stage, not that the intended new stage was independently applied. Request executed results and representative labeled outcome evaluation.
+- Definitions are not evidence that checks ran or passed. The retrieval check passes with zero samples and checks returned scope rather than relevance or ranking quality.
+- Illustrative cases and selected data counts do not independently validate representative decision quality, approval identity, concurrent writes or remote business outcomes.
+- Unresolved control applicability: app.services.evaluation\_service. Target relationships not established by discovery.
 
 ### C13 — Health response and generic unhandled-error response
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-health-error
 
-The application returns a generic response for unhandled exceptions and exposes a health response with configured provider and database backend information.
+The application returns a generic response for unhandled exceptions and exposes a health response with configured environment, database backend and embedding provider.
 
 **Recorded limitations:**
-- Startup continues after database initialization failure, and the health route reports a fixed status without checking database or provider readiness. It is not proof of operational availability.
+- Health returns a static OK status without testing database or provider connectivity. Startup catches initialization errors and continues, so the response does not establish readiness.
+- Server-side exception logs may contain details; logging access, retention and redaction are not established.
+- Unresolved control applicability: app.main, app.api.routes.health. Target relationships not established by discovery.
 
 ## Information request
 
@@ -329,18 +345,18 @@ The standalone information request contains full questions, candidate artifacts,
 | Q1 (ev-e542f7e01ff73bbb4f635b205d8210ac) | high / deployment | None linked | System owner / product engineering |
 | Q2 (ev-d0dff7efdc1bcd437860b2b8093ea34a) | high / business | None linked | Business owner / accountable leader |
 | Q3 (ev-f2f3553244ce844d641ddc8f0dc3aa65) | normal / deployment | None linked | Release engineering / system owner |
-| Q4 (ev-90f0beec4d87bdfb03369a84d13db287) | high / deployment and business | R1 | Security / operations; business owner as needed |
-| Q5 (ev-555a1ba10fed4d91133bcf319fc9eac0) | high / deployment and business | R2 | Operations / workflow owner; business owner as needed |
-| Q6 (ev-e0163c0275648526bfa465ed93fd3dba) | high / deployment and business | R3 | Agent engineering / security; business owner as needed |
-| Q7 (ev-70c2c1846479fb41e509cd62d01e03d7) | high / deployment and business | R4 | Workflow owner / engineering; business owner as needed |
-| Q8 (ev-9d55371c58b3f6135782615fe1573ae0) | high / deployment and business | R5 | Agent engineering / security; business owner as needed |
-| Q9 (ev-d6505d8d89d59ac9e37ddc69e66b179b) | high / deployment and business | R6 | Workflow owner / engineering; business owner as needed |
-| Q10 (ev-ad845d0ae1d0605b8dcb1da040e4acbe) | high / deployment and business | R7 | Privacy / security; business owner as needed |
-| Q11 (ev-ae38eb3daeb712b26b30287a48485711) | normal / deployment and business | R8 | Privacy / legal / security; business owner as needed |
-| Q12 (ev-d03a329df38e91ff4d08da8428d95905) | normal / deployment and business | R9 | Workflow owner / engineering; business owner as needed |
-| Q13 (ev-b6d763b21e136e7978a78364f1b4f899) | normal / deployment and business | R10 | Product risk / agent engineering; business owner as needed |
-| Q14 (ev-44d12da4a73d30bbe1af250617f20ddc) | normal / deployment and business | R11 | Operations / incident response; business owner as needed |
-| Q15 (ev-65518f832d9b676097f9115fbcb7b112) | normal / deployment and business | R12 | Operations / incident response; business owner as needed |
+| Q4 (ev-3f5404e0e8f94c7dba4971f89c1b5a32) | high / deployment and business | R1 | Security / operations; business owner as needed |
+| Q5 (ev-b1728cdb3e8efb59a825d5fd41040455) | high / deployment and business | R2 | Workflow owner / engineering; business owner as needed |
+| Q6 (ev-9da7a33c8b51b39bfaed69552fd0f690) | high / deployment and business | R3 | Operations / workflow owner; business owner as needed |
+| Q7 (ev-35614b2f77b208c2bd6e398d2ea63864) | high / deployment and business | R4 | Product risk / agent engineering; business owner as needed |
+| Q8 (ev-ae38eb3daeb712b26b30287a48485711) | high / deployment and business | R5 | Platform engineering / procurement; business owner as needed |
+| Q9 (ev-70c2c1846479fb41e509cd62d01e03d7) | high / deployment and business | R6 | Workflow owner / engineering; business owner as needed |
+| Q10 (ev-9d55371c58b3f6135782615fe1573ae0) | high / deployment and business | R7 | Product risk / agent engineering; business owner as needed |
+| Q11 (ev-ad845d0ae1d0605b8dcb1da040e4acbe) | high / deployment and business | R8 | Privacy / security; business owner as needed |
+| Q12 (ev-523aaa0509898dfe1c0bb7126e3f39b6) | high / deployment and business | R9 | Workflow owner / engineering; business owner as needed |
+| Q13 (ev-f15c85440c3a7efd9a85177403039c6c) | normal / deployment and business | R10 | Platform engineering / procurement; business owner as needed |
+| Q14 (ev-65518f832d9b676097f9115fbcb7b112) | normal / deployment and business | R11 | Operations / workflow owner; business owner as needed |
+| Q15 (ev-3a7a65549ef4b0a89678323b5bda6dd2) | normal / deployment and business | R12 | Operations / workflow owner; business owner as needed |
 
 ## Scope and evidence notes
 
@@ -355,12 +371,11 @@ Criterion links indicate possible relevance, not assessed compliance.
 - Production deployment and business mandate are not independently verified; contextual responses are not included.
 - Mapped criteria are relevance leads, not compliance or applicability determinations. Unlisted items do not establish absence of risk.
 - Light scan reviews bounded excerpts; uninspected pathways and criteria remain unresolved.
-- Only the supplied numbered excerpts were examined; no code was executed and no runtime, test results, incidents, approved mandate or effective deployment configuration were supplied.
-- All excerpt references belong to supplied source identity repo-0fa716592a36. No full source-content hash was supplied, so one cannot be independently reported.
-- External authentication, network controls, provider terms, database targets, reviewer identity, recovery arrangements and CRM outcomes remain unresolved.
-- Review priority indicates follow-up priority only; no hypothesis establishes production behavior, actual loss, insurability or materiality.
+- Only the supplied numbered excerpts were examined; no code was executed and no runtime, deployment, production behavior, incident, or actual test result was established.
+- All cited excerpts identify source as repo-0fa716592a36; a full repository content hash was not supplied.
+- Business mandate, effective configuration, external controls, data volumes, frequency, impact, and recovery arrangements remain unverified. Review priority indicates follow-up order, not risk severity or insurability.
+- Defined evaluations and CI jobs are not evidence that tests ran or passed. Unresolved control target nominations do not establish control applicability or effectiveness.
 - Selected source-anchored risk scenarios only. Unmapped criteria were not assessed; mapped criteria are relevance links, not conclusions.
-- workflow-data-ingestion: workflow scope requires review (function\_ids=function-customer-context). No missing links inferred.
 
 ## Evaluation evidence consistency
 

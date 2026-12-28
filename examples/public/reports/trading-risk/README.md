@@ -1,10 +1,10 @@
 # AI risk evidence — insurer review package
 
 System: trading-risk
-Run: 20261224T133757Z-cfe2b2568032
+Run: 20261228T141405Z-fa2d80013d43
 Assessment: baseline
 Prepared for: Insurance firm
-Assessment date (UTC): 2026-12-24T14:00:12.964647+00:00
+Assessment date (UTC): 2026-12-28T14:24:04.215748+00:00
 Snapshot: provisional
 
 This is a machine-generated, source-scoped preliminary assessment. It is not an underwriting decision, a production audit, or a human-verified statement of control effectiveness.
@@ -16,6 +16,11 @@ This is a machine-generated, source-scoped preliminary assessment. It is not an 
 - [Structured assessment](assessment.json) and [its JSON Schema](underwriting-brief.schema.json): selected machine-readable claims and relationships.
 - [Structured requests](information-request.json) and [their JSON Schema](information-request.schema.json): follow-up requests linked to functions and observations.
 - [Package manifest](manifest.json) and [its JSON Schema](manifest.schema.json): provenance, scan methods, revision/coverage information and SHA-256 checksums of accompanying files.
+- [Offline HTML view](index.html): navigate the brief, automated review and information requests.
+- [Automated source review](review.md) and [structured review](review.json): preliminary findings and human review actions.
+
+- [Reconciled assessment](reconciled-assessment.json) and [schema](reconciled-assessment.schema.json): claim-level traceability; reconciliation is not yet reviewed.
+
 
 ## Source scope
 

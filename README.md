@@ -584,3 +584,21 @@ These tests check deterministic contracts, pipeline gates, provenance, reconcili
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 Schemas and the versioned 13-heading, 46-signal questionnaire are bundled in `src/risk_evidence/`. All canonical evidence is JSON/JSONL; Markdown reports are views. The supplied AIUC-1 reference mappings are annotations, not independently verified compliance mappings.
+
+### Automated source review and offline HTML
+
+A direct brief export can optionally run a separate model-assisted source review. It checks recorded workflow claims against indexed source and lists human review actions in `review.md` and `review.json`. The package also includes `index.html`, a self-contained offline view. The review is preliminary; it does not establish deployment or control effectiveness. Unmapped items and completeness require human review. Source files must still match their indexed hashes. Review the package before sharing: generated text can contain confidential information.
+
+```sh
+risk-evidence findings export --system trading-risk direct --brief \
+  --recipient "Example insurer" --include-source-locations \
+  --automated-review --provider openai --model MODEL_ID \
+  --max-requests 30 --max-input-chars 6000000 \
+  --output ./risk-evidence-output/trading-reviewed.zip
+```
+
+This explicit option sends the assessment and source material requested by the model to the API provider and incurs charges. Requests and input bytes are bounded; output tokens and cost vary. Out-of-scope or malformed model items are discarded, and missing or ambiguous claims are marked not reviewed for a human to inspect. If no source is read, unsupported conclusions are downgraded. Coverage warnings are included in the review. If the provider call fails or exceeds the budget, no reviewed package is produced. Ordinary exports do not initiate this review or call an API. Existing package formats remain supported.
+
+Review format 1.1 links each reviewed assessment claim to recorded evidence IDs and source pages actually read for that workflow. Source references identify the page and line range returned by the source reader; they do not prove the model's interpretation. Evidence IDs are derived from recorded evidence entity links and risk proof, not inferred from matching text. A claim with no recorded evidence link remains visible in the human review queue. Proposed corrections use model-supplied issue keys to group related claim results; groups still require human verification. Review conclusions are separate from the assessment and do not automatically change it. The brief flags unresolved proposed corrections, and earlier review packages remain readable.
+
+Reviewed portable exports include `reconciled-assessment.json` and `reconciled-assessment.schema.json`. The versioned projection binds each claim/workflow pair to its original review item, evidence IDs and source references using hashes of the exact assessment and review. The `human_review` field is `required` for corrections, inconclusive items and items not reviewed, and `recommended` for source-supported items. The schema also allows `optional`, but the current generator does not assign it. `source_review_status` is initially `not_reviewed` until a separate source re-check is implemented. This projection does not re-check the source, accept a correction or record a human decision. Evidence entity links are associations and do not by themselves establish that an evidence record proves a claim. Earlier packages remain supported.

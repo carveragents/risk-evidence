@@ -1,6 +1,8 @@
 # AI risk evidence — underwriting brief
 
-**System:** executive-risk · **Run:** 20261224T133757Z-8e1e2fc57160 · **Assessment:** baseline
+> **Automated review:** 29 claim-workflow results require possible correction. These findings are unverified and the assessment has not been amended; see review.md.
+
+**System:** executive-risk · **Run:** 20261228T140114Z-4c87a5524cd3 · **Assessment:** baseline
 **Snapshot:** provisional · **Method:** flow first · **Catalog:** insurer-v1.1
 
 Prepared for Insurance firm. Review before sharing.
@@ -15,7 +17,7 @@ Prepared for Insurance firm. Review before sharing.
 | deployment | not provided |
 | business | not provided |
 
-**Coverage:** 4 business functions · 4 workflows · 10 selected observations out of 10 available · 13 information requests.
+**Coverage:** 4 business functions · 4 workflows · 11 selected observations out of 11 available · 14 information requests.
 Review priority is not loss severity; insurance materiality not established. Missing evidence or a missing link does not establish absence.
 
 ## Source-derived workflow map
@@ -46,7 +48,7 @@ Direct controls target a workflow or a mapped capability. Broader controls targe
 
 **Agents/applications:** Executive AI Assistant
 
-Cron or manual ingestion fetches recent messages and starts main graph runs. Triage routes to drafting, notification or marking read. A seen-message check can stop iteration; active scheduling and completeness are unverified.
+Cron or manual ingestion fetches recent messages and starts main graph runs. Triage routes to drafting, notification or marking read. The cron loop stops on a matching recent email ID; active scheduling and completeness are unverified.
 
 #### Triage incoming email
 
@@ -61,20 +63,23 @@ Cron or manual ingestion fetches recent messages and starts main graph runs. Tri
 | Capability | Configure Google OAuth provider | Autonomy: unknown |
 | Direct control | Lookback query and scheduled-ingest configuration | C3 |
 | Direct control | Thread mapping and seen-message check | C4 |
+| Direct control | Structured triage and routing | C5 |
 | Broader control | Google credential acquisition and requested scopes | C1 |
 | Broader control | All-or-nothing configuration selection | C2 |
-| Broader control | Structured triage and routing | C5 |
 | Broader control | Memory switch, namespaces and example limits | C12 |
 | Broader control | Secret ignore rules and dependency update configuration | C14 |
-| Risk | Ingestion can leave messages unprocessed | R2 |
-| Risk | Email and calendar data handling | R4 |
-| Risk | Automatic read status after model routing | R8 |
+| Risk | Ingestion can stop before processing unseen messages | R1 |
+| Risk | Pending actions and completed sends require reconciliation | R3 |
+| Risk | Stored examples and model prompts may carry mailbox information | R4 |
+| Risk | Lookback and per-message errors may leave mail unprocessed | R8 |
+| Risk | Model routing can remove the unread signal | R9 |
+| Risk | Shared credentials and external providers define a broad boundary | R10 |
 
 ### Draft, interrupt and send reply
 
 **Agents/applications:** Executive AI Assistant
 
-Reply drafts are rewritten and presented through an interrupt. A relevant resumed path sends the reply and marks the message read. Actual human review, authorization and delivery are not established.
+Reply drafts are rewritten and presented through an interrupt. A relevant resumed path sends the reply and marks the message read. The interrupt is a software interface, not proof of human review, authorized resumption or delivery. NewEmailDraft is offered to the model but has no dedicated action route.
 
 #### Prepare and send email replies
 
@@ -94,19 +99,19 @@ Reply drafts are rewritten and presented through an interrupt. A relevant resume
 | Broader control | Draft factuality and recipient guidance | C7 |
 | Broader control | Conditional preference reflection | C13 |
 | Broader control | Secret ignore rules and dependency update configuration | C14 |
-| Risk | Offered new-email draft lacks an action route | R3 |
-| Risk | Email and calendar data handling | R4 |
-| Risk | Feedback can alter later assistant behavior | R6 |
-| Risk | Reply content and recipient scope | R7 |
-| Risk | Automatic read status after model routing | R8 |
-| Risk | Authority and freshness of resumed actions | R9 |
-| Risk | External action and graph recovery reconciliation | R10 |
+| Risk | Pending actions and completed sends require reconciliation | R3 |
+| Risk | Stored examples and model prompts may carry mailbox information | R4 |
+| Risk | Reply content and recipients depend on a software interrupt | R6 |
+| Risk | Feedback can change instructions used in later actions | R7 |
+| Risk | Model routing can remove the unread signal | R9 |
+| Risk | Shared credentials and external providers define a broad boundary | R10 |
+| Risk | Some draft selections may not reach an intended action | R11 |
 
 ### Find availability and propose an invite
 
 **Agents/applications:** Executive AI Assistant; Meeting-time agent
 
-The main graph can call a meeting agent to query calendar events and return availability to drafting. Proposed invitations pass through an interrupt before insertion; actual approval and insertion are unverified.
+The main graph can call a meeting agent to query calendar events and return availability to drafting. Proposed invitations pass through an interrupt before insertion. Calendar queries use UTC day boundaries while event formatting defaults to US/Pacific; actual approval and insertion are unverified. The graph reports success without checking the helper's false return on insertion error.
 
 #### Assist with meeting scheduling
 
@@ -118,24 +123,24 @@ The main graph can call a meeting agent to query calendar events and return avai
 | Capability | Submit a sample graph run | Autonomy: unknown |
 | Capability | Configure Google OAuth provider | Autonomy: unknown |
 | Direct control | Interrupts before reply and invite actions | C8 |
+| Direct control | Calendar lookup and scheduling guidance | C10 |
 | Direct control | Calendar insertion error handling | C11 |
 | Broader control | Google credential acquisition and requested scopes | C1 |
 | Broader control | All-or-nothing configuration selection | C2 |
 | Broader control | Draft tool selection and bounded retry | C6 |
 | Broader control | Draft factuality and recipient guidance | C7 |
-| Broader control | Calendar lookup and scheduling guidance | C10 |
 | Broader control | Secret ignore rules and dependency update configuration | C14 |
-| Risk | Calendar insertion can report success after failure | R1 |
-| Risk | Email and calendar data handling | R4 |
-| Risk | Availability may not reflect the requested local day | R5 |
-| Risk | Authority and freshness of resumed actions | R9 |
-| Risk | External action and graph recovery reconciliation | R10 |
+| Risk | Calendar insertion can be reported as successful after failure | R2 |
+| Risk | Pending actions and completed sends require reconciliation | R3 |
+| Risk | Calendar availability can depend on mismatched time boundaries | R5 |
+| Risk | Shared credentials and external providers define a broad boundary | R10 |
+| Risk | Some draft selections may not reach an intended action | R11 |
 
 ### Capture feedback and reflect on preferences
 
 **Agents/applications:** Executive AI Assistant; Preference reflection graphs
 
-With memory enabled, selected interrupt responses can save triage examples and start reflection. Reflection selects preference categories and may replace stored instructions. No successful update or retention policy is evidenced.
+With memory enabled, selected interrupt responses can save triage examples and start reflection. Reflection selects preference categories and may replace stored instructions. The example lookup uses the email ID but writes use random UUIDs; reliable deduplication and successful updates are unverified.
 
 #### Adapt assistant preferences from feedback
 
@@ -143,12 +148,12 @@ With memory enabled, selected interrupt responses can save triage examples and s
 |---|---|---|
 | Capability | Store labeled email examples | Autonomy: human gated |
 | Capability | Initialize and potentially update runtime instructions | Autonomy: mixed |
+| Direct control | Conditional preference reflection | C13 |
 | Broader control | All-or-nothing configuration selection | C2 |
 | Broader control | Memory switch, namespaces and example limits | C12 |
-| Broader control | Conditional preference reflection | C13 |
 | Broader control | Secret ignore rules and dependency update configuration | C14 |
-| Risk | Email and calendar data handling | R4 |
-| Risk | Feedback can alter later assistant behavior | R6 |
+| Risk | Stored examples and model prompts may carry mailbox information | R4 |
+| Risk | Feedback can change instructions used in later actions | R7 |
 
 ## Risk register
 
@@ -156,16 +161,17 @@ Associations are recorded links. Consequences are conditional; priority is not s
 
 | ID / priority | Risk and source observation | Conditional consequence | What to confirm |
 |---|---|---|---|
-| R1 / high | **Calendar insertion can report success after failure** — An insertion exception caught by the helper can lead to a success message without a confirmed event or notification. Functions: Assist with meeting scheduling. Workflows: Find availability and propose an invite. Source-supported failure hypothesis; source support 2/3; ID ev-b6cd85fcac4f6bcd837feb95821e72f4. | If the message is relied upon without reconciliation, an expected meeting or attendee notification could be missed. | Obtain insertion failure rates, event read-back and notification reconciliation procedures, and evidence of how failed or ambiguous invitations are recovered. Requests: Q4. |
-| R2 / high | **Ingestion can leave messages unprocessed** — A seen message can stop processing of later yielded items; a failure after the metadata update but before run creation can leave a message recorded without that run. Skipped or out-of-window messages have no demonstrated recovery in these excerpts. Functions: Triage incoming email. Workflows: Ingest and triage mailbox. Source-supported failure hypothesis; source support 2/3; ID ev-ce741860926cacdf591599467531b3d6. | Messages requiring attention could remain untriaged if no separate recovery process finds them. | Review actual schedule and lookback settings, message ordering, error and run-creation logs, and backfill or reconciliation records. Requests: Q5. |
-| R3 / normal | **Offered new-email draft lacks an action route** — The offered new-thread action is not handled as a dedicated action by the cited router. Functions: Prepare and send email replies. Workflows: Draft, interrupt and send reply. Source-supported failure hypothesis; source support 2/3; ID ev-8df349447ef487aeb6627869516d93dc. | If a task requires a new-thread draft and the model selects this tool, the task may be delayed or remain incomplete. | Test representative new-thread requests, inspect termination and fallback behavior, and determine whether operators have an alternative completion path. Requests: Q12. |
-| R4 / high | **Email and calendar data handling** — The example storage path writes the email object; the formatting limit applies when examples are presented, not to the stored object. Namespace names alone do not establish access isolation or retention. Functions: Triage incoming email; Prepare and send email replies; Assist with meeting scheduling; Adapt assistant preferences from feedback. Workflows: Ingest and triage mailbox; Draft, interrupt and send reply; Find availability and propose an invite; Capture feedback and reflect on preferences. Underwriting inquiry; source support 2/3; ID ev-0ea786f75ee15c184a07bb646591429d. | If sensitive content is processed, retained or exposed outside authorized boundaries, confidentiality or contractual obligations could be affected. | Obtain data classifications, model-provider and store configurations, access boundaries, retention and deletion settings, and actual data-flow inventories. Requests: Q6. |
-| R5 / high | **Availability may not reflect the requested local day** — For a non-UTC local day, UTC query boundaries need not cover the entire local day; the cited insertion node does not repeat the availability lookup. Functions: Assist with meeting scheduling. Workflows: Find availability and propose an invite. Underwriting inquiry; source support 2/3; ID ev-12e75dd5e0064255287384c94bfe1649. | If an omitted or newly created event conflicts with a proposed slot, an invite could be sent for an unavailable time. | Test local-day boundaries across configured time zones and daylight-saving changes, and obtain evidence of conflict checks and rescheduling procedures. Requests: Q7. |
-| R6 / high | **Feedback can alter later assistant behavior** — Category restrictions are instructions to models; the cited replacement path does not show an independent approval or version review. Example lookup uses the email ID, whereas storage uses a random key. Functions: Adapt assistant preferences from feedback; Prepare and send email replies. Workflows: Capture feedback and reflect on preferences; Draft, interrupt and send reply. Underwriting inquiry; source support 2/3; ID ev-31d203d77c1851d79cddefe2d6287fdf. | If feedback or stored examples are inaccurate or improperly influenced, their effects could recur in later classifications or drafts; duplicate examples could affect retrieval. | Obtain memory-enabled configuration, store access controls, feedback provenance, change history, validation and rollback procedures, and examples of actual updates. Requests: Q8. |
-| R7 / high | **Reply content and recipient scope** — The source shows prompt guidance and an interrupt, but recipient construction is not an independent authorization check and rewrite factuality is not independently verified. Functions: Prepare and send email replies. Workflows: Draft, interrupt and send reply. Underwriting inquiry; source support 2/3; ID ev-5f3bccb7feba8c5ddc1e3b967314c507. | If incorrect content or an inappropriate recipient is accepted, a reply could disclose information or convey an unintended commitment. | Obtain recipient-authorization rules, representative approved message classes, review-screen details, factuality checks, and evidence of any disclosure or correction process. Requests: Q9. |
-| R8 / high | **Automatic read status after model routing** — The uncertainty instruction is model guidance, while the no and Ignore routes do not require an interrupt before the read-status request. Functions: Triage incoming email; Prepare and send email replies. Workflows: Ingest and triage mailbox; Draft, interrupt and send reply. Underwriting inquiry; source support 2/3; ID ev-6010839962855e7c84f6f00fb20dda5c. | If an important message is incorrectly routed and users rely on unread status for follow-up, its response could be delayed or missed. | Obtain approved triage criteria, classification and override measurements, mailbox monitoring practices, and evidence of recovery for incorrectly marked messages. Requests: Q10. |
-| R9 / high | **Authority and freshness of resumed actions** — The graph has interrupt gates, but the excerpts do not establish who may resume them, whether review occurs, or whether the underlying mailbox or calendar remains current at execution. Functions: Prepare and send email replies; Assist with meeting scheduling. Workflows: Draft, interrupt and send reply; Find availability and propose an invite. Underwriting inquiry; source support 2/3; ID ev-f33a1d830790a1a53fdd25c206c1b096. | If a resume is unauthorized or a proposal is stale, the application could send an unintended reply or create an unwanted event. | Obtain resume authorization and audit design, actual reviewer practices, approval expiry rules, and evidence of pre-action mailbox and calendar rechecks. Requests: Q11. |
-| R10 / normal | **External action and graph recovery reconciliation** — Graph progress and external effects can be separate: a later graph failure or ambiguous API outcome does not itself establish whether an email or invitation occurred. Functions: Prepare and send email replies; Assist with meeting scheduling. Workflows: Draft, interrupt and send reply; Find availability and propose an invite. Underwriting inquiry; source support 2/3; ID ev-6ea7418a2286c88fa370ae4aeb0851a8. | If an uncertain action is retried without reconciliation, recipients could receive duplicates; if it is not retried, an intended action could remain incomplete. | Obtain retry and checkpoint behavior, external identifiers, delivery and event reconciliation records, and procedures for duplicate or uncertain actions. Requests: Q13. |
+| R1 / high | **Ingestion can stop before processing unseen messages** — A previously seen message ends the entire cron iteration rather than only skipping that message. A failure after the metadata update but before run creation can also leave a seen marker without the requested run. Functions: Triage incoming email. Workflows: Ingest and triage mailbox. Source-supported failure hypothesis; source support 2/3; ID ev-02f6eb9b58e5f42eddbd64f4b20d1281. | If unseen messages remain later in the fetched sequence, or if run creation fails after the marker is written, messages can go without the intended triage run. | Verify provider ordering, run-creation failure handling, monitoring of marker-to-run consistency, and replay or reconciliation procedures with controlled tests. Requests: Q4. |
+| R2 / high | **Calendar insertion can be reported as successful after failure** — An insertion exception caught by the helper can produce a success message even though the helper returned false. The graph then routes back to drafting. Functions: Assist with meeting scheduling. Workflows: Find availability and propose an invite. Source-supported failure hypothesis; source support 2/3; ID ev-b6cd85fcac4f6bcd837feb95821e72f4. | A subsequent draft or user could treat an uncreated event or unconfirmed notification as complete, potentially leaving attendees without the intended meeting. | Inspect controlled insertion-failure tests, graph traces, event read-back and notification reconciliation, including handling of uncertain provider outcomes. Requests: Q5. |
+| R3 / high | **Pending actions and completed sends require reconciliation** — The excerpts show no immediate mailbox or calendar freshness check before these actions and no reconciliation of a completed reply followed by mark-read failure. Requested rollback multitasking does not itself establish reversal of external effects. Functions: Triage incoming email; Prepare and send email replies; Assist with meeting scheduling. Workflows: Ingest and triage mailbox; Draft, interrupt and send reply; Find availability and propose an invite. Underwriting inquiry; source support 2/3; ID ev-17190c9169e97763abb66b79313c31c8. | A delayed or repeated execution could act on stale circumstances or duplicate an external communication if recovery retries are not coordinated with provider outcomes. | Inspect resume expiry, authorization and freshness checks, retry policies, provider idempotency, sent-message and event reconciliation, and compensation procedures. Requests: Q6. |
+| R4 / high | **Stored examples and model prompts may carry mailbox information** — The example lookup uses the email ID while the write uses a random key. Retrieval is limited, but the shown write does not establish storage retention or tenant isolation; provider handling is also unverified. Functions: Adapt assistant preferences from feedback; Triage incoming email; Prepare and send email replies. Workflows: Capture feedback and reflect on preferences; Ingest and triage mailbox; Draft, interrupt and send reply. Underwriting inquiry; source support 2/3; ID ev-17d898d4ffecc52bdfcd54488dfeff63. | If namespaces are shared across intended boundaries or provider and store controls are inadequate, email content could be retained or exposed beyond its intended audience; repeated examples could also influence later triage. | Inspect assistant-ID assignment, store authorization and isolation, retention and deletion policies, provider data terms, example deduplication and cross-namespace tests. Requests: Q7. |
+| R5 / high | **Calendar availability can depend on mismatched time boundaries** — The query boundaries and formatting default are not derived from the configured timezone in the shown tool. No independent conflict check immediately before insertion is shown. Functions: Assist with meeting scheduling. Workflows: Find availability and propose an invite. Underwriting inquiry; source support 2/3; ID ev-7283c520ec6d8d05e88ba29342a5587d. | Depending on timezone, event timing and model interpretation, an invitation could be proposed for an unavailable or unintended time. | Test local-day boundaries, daylight-saving transitions, all-day events and the effective timezone configuration; inspect conflict checks and event read-back. Requests: Q8. |
+| R6 / high | **Reply content and recipients depend on a software interrupt** — Edited arguments are substituted directly, and recipient construction uses headers and substring filtering. The excerpts do not establish the identity or authority of an interrupt resumer or independent content and recipient validation. Functions: Prepare and send email replies. Workflows: Draft, interrupt and send reply. Underwriting inquiry; source support 2/3; ID ev-7ffbb2b4fcfc133a87cdeb1dd73b5202. | If an incorrect draft, unauthorized edit or inappropriate recipient set is executed, a reply could disclose information or communicate an unintended commitment. | Inspect interrupt authentication and authorization, actual review procedures, recipient previews, address-parsing tests, prompt-injection evaluations and sent-message audit records. Requests: Q9. |
+| R7 / high | **Feedback can change instructions used in later actions** — Category restrictions are included as model instructions; the shown replacement write has no separate approval or content validation. Successful updates and rollback are not established. Functions: Adapt assistant preferences from feedback; Prepare and send email replies. Workflows: Capture feedback and reflect on preferences; Draft, interrupt and send reply. Underwriting inquiry; source support 2/3; ID ev-8cce1c1225ca696a7241295180260535. | If feedback or reflection produces an inappropriate instruction and it is stored, later drafts or scheduling proposals could repeatedly reflect that instruction. | Review feedback authorization, category validation, instruction-change audit logs, versioning, rollback, monitoring and controlled tests of misleading feedback. Requests: Q10. |
+| R8 / high | **Lookback and per-message errors may leave mail unprocessed** — The supplied excerpts do not show reconciliation for skipped messages or messages outside the lookback; the schedule request alone does not establish an active schedule. Functions: Triage incoming email. Workflows: Ingest and triage mailbox. Underwriting inquiry; source support 2/3; ID ev-f3493008e196f7b367b4e16a7acde3ab. | An outage longer than the effective lookback or a persistent processing exception could leave relevant mail untriaged unless another process recovers it. | Obtain effective schedules and lookbacks, error and backlog alerts, outage history, replay procedures and evidence of independent mailbox reconciliation. Requests: Q11. |
+| R9 / high | **Model routing can remove the unread signal** — The instruction to notify when uncertain is prompt guidance; the shown routes do not independently validate whether a message needs attention before requesting the label change. Functions: Triage incoming email; Prepare and send email replies. Workflows: Ingest and triage mailbox; Draft, interrupt and send reply. Underwriting inquiry; source support 2/3; ID ev-f374909fef1a11d24561f98250056333. | If an important message is incorrectly routed and the label modification succeeds, reliance on unread status could make it less visible. | Obtain the approved triage mandate, classification evaluations by message type, mailbox monitoring practices and a recovery method for incorrectly marked messages. Requests: Q12. |
+| R10 / normal | **Shared credentials and external providers define a broad boundary** — The code requests broad scopes, but the supplied excerpts do not establish actual grants, provider creation, authorized users or effective deployment access controls. Functions: Triage incoming email; Prepare and send email replies; Assist with meeting scheduling. Workflows: Ingest and triage mailbox; Draft, interrupt and send reply; Find availability and propose an invite. Underwriting inquiry; source support 2/3; ID ev-9e2cf9296c1a424961634b5ea566729e. | If broad grants are active and credentials or action authorization are mismanaged, the potential effects could extend across mailbox and calendar operations. | Obtain actual OAuth grants, user-to-credential mappings, provider configuration, access reviews, revocation procedures and audit coverage without sharing credentials. Requests: Q13. |
+| R11 / normal | **Some draft selections may not reach an intended action** — The corrective path can return to drafting, while the bounded retry does not ensure a valid final tool call. Functions: Prepare and send email replies; Assist with meeting scheduling. Workflows: Draft, interrupt and send reply; Find availability and propose an invite. Underwriting inquiry; source support 2/3; ID ev-f5dcc56e063a6fc297f291a8feecbb44. | If these paths occur without effective recovery, a requested draft or scheduling proposal may be delayed or left incomplete. | Run controlled tests for new-thread requests, invalid model outputs and repeated corrective routing; inspect graph timeouts, alerts and user-visible failure handling. Requests: Q14. |
 
 ## Control register
 
@@ -175,155 +181,158 @@ All recorded limitations are included. An implemented control is not proof of de
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-oauth-scopes
 
-The shared credential helper requires an API key, requests Gmail modify and full Calendar scopes for the configured user, checks that a token was returned and closes the authentication client. Provider setup checks for an existing Google provider before attempting creation.
+The shared credential helper requires an API key, requests Gmail modify and Calendar scopes for the configured user, checks for a returned token and closes the authentication client. Provider setup checks for an existing Google provider before attempting creation.
 
 **Recorded limitations:**
-- Requested scopes do not prove granted authority or least privilege. Effective provider settings and token protection are unknown.
-- The setup script does not validate an existing provider's configuration; a failed provider-list operation is followed by an attempted creation.
-- Unresolved control applicability: Gmail, Google-Calendar, LangChain-Auth. Target relationships not established by discovery.
+- The requested scopes are broad; actual grants, provider configuration and least-privilege enforcement are unknown.
+- A failed provider-list check is reported but setup proceeds to attempt creation. Provider and exception objects are printed; their contents and log protections are unknown.
+- Unresolved control applicability: gmail, google-calendar, langchain-auth. Target relationships not established by discovery.
 
 ### C2 — All-or-nothing configuration selection
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-configuration-selection
 
-The configuration helper returns the runtime configurable mapping if it contains an email key; otherwise it loads local YAML with safe\_load. It does not merge the two sources.
+If the runtime configurable mapping contains an email key, the helper uses that whole mapping; otherwise it loads local YAML with safe\_load. It does not merge the sources.
 
 **Recorded limitations:**
-- No completeness validation is shown; a partial runtime mapping can omit keys required later. Effective runtime values are unknown.
-- Unresolved control applicability: LangGraph-configuration. Target relationships not established by discovery.
+- The helper does not validate completeness of the selected mapping. Effective values and change controls are unknown.
 
 ### C3 — Lookback query and scheduled-ingest configuration
 
 **Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-ingest-window
 
-Mailbox ingestion queries a caller-supplied lookback and paginates matching message listings. A setup script requests a ten-minute schedule with a default 60-minute lookback.
+Mailbox ingestion queries a caller-supplied lookback and paginates matching messages. A setup script requests a ten-minute cron with a default 60-minute lookback; individual message-processing exceptions are logged and skipped.
 
 **Recorded limitations:**
-- The comment describing a one-hour age restriction is not enforced separately after date parsing; the effective query window is caller-supplied.
-- Per-message exceptions are logged and skipped. Active scheduling, complete retrieval and recovery of skipped or out-of-window messages are unverified.
-- Unresolved control applicability: Gmail, LangGraph-scheduler. Target relationships not established by discovery.
+- An active schedule and complete processing are not established. Messages missed outside the lookback or skipped on errors have no demonstrated reconciliation path.
+- The comment about messages under an hour old is not accompanied by a separate one-hour check in the processing loop.
+- Unresolved control applicability: gmail. Target relationships not established by discovery.
 
 ### C4 — Thread mapping and seen-message check
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-ingest-dedup
 
-Cron ingestion derives a stable graph thread ID, checks the latest recorded email ID, ends existing state for detected user-response items and requests rollback multitasking. Manual ingestion adds early-stop and rerun options.
+Cron and manual ingestion derive stable graph thread IDs, compare the stored latest email ID, end thread state for detected user responses and request rollback multitasking. Manual ingestion also exposes early-stop and rerun options.
 
 **Recorded limitations:**
-- Cron breaks at the first seen message, so later yielded items may not be processed. Metadata is written before run creation; a failure between those operations can leave a message recorded without a corresponding run.
-- Rollback is requested for graph multitasking; it is not evidence that external Gmail or Calendar effects are reversed. Processing completeness and reconciliation are unverified.
-- Detecting a user response during ingestion is not a demonstrated freshness check immediately before a pending reply or invite is executed.
-- Unresolved control applicability: LangGraph-threads. Target relationships not established by discovery.
+- The cron loop breaks on a matching message instead of only skipping it, so completeness depends on fetch ordering. Manual rerun options can alter duplicate handling.
+- Metadata is updated before run creation; a failure between those operations can leave a seen marker without a corresponding run. Rollback multitasking is requested, not proof that external effects are reversed.
+- Ending state on an observed user response is not proof of a fresh mailbox check immediately before an action; missed or delayed ingestion can leave a pending proposal stale.
+- Unresolved control applicability: langgraph. Target relationships not established by discovery.
 
 ### C5 — Structured triage and routing
 
 **Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-triage-routing
 
-Triage requests a structured four-category response and prompts the model to notify when unsure. The graph routes email and question to drafting, notify to an interrupt, and no directly to mark-as-read.
+Triage requests a structured category and prompts the model to notify when unsure. The graph routes email and question to drafting, notify to an interrupt, and no directly to mark-as-read.
 
 **Recorded limitations:**
-- The uncertainty fallback is prompt guidance, not a deterministic confidence check. A no classification marks a message read without an interrupt; drafting Ignore also reaches mark-as-read.
-- Classification accuracy and resistance to instructions embedded in email content are not established.
-- Unresolved control applicability: OpenAI-model, Gmail. Target relationships not established by discovery.
+- Notify-on-uncertainty is prompt guidance, not a deterministic confidence threshold or independent accuracy check.
+- The no route marks read without an interrupt; classification quality and actual label modification are not verified.
+- Unresolved control applicability: openai, gmail. Target relationships not established by discovery.
 
 ### C6 — Draft tool selection and bounded retry
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-draft-tool-routing
 
-The drafting model is configured to require a tool and disable parallel calls. The code retries outputs without exactly one tool call for up to five invocations; the router rejects a non-single call and routes unrecognized names to a corrective path.
+Drafting requests a tool call with parallel calls disabled and retries outputs without exactly one call up to five invocations. The router rejects a non-single call and routes unrecognized names to a corrective path.
 
 **Recorded limitations:**
-- After five invalid responses the last response is still returned and routing may fail. NewEmailDraft is offered to the model but has no dedicated action route.
-- Tool-call shape does not verify factuality, recipient authorization or business outcome.
-- Unresolved control applicability: OpenAI-model, LangGraph-main. Target relationships not established by discovery.
+- The last response is returned even if all five attempts have invalid call counts; the router then raises rather than ensuring a successful action.
+- NewEmailDraft is offered to the model but has no dedicated action route. Ignore can route directly to mark-read without an interrupt.
+- A single structured call does not validate its facts, recipients, authorization or business outcome.
+- Unresolved control applicability: openai. Target relationships not established by discovery.
 
 ### C7 — Draft factuality and recipient guidance
 
 **Recorded state:** prompt guidance present · **Enforcement:** prompt · **Evidence support:** 2/3 · **ID:** control-draft-guidance
 
-Drafting instructions ask the model to seek missing information, avoid fabrication and add new recipients only when explicitly requested. Rewrite instructions ask it to preserve information while changing tone.
+Drafting prompts ask the model to seek missing information, avoid fabrication and add new recipients only when explicitly requested. Rewrite prompts ask it to preserve information while changing tone.
 
 **Recorded limitations:**
-- These are model instructions, not independent checks of accuracy, consent or recipient choice.
-- The drafting prompt describes the supplied content as a full thread, while ingestion supplies the selected message body. Message-body extraction may return a fallback before later sibling parts are inspected.
-- Unresolved control applicability: OpenAI-model. Target relationships not established by discovery.
+- These are model instructions, not independent checks of consent, factual equivalence or recipient authorization. The rewritten content replaces the draft content.
+- Email content and stored preferences enter prompts; model-provider handling and resistance to instructions embedded in email are not established.
+- Unresolved control applicability: openai. Target relationships not established by discovery.
 
 ### C8 — Interrupts before reply and invite actions
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-interrupt
 
-The main graph routes rewritten reply drafts and proposed invitations through interrupt handlers offering accept, edit, response and ignore options. Accept retains the proposal; edit substitutes supplied arguments; feedback returns to drafting and ignore can lead to mark-as-read.
+The main graph routes rewritten replies and proposed invitations through interrupt handlers offering accept, edit, response and ignore options. Accept retains the proposal, edits substitute supplied arguments, and feedback routes back to drafting.
 
 **Recorded limitations:**
-- An interrupt is not proof of human participation, authorized resume identity or actual review. No approval expiry or pre-action recheck of current mailbox or calendar state is shown in these paths.
-- Automatic no and Ignore routes can mark messages read without this gate. The underlying Gmail and Calendar helpers are separate callable functions, so the gate is a graph-route control rather than a helper-level authorization check.
-- Unresolved control applicability: LangGraph-interrupt. Target relationships not established by discovery.
+- A software pause does not prove a person reviewed the action, the resume was authenticated or authorized, or the approval remained fresh when executed.
+- The inspected action path shows no independent recheck of mailbox or calendar state immediately before execution. Triage no and drafting Ignore have separate mark-read paths without this gate.
+- Edits are accepted as supplied arguments; independent validation of edited content and recipients is not shown.
+- Unresolved control applicability: langgraph. Target relationships not established by discovery.
 
 ### C9 — Reply recipient construction
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-reply-recipients
 
-The Gmail helper combines original To, Cc and From headers with additional draft recipients, removes entries containing the configured mailbox string and constructs a threaded reply.
+The Gmail helper combines original To, Cc and From headers with additional recipients, removes entries containing the configured mailbox string, and constructs a threaded reply.
 
 **Recorded limitations:**
-- The substring filter and header-derived recipient set are not an independent authorization or address-validity check. Actual recipients and delivery are unverified.
-- The send node is followed by mark-as-read; no independent delivery reconciliation or compensation for a send that succeeded before a later failure is shown.
-- Unresolved control applicability: Gmail. Target relationships not established by discovery.
+- Substring filtering and header-derived recipients do not establish recipient authorization or accurate address parsing.
+- The send call's return is not independently reconciled to delivery. The graph subsequently marks the message read; no compensation for a completed send followed by mark-read failure is shown.
+- Unresolved control applicability: gmail. Target relationships not established by discovery.
 
 ### C10 — Calendar lookup and scheduling guidance
 
 **Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-calendar-availability
 
-The meeting agent has a primary-calendar event lookup tool and is prompted to check availability, use the configured timezone, honor stated preferences and avoid slots shorter than 15 minutes.
+A meeting agent has a primary-calendar event lookup tool and is prompted to check availability, use the configured timezone, respect stated preferences and avoid slots shorter than 15 minutes.
 
 **Recorded limitations:**
-- Availability, minimum duration and preference adherence are model-dependent, not independently validated. Query day boundaries use UTC while event formatting defaults to US/Pacific.
-- No fresh conflict check immediately before insertion is shown; an earlier lookup or interrupt does not establish current availability.
-- Unresolved control applicability: Google-Calendar, OpenAI-model. Target relationships not established by discovery.
+- The minimum slot and availability rules are prompt guidance, not deterministic validation. No independent conflict or freshness check before insertion is shown.
+- Queries use UTC day boundaries while formatting defaults to US/Pacific; alignment with the effective configured timezone is not demonstrated.
+- Unresolved control applicability: google-calendar, openai. Target relationships not established by discovery.
 
 ### C11 — Calendar insertion error handling
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-calendar-error-handling
 
-The Calendar helper catches insertion exceptions, logs them and returns false. The graph node separately catches exceptions that escape the helper.
+The calendar helper catches insertion exceptions, logs them and returns false; the graph node separately catches exceptions escaping the helper.
 
 **Recorded limitations:**
-- The graph ignores the helper's false return and reports an invite sent unless an exception escapes. That message is not proof of event creation or attendee notification.
-- No independent event read-back, notification reconciliation or containment of an ambiguous partial insertion is shown.
-- Unresolved control applicability: Google-Calendar. Target relationships not established by discovery.
+- The graph ignores the helper's boolean and reports success if no exception escapes, including when the helper returned false.
+- No independent event read-back, attendee-notification verification, reconciliation or compensation for partial provider effects is shown. A success message is not proof of the business outcome.
+- The helper defaults the event timezone to PST; effective timezone behavior is unverified.
+- Unresolved control applicability: google-calendar. Target relationships not established by discovery.
 
 ### C12 — Memory switch, namespaces and example limits
 
 **Recorded state:** implemented · **Enforcement:** code · **Evidence support:** 2/3 · **ID:** control-memory-scope
 
-Selected interrupt responses condition example storage and reflection submission on the memory setting. Examples are stored and retrieved in an assistant-ID namespace; retrieval requests at most five examples and formats at most 400 characters of each example body.
+Selected interrupt responses condition example storage and reflection submission on the memory setting. Examples are stored and searched under an assistant-ID namespace; retrieval requests at most five examples and formats at most 400 characters of each example body.
 
 **Recorded limitations:**
-- The supplied default enables memory, but effective configuration is unknown. Namespace naming does not establish access isolation, retention or deletion controls.
-- The duplicate lookup uses the email ID while writes use random UUIDs, so it does not reliably prevent duplicates. The 400-character limit applies to formatted example bodies, not stored email content.
-- Preference initialization during drafting and rewriting is separate from the selected memory-gated feedback paths.
-- Unresolved control applicability: LangGraph-store. Target relationships not established by discovery.
+- The lookup uses the email ID while writes use random UUIDs, so the shown check may not prevent duplicate examples.
+- The limit applies to retrieved and formatted examples, not stored email size or retention. Search uses the email as a query; store isolation, embedding and retention are unknown.
+- The default assistant ID is shared when no ID is supplied. Disabling new memory writes does not by itself demonstrate that existing examples are not retrieved.
+- Unresolved control applicability: langgraph-store. Target relationships not established by discovery.
 
 ### C13 — Conditional preference reflection
 
 **Recorded state:** implemented · **Enforcement:** mixed · **Evidence support:** 2/3 · **ID:** control-reflection
 
-A model selects candidate preference categories, which are mapped to store keys and category instructions. A structured model response controls whether a replacement prompt is written; drafting and rewriting subsequently read stored preferences.
+A model selects candidate preference categories mapped to store keys and category instructions. A structured model response controls whether replacement instructions are written; drafting and rewriting read stored preferences.
 
 **Recorded limitations:**
-- Category content restrictions are prompts, not independent checks. No approval or version review of replacement instructions is shown, and the code assumes the relevant stored entry exists.
-- Successful updates, propagation, isolation and change auditing are unverified. Mutable stored preferences can affect later model behavior.
-- Unresolved control applicability: LangGraph-store, Anthropic-model, OpenAI-model. Target relationships not established by discovery.
+- Category restrictions are model instructions. The shown write has no separate approval or content validation, so later behavior can change based on model-generated instructions.
+- The updater assumes an existing store result; initialization, successful updates, version history, rollback and monitoring are not established.
+- The selector's initial OpenAI assignment is overwritten by Anthropic. Actual provider calls and data handling are unverified.
+- Unresolved control applicability: langgraph-store, openai, anthropic. Target relationships not established by discovery.
 
 ### C14 — Secret ignore rules and dependency update configuration
 
 **Recorded state:** implemented · **Enforcement:** configuration · **Evidence support:** 2/3 · **ID:** control-repository-hygiene
 
-Git ignore rules cover local environment files and the Google secrets directory. Dependabot configuration requests weekly grouped checks for root pip and GitHub Actions dependencies.
+Git ignore rules cover local environment files and the secrets directory. Dependabot configuration requests weekly grouped checks for root pip and GitHub Actions dependencies.
 
 **Recorded limitations:**
-- Ignore rules do not remove already tracked files or prove secret protection. Configuration does not prove dependency checks ran or updates were reviewed or merged.
-- Unresolved control applicability: Git, Dependabot. Target relationships not established by discovery.
+- Ignore rules do not remove already tracked files or establish secure storage. Configuration does not prove Dependabot ran or that updates were reviewed or applied.
+- Unresolved control applicability: repo-14199e9db5e1, github-dependabot. Target relationships not established by discovery.
 
 ## Information request
 
@@ -334,16 +343,17 @@ The standalone information request contains full questions, candidate artifacts,
 | Q1 (ev-1d034216bb130fd4ac29c7ce0e1e32a5) | high / deployment | None linked | System owner / product engineering |
 | Q2 (ev-3fd38d2224ca92d7e041e5980243c641) | high / business | None linked | Business owner / accountable leader |
 | Q3 (ev-6a994e2682e28b363dfeaa07a6b899ca) | normal / deployment | None linked | Release engineering / system owner |
-| Q4 (ev-d9338a6ad6e459fd8ffd7dd70e2117a1) | high / deployment and business | R1 | Security / operations; business owner as needed |
-| Q5 (ev-3e16c84a582bb92a7df66efed0d2604f) | high / deployment and business | R2 | Security / operations; business owner as needed |
-| Q6 (ev-05cdbfe7f4f317af4f28fc13f11824fe) | high / deployment and business | R4 | System owner / product engineering; business owner as needed |
-| Q7 (ev-98f31adfb2cc97c0bb645bf4bd2bccc0) | high / deployment and business | R5 | Agent engineering / security; business owner as needed |
-| Q8 (ev-df1eeb07be3b2d5ccfbaaf684b9af934) | high / deployment and business | R6 | Agent engineering / security; business owner as needed |
-| Q9 (ev-9bf458cc4d9ddff6fe145a4010f7fcaa) | high / deployment and business | R7 | Workflow owner / engineering; business owner as needed |
-| Q10 (ev-2996ac23f75da89cbf5ef82c7832973b) | high / deployment and business | R8 | Workflow owner / engineering; business owner as needed |
-| Q11 (ev-667fea4e938c4bd0e58e16131c117662) | high / deployment and business | R9 | Workflow owner / engineering; business owner as needed |
-| Q12 (ev-2aa2fe655137cefe6e237e60a6194859) | normal / deployment and business | R3 | System owner / product engineering; business owner as needed |
-| Q13 (ev-a41ab51cd6c9f3eb4b8b5f36854c8231) | normal / deployment and business | R10 | Operations / workflow owner; business owner as needed |
+| Q4 (ev-83b06626c36f0195d3e8ab2ba6566353) | high / deployment and business | R1 | Operations / incident response; business owner as needed |
+| Q5 (ev-d9338a6ad6e459fd8ffd7dd70e2117a1) | high / deployment and business | R2 | Operations / incident response; business owner as needed |
+| Q6 (ev-9cf0751874d27fa6984f2bca1b9a3e4d) | high / deployment and business | R3 | Operations / incident response; business owner as needed |
+| Q7 (ev-9266ab2475b537d2eb471737ce46ce78) | high / deployment and business | R4 | Privacy / security; business owner as needed |
+| Q8 (ev-2b4d2b196a54727632e6a49e0ebc943a) | high / deployment and business | R5 | Agent engineering / security; business owner as needed |
+| Q9 (ev-1fdf4b20c2bd87a9a6280ac77d78d497) | high / deployment and business | R6 | Workflow owner / engineering; business owner as needed |
+| Q10 (ev-68fa47ec675a3a5d5442c287c0025c64) | high / deployment and business | R7 | Agent engineering / security; business owner as needed |
+| Q11 (ev-ccb52115384aa73d53f780e916ba84cb) | high / deployment and business | R8 | Security / operations; business owner as needed |
+| Q12 (ev-aa1e41457187ea7fa72bc0987db7422e) | high / deployment and business | R9 | System owner / product engineering; business owner as needed |
+| Q13 (ev-c8981f58c05eb81199e22dea62d59a34) | normal / deployment and business | R10 | Security / IAM; business owner as needed |
+| Q14 (ev-e31ad6b22d6b3507ff01b2ac4f36d5a5) | normal / deployment and business | R11 | Operations / workflow owner; business owner as needed |
 
 ## Scope and evidence notes
 
@@ -358,11 +368,9 @@ Criterion links indicate possible relevance, not assessed compliance.
 - Production deployment and business mandate are not independently verified; contextual responses are not included.
 - Mapped criteria are relevance leads, not compliance or applicability determinations. Unlisted items do not establish absence of risk.
 - Light scan reviews bounded excerpts; uninspected pathways and criteria remain unresolved.
-- Only the supplied numbered excerpts were examined; the repository was not exhaustively inspected.
-- All cited excerpts identify source repo-14199e9db5e1; a full source-content hash was not supplied and is not inferred.
-- No code was executed and no runtime behavior, test execution, production deployment, human review, actual loss, insurability or materiality was established.
-- Effective configuration, granted Google authority, active scheduling, provider behavior and access isolation remain unverified.
-- Review priorities indicate follow-up priority, not risk severity or an underwriting decision.
+- Only supplied numbered excerpts were examined; the source identity is repo-14199e9db5e1, and no full repository or file content hashes were supplied.
+- No runtime execution, test results, production configuration, active schedule, actual provider grants, human review, delivery or event creation was evidenced.
+- The approved business mandate, volumes, impacts, deployment boundaries and recovery arrangements remain unverified; review priority indicates follow-up priority, not risk severity.
 - Selected source-anchored risk scenarios only. Unmapped criteria were not assessed; mapped criteria are relevance links, not conclusions.
 
 ## Evaluation evidence consistency

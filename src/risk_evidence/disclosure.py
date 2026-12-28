@@ -43,13 +43,16 @@ def prepare(w,rid,recipient,evidence_ids):
          "sha256":sha,"created_at":now(),"level":"summary"})
     return {"package_id":pid,"status":"pending_approval","draft":str(package),"sha256":sha}
 
-def brief_package_files(doc,events,recipient,include_locations,pid,created,*,portable=False):
+def brief_package_files(doc,events,recipient,include_locations,pid,created,*,portable=False,review=None):
     """Build the exact package members from an already verified assessment."""
     from .underwriting import project,render
     from .information_request import document,render as render_request
     require(bool(recipient.strip()),"Recipient required")
     payload=project(doc,recipient=recipient,include_locations=include_locations)
     md=render(payload,portable=portable)
+    if review is not None and review.get('schema_version')=='1.1':
+        from .automated_review import brief_notice
+        md=brief_notice(md,review,payload)
     request=document(payload)
     request_md=render_request(request)
     reject_secrets([md,request_md])
@@ -61,11 +64,11 @@ def brief_package_files(doc,events,recipient,include_locations,pid,created,*,por
            "information-request.schema.json":canonical(schema("information-request"))+b"\n"}
     if portable:
         from .insurer_package import package_metadata,extend_package
-        files=extend_package(files,package_metadata(payload,doc,events,pid,created))
+        files=extend_package(files,package_metadata(payload,doc,events,pid,created),review=review)
     return files
 
 
-def prepare_brief(w,rid,recipient,include_locations=False, *, portable=False):
+def prepare_brief(w,rid,recipient,include_locations=False, *, portable=False, automated_review=False, provider=None, model=None, max_requests=30, max_input_chars=6000000, max_output_tokens=12000):
     """Select material summary items for review; no transmission or approval."""
     from . import assessment
     require(bool(recipient.strip()),"Recipient required")
@@ -74,7 +77,23 @@ def prepare_brief(w,rid,recipient,include_locations=False, *, portable=False):
     _,doc,events,_=assessment.select(w,rid)
     pid="pkg-"+uuid4().hex
     created=now()
-    files=brief_package_files(doc,events,recipient,include_locations,pid,created,portable=portable)
+    review_data=None
+    if automated_review:
+        require(portable, "Automated review requires a portable direct export")
+        from .underwriting import project
+        from .automated_review import run
+        payload=project(doc,recipient=recipient,include_locations=include_locations)
+        evidence_links={}
+        for entry in doc['evidence']:
+            if entry.get('scope')!='codebase': continue
+            record=entry['record']
+            for claim_id in record.get('entity_ids',[]):
+                evidence_links.setdefault(claim_id,set()).add(entry['id'])
+        for risk in payload['risks']:
+            for proof in risk.get('proof',[]):
+                evidence_links.setdefault(risk['id'],set()).add(proof['evidence_id'])
+        review_data=run(w,rid,payload,evidence_links=evidence_links,provider_name=provider,model=model,max_requests=max_requests,max_input_chars=max_input_chars,max_output_tokens=max_output_tokens)
+    files=brief_package_files(doc,events,recipient,include_locations,pid,created,portable=portable,review=review_data)
     directory=packet_dir(w,pid);directory.mkdir(parents=True,mode=0o700,exist_ok=False)
     package=directory/"draft.zip"
     with zipfile.ZipFile(package,"w",compression=zipfile.ZIP_DEFLATED) as z:
@@ -96,8 +115,8 @@ def review(w,pid):
             from .information_request import document,render as render_request
             legacy=["brief.md","assessment.json","underwriting-brief.schema.json"]
             members=z.namelist()
-            from .insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, verify
-            portable=members==list(BASE_MEMBERS+EXTRA_MEMBERS)
+            from .insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, REVIEW_MEMBERS, RECONCILIATION_MEMBERS, verify
+            portable=members in (list(BASE_MEMBERS+EXTRA_MEMBERS),list(BASE_MEMBERS+REVIEW_MEMBERS+EXTRA_MEMBERS),list(BASE_MEMBERS+REVIEW_MEMBERS+RECONCILIATION_MEMBERS+EXTRA_MEMBERS))
             require(portable or members in (legacy,list(BASE_MEMBERS)),"Unexpected disclosure members")
             payload=__import__("json").loads(z.read("assessment.json"))
             old=payload.get("schema_version")=="1.0"
@@ -116,6 +135,11 @@ def review(w,pid):
                 from .brief_render_legacy import render_original, render_compact
                 expected_briefs.extend((render_original(payload,portable=portable),
                                         render_compact(payload,portable=portable)))
+            if portable and 'review.json' in members:
+                review_data=__import__('json').loads(z.read('review.json'))
+                if review_data.get('schema_version')=='1.1':
+                    from .automated_review import brief_notice
+                    expected_briefs=[brief_notice(render(payload,portable=True),review_data,payload)]
             require(actual_brief in expected_briefs,"Brief and JSON differ")
             require(__import__("json").loads(z.read("underwriting-brief.schema.json"))==schema(contract),"Disclosure schema differs")
             if not old:
@@ -185,11 +209,12 @@ def copy_destination(w, rid, output=None, output_dir=None):
 
 
 def export_direct(w, rid, recipient, *, brief=False, include_locations=False, evidence_ids=None,
-                  output=None, output_dir=None):
+                  output=None, output_dir=None, automated_review=False, provider=None, model=None, max_requests=30, max_input_chars=6000000, max_output_tokens=12000):
     """Write a validated local package without claiming human approval."""
     require(not include_locations or brief, "--include-source-locations requires --brief")
+    require(not automated_review or brief, "--automated-review requires --brief")
     copy_to=copy_destination(w,rid,output,output_dir)
-    prepared = (prepare_brief(w, rid, recipient, include_locations,portable=True) if brief
+    prepared = (prepare_brief(w, rid, recipient, include_locations,portable=True,automated_review=automated_review,provider=provider,model=model,max_requests=max_requests,max_input_chars=max_input_chars,max_output_tokens=max_output_tokens) if brief
                 else prepare(w, rid, recipient, evidence_ids))
     pid = prepared["package_id"]
     reviewed = review(w, pid)  # Schema, consistency and hash checks, not human review.

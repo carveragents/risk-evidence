@@ -9,6 +9,8 @@ from .workflow import require
 BASE_MEMBERS = ("brief.md", "assessment.json", "underwriting-brief.schema.json",
                 "information-request.md", "information-request.json", "information-request.schema.json")
 EXTRA_MEMBERS = ("README.md", "manifest.schema.json", "manifest.json")
+REVIEW_MEMBERS = ("review.json", "review.md", "index.html")
+RECONCILIATION_MEMBERS = ("reconciled-assessment.json", "reconciled-assessment.schema.json")
 
 
 def safe_repository_url(url):
@@ -24,7 +26,7 @@ def safe_repository_url(url):
     return None
 
 
-def readme(manifest):
+def readme(manifest, *, reviewed=False, reconciled=False):
     lines = ["# AI risk evidence — insurer review package", "",
              f"System: {plain(manifest['system_id'])}",
              f"Run: {plain(manifest['run_id'])}",
@@ -40,6 +42,10 @@ def readme(manifest):
              "- [Structured requests](information-request.json) and [their JSON Schema](information-request.schema.json): follow-up requests linked to functions and observations.",
              "- [Package manifest](manifest.json) and [its JSON Schema](manifest.schema.json): provenance, scan methods, revision/coverage information and SHA-256 checksums of accompanying files.", "",
              "## Source scope", ""]
+    if reviewed:
+        lines[lines.index("## Source scope")-1:lines.index("## Source scope")-1] = ["- [Offline HTML view](index.html): navigate the brief, automated review and information requests.", "- [Automated source review](review.md) and [structured review](review.json): preliminary findings and human review actions.", ""]
+    if reconciled:
+        lines[lines.index("## Source scope")-1:lines.index("## Source scope")-1] = ["- [Reconciled assessment](reconciled-assessment.json) and [schema](reconciled-assessment.schema.json): claim-level traceability; reconciliation is not yet reviewed.", ""]
     for row in manifest["repositories"]:
         source = plain(row["source_id"])
         if row["url"]:
@@ -79,10 +85,21 @@ def package_metadata(payload, doc, events, pid, created_at):
             "repositories":sources,"stages":stages}
 
 
-def extend_package(files, metadata):
+def extend_package(files, metadata, review=None):
     require(tuple(files) == BASE_MEMBERS, "Unexpected portable brief files")
     files = dict(files)
-    files["README.md"] = readme(metadata)
+    if review is not None:
+        from .automated_review import markdown, html_view
+        payload=json.loads(files["assessment.json"])
+        review_md=markdown(review,payload)
+        files["review.json"]=canonical(review)+b"\n"
+        files["review.md"]=review_md.encode()
+        files["index.html"]=html_view(files["brief.md"].decode(),review_md,files["information-request.md"].decode())
+        if review.get("schema_version")=="1.1":
+            from .reconciled_assessment import build
+            files["reconciled-assessment.json"]=canonical(build(payload,review))+b"\n"
+            files["reconciled-assessment.schema.json"]=canonical(schema("reconciled-assessment"))+b"\n"
+    files["README.md"] = readme(metadata,reviewed=review is not None,reconciled="reconciled-assessment.json" in files)
     files["manifest.schema.json"] = canonical(schema("insurer-package-manifest"))+b"\n"
     manifest = {**metadata,"files":[{"name":k,"sha256":digest(v),"bytes":len(v)} for k,v in files.items()]}
     validate("insurer-package-manifest", manifest)
@@ -94,9 +111,25 @@ def extend_package(files, metadata):
 def verify(z, payload, meta):
     manifest = validate("insurer-package-manifest",json.loads(z.read("manifest.json")))
     reject_secrets(manifest)
-    require(z.namelist() == list(BASE_MEMBERS + EXTRA_MEMBERS), "Unexpected portable package members")
+    reconciled = z.namelist() == list(BASE_MEMBERS + REVIEW_MEMBERS + RECONCILIATION_MEMBERS + EXTRA_MEMBERS)
+    reviewed = reconciled or z.namelist() == list(BASE_MEMBERS + REVIEW_MEMBERS + EXTRA_MEMBERS)
+    require(reviewed or z.namelist() == list(BASE_MEMBERS + EXTRA_MEMBERS), "Unexpected portable package members")
+    if reviewed:
+        from .automated_review import check, markdown, html_view
+        review=check(json.loads(z.read("review.json")),payload)
+        review_md=markdown(review,payload)
+        require(z.read("review.md")==review_md.encode(), "Review Markdown differs")
+        brief_text=z.read("brief.md").decode(); request_text=z.read("information-request.md").decode()
+        require(z.read("index.html") in (html_view(brief_text,review_md,request_text), html_view(brief_text,review_md,request_text,_legacy=True)), "HTML view differs")
+        if reconciled:
+            from .reconciled_assessment import check as check_reconciled
+            reconciled_doc=json.loads(z.read("reconciled-assessment.json"))
+            version=reconciled_doc.get("schema_version")
+            contract="reconciled-assessment-v"+version if version in ("1.0","1.1") else "reconciled-assessment"
+            require(json.loads(z.read("reconciled-assessment.schema.json"))==schema(contract), "Reconciled assessment schema differs")
+            check_reconciled(reconciled_doc,payload,review)
     require(json.loads(z.read("manifest.schema.json"))==schema("insurer-package-manifest"), "Package manifest schema differs")
-    require(manifest["files"] == [{"name":n,"sha256":digest(z.read(n)),"bytes":len(z.read(n))} for n in BASE_MEMBERS + EXTRA_MEMBERS[:-1]],
+    require(manifest["files"] == [{"name":n,"sha256":digest(z.read(n)),"bytes":len(z.read(n))} for n in BASE_MEMBERS + (REVIEW_MEMBERS if reviewed else ()) + (RECONCILIATION_MEMBERS if reconciled else ()) + EXTRA_MEMBERS[:-1]],
             "Package file manifest mismatch")
     for k in ("system_id","run_id","assessment_id","recipient","snapshot_status","source_locations_included","catalog_version","tool_version","producer_code_sha256"):
         require(manifest[k] == payload[k], "Package metadata differs: "+k)
@@ -107,5 +140,5 @@ def verify(z, payload, meta):
             [(r["id"],r["commit"],r["indexed_files"],r["complete_census"]) for r in payload["sources"]], "Package repository scope mismatch")
     require([(r["stage"],r["status"]) for r in manifest["stages"]] == [(r["stage"],r["status"]) for r in payload["stage_coverage"]], "Package stage coverage mismatch")
     require(all(s["url"] is None or (manifest["source_locations_included"] and safe_repository_url(s["url"]) == s["url"]) for s in manifest["repositories"]), "Unsafe or unrequested repository URL")
-    require(z.read("README.md") == readme(manifest), "Package README differs from manifest")
+    require(z.read("README.md") == readme(manifest,reviewed=reviewed,reconciled=reconciled), "Package README differs from manifest")
     return manifest

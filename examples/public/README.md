@@ -13,6 +13,21 @@ The four packages below are provisional source-only assessments produced by the 
 
 Start with its README and underwriting brief. The brief describes business functions, workflows, capabilities, controls, selected source observations and confidence. The information request identifies deployment and business-context evidence needed to refine the assessment. Each package has matching JSON, schemas and a manifest recording revision, method, coverage and hashes.
 
+Packages can have different contents depending on when and how they were exported. A reviewed export can include:
+
+| Output | Purpose |
+| --- | --- |
+| `README.md` | Package scope, provenance and where to start. |
+| `brief.md` | Workflow-oriented insurer brief, with selected risks and controls. |
+| `assessment.json` and `underwriting-brief.schema.json` | Structured brief, including the `risks` array, evidence references and workflow relationships, with its schema. |
+| `information-request.md`, `information-request.json` and `information-request.schema.json` | Questions and requested evidence for deployment and business context, in readable and structured forms. |
+| `review.md` and `review.json` | Optional model-assisted source review, proposed corrections and human-review questions. These are not independently verified findings. |
+| `index.html` | Optional self-contained offline view of the brief, review and information requests. |
+| `reconciled-assessment.json` and `reconciled-assessment.schema.json` | Optional claim-level links to review items, evidence IDs and source pages, with the corresponding schema. |
+| `manifest.json` and `manifest.schema.json` | Package metadata and file hashes, with the manifest schema. |
+
+The automated reviewer reads source and records its opinion in `review.json`. In the traceability output, `source_review_status: not_reviewed` means that the **separate reconciliation re-check** has not been performed; it does not mean that the automated reviewer did not read source. `human_review` is a recommendation, not a record of completed human review. Evidence entity links and references to pages read do not by themselves prove a claim.
+
 The working-tree alignment and scan limitations are recorded in each manifest. Counts describe recorded scope and selected observations, not independent verification or completeness. No private registry, raw execution logs or source excerpts are included.
 
 ## Reproduce or refresh

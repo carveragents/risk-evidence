@@ -135,6 +135,12 @@ def parser():
         selection.add_argument("--brief",action="store_true",help="Select underwriting brief and JSON")
         a.add_argument("--include-source-locations",action="store_true",help="Brief only: include repository-relative file/line proof references and eligible HTTPS repository URLs (no excerpts)")
         if operation=="direct":
+            a.add_argument("--automated-review", action="store_true", help="Run a model-assisted source review (API costs apply) and include review and offline HTML")
+            a.add_argument("--provider", choices=("openai","openrouter"))
+            a.add_argument("--model")
+            a.add_argument("--max-requests",type=int,default=30)
+            a.add_argument("--max-input-chars",type=int,default=6000000)
+            a.add_argument("--max-output-tokens",type=int,default=12000)
             destination=a.add_mutually_exclusive_group()
             destination.add_argument("--output",metavar="ZIP",help="Also copy the ZIP to this exact local path (no overwrite)")
             destination.add_argument("--output-dir",metavar="DIR",help="Also copy a named system/run ZIP to this local directory (no overwrite)")
@@ -365,7 +371,8 @@ def main(argv=None):
                 result=[{**r,**projection(r)} for r in f["findings"] if r["status"] in ("not_found","could_not_be_determined") or r["conflicting"] or r.get("mechanism_state") in ("partial","adverse_behavior","absent_on_inspected_path")]
             elif cmd=="export":
                 if args.operation=="direct":
-                    result=disclosure.export_direct(w,args.run,args.recipient,brief=args.brief,include_locations=args.include_source_locations,evidence_ids=args.include_evidence,output=args.output,output_dir=args.output_dir)
+                    if not args.automated_review and (args.provider or args.model):raise EvidenceError("--provider and --model require --automated-review")
+                    result=disclosure.export_direct(w,args.run,args.recipient,brief=args.brief,include_locations=args.include_source_locations,evidence_ids=args.include_evidence,output=args.output,output_dir=args.output_dir,automated_review=args.automated_review,provider=args.provider,model=args.model,max_requests=args.max_requests,max_input_chars=args.max_input_chars,max_output_tokens=args.max_output_tokens)
                 elif args.operation=="prepare":
                     if args.brief:result=disclosure.prepare_brief(w,args.run,args.recipient,args.include_source_locations)
                     else:

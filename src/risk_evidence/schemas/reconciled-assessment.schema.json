@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "enum": [
+        "1.2"
+      ]
+    },
+    "system_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assessment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assessment_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "review_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "workflow_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "claim_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "review_item_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "review_status": {
+            "enum": [
+              "supported",
+              "needs_correction",
+              "inconclusive",
+              "not_reviewed"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "source_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "human_review_question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "human_review": {
+            "enum": [
+              "required",
+              "recommended",
+              "optional"
+            ]
+          },
+          "source_review_status": {
+            "enum": [
+              "source_supported",
+              "contradicted",
+              "inconclusive",
+              "not_reviewed"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "workflow_id",
+          "claim_id",
+          "review_item_sha256",
+          "review_status",
+          "human_review",
+          "evidence_ids",
+          "source_refs",
+          "human_review_question",
+          "source_review_status"
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "system_id",
+    "run_id",
+    "assessment_id",
+    "assessment_sha256",
+    "review_sha256",
+    "records"
+  ]
+}
