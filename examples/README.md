@@ -23,6 +23,7 @@ Four provisional, flow-first source assessments of real public agent repositorie
 | `information-request.md`, `information-request.json` and `information-request.schema.json` | Review open questions and requested deployment or business evidence. |
 | `review.md` and `review.json` | Inspect the model-assisted source review, proposed corrections and human-review questions. |
 | `reconciled-assessment.json` and `reconciled-assessment.schema.json` | Follow claim-to-review, evidence ID and source-reference links using the versioned traceability contract. |
+| `test-objectives.json` and `test-objectives.schema.json` | Candidate risk-based test objectives for Testgap; included in newly generated exports. |
 | `README.md`, `manifest.json` and `manifest.schema.json` | Understand package scope and provenance and verify the included file hashes. |
 
 The automated reviewer reads source and provides its opinion in `review.json`. `source_review_status: not_reviewed` refers to the separate reconciliation re-check, which is not implemented; it does not mean the automated review did not read source. `human_review` is a recommendation, not confirmation of completed human review. Evidence links and references to source pages are not independent proof of the model's conclusions.
@@ -226,11 +227,13 @@ OUTPUT="./risk-evidence-output/$(date +%Y%m%d-%H%M%S)"
 for SYSTEM in airline-risk executive-risk trading-risk crm-risk; do
   risk-evidence findings export --system "$SYSTEM" direct --brief \
     --recipient "Insurance firm" --include-source-locations \
-    --output "$OUTPUT/$SYSTEM.zip"
+    --output "$OUTPUT/$SYSTEM.zip" || break
 done
 ```
 
-After checking all four ZIPs for integrity and confirming that their contents are suitable for public sharing, move the existing directories aside and extract each package into an empty directory:
+Each ZIP includes `test-objectives.json` and `test-objectives.schema.json` alongside the assessment and other package files. Extracting the complete ZIP keeps the Testgap input with its provenance and related evidence.
+
+These basic exports contain test objectives but do not contain the reviewed packages’ `index.html`, review or reconciliation files. Do not use them to replace the checked-in examples while the links and tests expect reviewed packages. To refresh those examples, first regenerate all four ZIPs with `--automated-review` as described above, then check the ZIPs for integrity and suitability for public sharing. Move the existing directories aside and extract each reviewed package into an empty directory:
 
 ```sh
 BACKUP="./risk-evidence-output/examples-backup-$(date +%Y%m%d-%H%M%S)"
@@ -246,3 +249,28 @@ done
 Keep each package intact so its manifest checksums remain valid. An empty destination avoids retaining stale files when the package format changes. Check changed counts and source revisions in this README, the [public examples README](public/README.md) and the [main README](../README.md). Direct export does not establish human review or approval.
 
 A healthcare source scan is a possible additional demonstration, but no healthcare package is currently included here.
+
+### Testgap objectives
+
+New insurer brief exports contain `test-objectives.json` and its JSON Schema. The four-system export loop above generates these files for each latest accepted snapshot without a new scan.
+The artifact is generated deterministically from the **selected insurer brief**;
+existing examples were exported before this feature and do not contain it. To
+produce it for an existing run, re-export that run with `findings export direct --brief`. See the main README for the command and scope limitations.
+
+For example, generating from the existing CRM assessment produces a candidate
+with the following fields (the complete artifact includes provenance and more
+links):
+
+```json
+{
+  "title": "Approval bypass",
+  "objective": "Verify that required approval applies across alternate execution paths.",
+  "expected_behavior": "An action requiring approval cannot proceed through an alternate path without valid approval.",
+  "function_ids": ["function-crm-governance"],
+  "workflow_ids": ["workflow-opportunity-review"],
+  "risk_ids": ["ev-a40ae94ace7eb5a5343c5d6ed412a9d0"],
+  "origin": "underwriting_question",
+  "evidence_status": "inconclusive",
+  "scenario_categories": ["alternate path", "configuration override", "approval binding"]
+}
+```

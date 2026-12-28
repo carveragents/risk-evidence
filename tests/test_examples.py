@@ -32,7 +32,7 @@ class ExampleTests(unittest.TestCase):
     def test_public_insurer_packages(self):
         from io import BytesIO
         from zipfile import ZipFile
-        from risk_evidence.insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, REVIEW_MEMBERS, RECONCILIATION_MEMBERS, verify
+        from risk_evidence.insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, REVIEW_MEMBERS, RECONCILIATION_MEMBERS, OBJECTIVE_MEMBERS, verify
         from risk_evidence.brief_workflows import validate_links
         from risk_evidence.security import reject_secrets
         from risk_evidence.underwriting import render
@@ -48,7 +48,8 @@ class ExampleTests(unittest.TestCase):
         for name,(commit,functions,workflows,risks,requests) in expected.items():
             with self.subTest(system=name):
                 root=reports/name
-                names=BASE_MEMBERS+REVIEW_MEMBERS+RECONCILIATION_MEMBERS+EXTRA_MEMBERS
+                objective_members=OBJECTIVE_MEMBERS if (root / "test-objectives.json").exists() else ()
+                names=BASE_MEMBERS+REVIEW_MEMBERS+RECONCILIATION_MEMBERS+objective_members+EXTRA_MEMBERS
                 self.assertEqual(set(p.name for p in root.iterdir()),set(names))
                 manifest=validate("insurer-package-manifest",read_json(root/"manifest.json"))
                 brief=validate("underwriting-brief",read_json(root/"assessment.json"))

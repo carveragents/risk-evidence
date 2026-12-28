@@ -115,8 +115,8 @@ def review(w,pid):
             from .information_request import document,render as render_request
             legacy=["brief.md","assessment.json","underwriting-brief.schema.json"]
             members=z.namelist()
-            from .insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, REVIEW_MEMBERS, RECONCILIATION_MEMBERS, verify
-            portable=members in (list(BASE_MEMBERS+EXTRA_MEMBERS),list(BASE_MEMBERS+REVIEW_MEMBERS+EXTRA_MEMBERS),list(BASE_MEMBERS+REVIEW_MEMBERS+RECONCILIATION_MEMBERS+EXTRA_MEMBERS))
+            from .insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, REVIEW_MEMBERS, RECONCILIATION_MEMBERS, OBJECTIVE_MEMBERS, verify
+            portable=members in [list(BASE_MEMBERS+review+reconciliation+objectives+EXTRA_MEMBERS) for review,reconciliation in (((),()),(REVIEW_MEMBERS,()),(REVIEW_MEMBERS,RECONCILIATION_MEMBERS)) for objectives in ((),OBJECTIVE_MEMBERS)]
             require(portable or members in (legacy,list(BASE_MEMBERS)),"Unexpected disclosure members")
             payload=__import__("json").loads(z.read("assessment.json"))
             old=payload.get("schema_version")=="1.0"

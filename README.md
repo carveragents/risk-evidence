@@ -602,3 +602,50 @@ This explicit option sends the assessment and source material requested by the m
 Review format 1.1 links each reviewed assessment claim to recorded evidence IDs and source pages actually read for that workflow. Source references identify the page and line range returned by the source reader; they do not prove the model's interpretation. Evidence IDs are derived from recorded evidence entity links and risk proof, not inferred from matching text. A claim with no recorded evidence link remains visible in the human review queue. Proposed corrections use model-supplied issue keys to group related claim results; groups still require human verification. Review conclusions are separate from the assessment and do not automatically change it. The brief flags unresolved proposed corrections, and earlier review packages remain readable.
 
 Reviewed portable exports include `reconciled-assessment.json` and `reconciled-assessment.schema.json`. The versioned projection binds each claim/workflow pair to its original review item, evidence IDs and source references using hashes of the exact assessment and review. The `human_review` field is `required` for corrections, inconclusive items and items not reviewed, and `recommended` for source-supported items. The schema also allows `optional`, but the current generator does not assign it. `source_review_status` is initially `not_reviewed` until a separate source re-check is implemented. This projection does not re-check the source, accept a correction or record a human decision. Evidence entity links are associations and do not by themselves establish that an evidence record proves a claim. Earlier packages remain supported.
+
+### Risk-based test objectives for Testgap
+
+A portable insurer brief export also includes `test-objectives.json` and
+`test-objectives.schema.json`. Generate these for a current or older run with:
+
+```bash
+risk-evidence findings export --system crm-risk direct --brief \
+  --run RUN_ID --recipient "Example insurer" --output-dir ./exports
+unzip ./exports/crm-risk-RUN_ID-insurer.zip -d ./exports/crm-risk-RUN_ID
+```
+
+The extracted package includes `test-objectives.json` and its schema alongside the assessment and manifest. The JSON is a versioned interface for Testgap. Its `assessment_sha256` is the
+SHA-256 of the exact `assessment.json` bytes in the ZIP; system, run,
+assessment, producer and repository revisions identify its source. Repository
+commits do not establish that a dirty worktree matches that commit; consult the
+package manifest. Objective IDs and evidence IDs refer to that assessment;
+control source locations are included only when source locations were requested.
+
+An objective is a candidate statement of behavior to establish. A test case is
+an executable or manual procedure and its assertions. Evidence of a passing
+test additionally requires a trustworthy execution result for an identified
+revision and environment. This artifact supplies neither tests nor test results.
+
+The current generator uses selected risk observations and their triggered
+underwriting criteria, plus a conservative name match for identified approval,
+stop and permission controls. Expectations are proposed underwriting questions
+or inferred from an implementation claim; they are not verified requirements.
+A linked control is associated with the risk, and may not implement the
+particular expectation. This version does not extract documented requirements
+as a separate origin or cover every risk, control, action, or insurer question.
+Empty objectives mean no supported candidates were generated, not that the
+system has no risks or test gaps. Review scope, applicability, expected behavior,
+control links, and scenario categories before use. The brief limits the number
+of risk observations; consequently this artifact is not a comprehensive test
+plan. Findings and tests may also exist outside the inspected repositories.
+
+IDs are deterministic hashes of the system ID and either the source risk ID and
+criterion ID, or the control ID and criterion ID. List ordering and wording do
+not change IDs; changing the system, source IDs or criterion does. Upstream
+risk and control IDs may change across scans when discovery or matching changes;
+there is no semantic cross-run matching or guarantee that IDs survive renames,
+workflow splits, or control restructuring. Compare entity links and provenance,
+not IDs alone. Generation uses fixed templates and no additional model call.
+Historical ZIPs remain readable without this optional artifact; re-export an
+available run to generate it from its selected assessment. Review exported
+content before sharing, including free text and any requested source locations.

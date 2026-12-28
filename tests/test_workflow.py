@@ -490,7 +490,7 @@ class WorkflowTests(unittest.TestCase):
     def test_portable_insurer_export_destination_and_checksums(self):
         from zipfile import ZipFile
         from risk_evidence.contracts import digest, validate
-        from risk_evidence.insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, safe_repository_url
+        from risk_evidence.insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, OBJECTIVE_MEMBERS, safe_repository_url
         rid=self.index()["run_id"]; self.finish(rid)
         directory=self.root/"examples"
         result=self.inspect_cli("findings","export","direct","--brief","--recipient","Example insurer",
@@ -501,7 +501,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(),Path(result["registry_path"]).read_bytes())
         self.assertEqual(result["sha256"],digest(path.read_bytes()))
         with ZipFile(path) as z:
-            self.assertEqual(z.namelist(),list(BASE_MEMBERS+EXTRA_MEMBERS))
+            self.assertEqual(z.namelist(),list(BASE_MEMBERS+OBJECTIVE_MEMBERS+EXTRA_MEMBERS))
             manifest=validate("insurer-package-manifest",json.loads(z.read("manifest.json")))
             self.assertEqual(manifest["run_id"],rid)
             self.assertEqual(manifest["human_review"],"not_checked")
