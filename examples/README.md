@@ -2,16 +2,32 @@
 
 ## Current public assessment packages
 
-Four provisional, flow-first source assessments of real public agent repositories. Each package includes the insurer brief, structured assessment, targeted information requests, their schemas and a provenance/checksum manifest. These are machine-generated source observations, not underwriting decisions or production-control attestations.
+Four provisional, flow-first source assessments of real public agent repositories. Each package includes an insurer brief, an offline HTML view, a structured assessment, an automated source review, traceability records, information requests, schemas and a provenance/checksum manifest. These are machine-generated source observations, not underwriting decisions or production-control attestations.
 
 | System / repository | Focus | Functions / workflows | Observations / requests | Package |
 | --- | --- | ---: | ---: | --- |
-| [Airline customer service](https://github.com/openai/openai-cs-agents-demo) | FAQ, booking and simulated compensation | 4 / 5 | 11 / 14 | [Brief](public/reports/airline-risk/brief.md) · [JSON](public/reports/airline-risk/assessment.json) · [Requests](public/reports/airline-risk/information-request.md) · [Package](public/reports/airline-risk/README.md) |
-| [Executive assistant](https://github.com/langchain-ai/executive-ai-assistant) | Email triage/replies, scheduling and preference learning | 4 / 4 | 10 / 13 | [Brief](public/reports/executive-risk/brief.md) · [JSON](public/reports/executive-risk/assessment.json) · [Requests](public/reports/executive-risk/information-request.md) · [Package](public/reports/executive-risk/README.md) |
-| [Trading agent](https://github.com/isianioui/Alpaca-AI-Trading-Agent) | Stock/options orders, position exits and simulation | 5 / 4 | 12 / 15 | [Brief](public/reports/trading-risk/brief.md) · [JSON](public/reports/trading-risk/assessment.json) · [Requests](public/reports/trading-risk/information-request.md) · [Package](public/reports/trading-risk/README.md) |
-| [CRM / deal flow](https://github.com/bobaoxu2001/dealflow-ai-agent) | Customer context, opportunity analysis, CRM updates and retrieval | 4 / 3 | 12 / 15 | [Brief](public/reports/crm-risk/brief.md) · [JSON](public/reports/crm-risk/assessment.json) · [Requests](public/reports/crm-risk/information-request.md) · [Package](public/reports/crm-risk/README.md) |
+| [Airline customer service](https://github.com/openai/openai-cs-agents-demo) | FAQ, booking and simulated compensation | 4 / 5 | 11 / 14 | [HTML](public/reports/airline-risk/index.html) · [Brief](public/reports/airline-risk/brief.md) · [Review](public/reports/airline-risk/review.md) · [JSON](public/reports/airline-risk/assessment.json) · [Requests](public/reports/airline-risk/information-request.md) · [Package](public/reports/airline-risk/README.md) |
+| [Executive assistant](https://github.com/langchain-ai/executive-ai-assistant) | Email triage/replies, scheduling and preference learning | 4 / 4 | 11 / 14 | [HTML](public/reports/executive-risk/index.html) · [Brief](public/reports/executive-risk/brief.md) · [Review](public/reports/executive-risk/review.md) · [JSON](public/reports/executive-risk/assessment.json) · [Requests](public/reports/executive-risk/information-request.md) · [Package](public/reports/executive-risk/README.md) |
+| [Trading agent](https://github.com/isianioui/Alpaca-AI-Trading-Agent) | Stock/options orders, position exits and simulation | 5 / 5 | 12 / 15 | [HTML](public/reports/trading-risk/index.html) · [Brief](public/reports/trading-risk/brief.md) · [Review](public/reports/trading-risk/review.md) · [JSON](public/reports/trading-risk/assessment.json) · [Requests](public/reports/trading-risk/information-request.md) · [Package](public/reports/trading-risk/README.md) |
+| [CRM / deal flow](https://github.com/bobaoxu2001/dealflow-ai-agent) | Customer context, opportunity analysis, CRM updates and retrieval | 4 / 3 | 12 / 15 | [HTML](public/reports/crm-risk/index.html) · [Brief](public/reports/crm-risk/brief.md) · [Review](public/reports/crm-risk/review.md) · [JSON](public/reports/crm-risk/assessment.json) · [Requests](public/reports/crm-risk/information-request.md) · [Package](public/reports/crm-risk/README.md) |
 
-[Reviewed revisions and reproduction instructions](public/README.md). Counts describe recorded business jobs, workflow links and selected observations; they do not measure control effectiveness or risk severity.
+[Pinned revisions and reproduction instructions](public/README.md). Counts describe recorded business jobs, workflow links and selected observations; they do not measure control effectiveness or risk severity.
+
+## What is in each reviewed package?
+
+| File | What to use it for |
+| --- | --- |
+| `index.html` | Navigate the brief, automated review and information requests offline. |
+| `brief.md` | Read the workflow-oriented insurer brief, including selected risks and controls. |
+| `assessment.json` and `underwriting-brief.schema.json` | Inspect the structured assessment and its schema. The risk register is the `risks` array. |
+| `information-request.md`, `information-request.json` and `information-request.schema.json` | Review open questions and requested deployment or business evidence. |
+| `review.md` and `review.json` | Inspect the model-assisted source review, proposed corrections and human-review questions. |
+| `reconciled-assessment.json` and `reconciled-assessment.schema.json` | Follow claim-to-review, evidence ID and source-reference links using the versioned traceability contract. |
+| `README.md`, `manifest.json` and `manifest.schema.json` | Understand package scope and provenance and verify the included file hashes. |
+
+The automated reviewer reads source and provides its opinion in `review.json`. `source_review_status: not_reviewed` refers to the separate reconciliation re-check, which is not implemented; it does not mean the automated review did not read source. `human_review` is a recommendation, not confirmation of completed human review. Evidence links and references to source pages are not independent proof of the model's conclusions.
+
+A basic direct export has fewer files. To include the automated review, HTML view and traceability model, add `--automated-review` to a brief export. That option makes paid API calls; a basic export of an existing snapshot does not.
 
 ## Fast path: two commands per repository
 
@@ -203,7 +219,7 @@ Preview the concise underwriting summary with `risk-evidence assessment brief --
 
 ## Refresh the four public packages
 
-Use the latest accepted snapshots without another scan or API call. A timestamped output directory preserves earlier ZIPs.
+The following creates basic packages from the latest accepted snapshots without another scan or API call. To reproduce the reviewed package contents shown above, add `--automated-review --provider openai --model gpt-6.1-terra --max-requests 30 --max-input-chars 12000000` to the export command; the review makes paid API calls. A timestamped output directory preserves earlier ZIPs.
 
 ```sh
 OUTPUT="./risk-evidence-output/$(date +%Y%m%d-%H%M%S)"
@@ -214,16 +230,19 @@ for SYSTEM in airline-risk executive-risk trading-risk crm-risk; do
 done
 ```
 
-After inspecting the packages and confirming they contain only information intended for public sharing, extract their files per system:
+After checking all four ZIPs for integrity and confirming that their contents are suitable for public sharing, move the existing directories aside and extract each package into an empty directory:
 
 ```sh
+BACKUP="./risk-evidence-output/examples-backup-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BACKUP"
 for SYSTEM in airline-risk executive-risk trading-risk crm-risk; do
   DEST="examples/public/reports/$SYSTEM"
+  if [ -d "$DEST" ]; then mv "$DEST" "$BACKUP/$SYSTEM"; fi
   mkdir -p "$DEST"
-  unzip -o "$OUTPUT/$SYSTEM.zip" -d "$DEST"
+  unzip "$OUTPUT/$SYSTEM.zip" -d "$DEST"
 done
 ```
 
-`unzip -o` replaces matching example files but does not remove files from an older package. When formats differ, move the old directory aside and extract into an empty directory so no stale files are left behind. Keep each package intact so its manifest checksums remain valid. Review any changed counts or source revisions and update both READMEs. The direct ZIP explicitly records that human review has not been performed; the optional approval workflow is not required for this local export. For the available output types and their meanings, see [How to read a package](public/README.md#how-to-read-a-package).
+Keep each package intact so its manifest checksums remain valid. An empty destination avoids retaining stale files when the package format changes. Check changed counts and source revisions in this README, the [public examples README](public/README.md) and the [main README](../README.md). Direct export does not establish human review or approval.
 
 A healthcare source scan is a possible additional demonstration, but no healthcare package is currently included here.
