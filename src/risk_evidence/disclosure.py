@@ -108,7 +108,15 @@ def review(w,pid):
             validate(contract,payload)
             from .brief_workflows import validate_links
             validate_links(payload)
-            require(z.read("brief.md").decode("utf-8")==render(payload,portable=portable),"Brief and JSON differ")
+            actual_brief=z.read("brief.md").decode("utf-8")
+            expected_briefs=[render(payload,portable=portable)]
+            if version in ("1.3", "1.4"):
+                # Previously generated packages bind their exact bytes to the
+                # approval hash; renderer-only changes must not invalidate them.
+                from .brief_render_legacy import render_original, render_compact
+                expected_briefs.extend((render_original(payload,portable=portable),
+                                        render_compact(payload,portable=portable)))
+            require(actual_brief in expected_briefs,"Brief and JSON differ")
             require(__import__("json").loads(z.read("underwriting-brief.schema.json"))==schema(contract),"Disclosure schema differs")
             if not old:
                 request_contract="information-request" if version in ("1.3","1.4") else "information-request-v1.0"

@@ -105,6 +105,13 @@ class FlowFirstTests(unittest.TestCase):
             self.assertEqual(len(information_request.build(doc,[],brief["functions"])),3)
             package=disclosure.prepare_brief(w,self.rid,"Test insurer",True)
             reviewed=disclosure.review(w,package["package_id"])
+            # Existing packages retain their exact rendered bytes across layout changes.
+            from unittest.mock import patch
+            from risk_evidence.brief_render_legacy import render_original, render_compact
+            for old_renderer in (render_original, render_compact):
+                with patch("risk_evidence.underwriting.render", old_renderer):
+                    old_package=disclosure.prepare_brief(w,self.rid,"Test insurer",True)
+                self.assertEqual(disclosure.review(w,old_package["package_id"])["payload"]["run_id"],self.rid)
             from risk_evidence.utility_report import markdown_utility
             display=markdown_utility("export","Review package",reviewed)
             self.assertIn("# Disclosure review",display)

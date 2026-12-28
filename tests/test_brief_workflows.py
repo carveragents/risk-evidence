@@ -1,11 +1,44 @@
 """Workflow linkage and source-confidence contract tests (no model calls)."""
 import copy
+import json
+from pathlib import Path
 import unittest
-from risk_evidence.brief_workflows import evidence_confidence, workflow_links, claims, validate_links, RUBRIC
+from risk_evidence.brief_workflows import evidence_confidence, workflow_links, claims, validate_links, render, RUBRIC
 from risk_evidence.contracts import EvidenceError
+from risk_evidence.findings_markdown import plain
 
 
 class BriefWorkflowTests(unittest.TestCase):
+    def test_overview_uses_recorded_links_and_keeps_full_details(self):
+        path = Path(__file__).resolve().parents[1] / "examples/public/reports/trading-risk/assessment.json"
+        brief = json.loads(path.read_text())
+        text = render(brief, portable=True)
+        self.assertLess(text.index("## Assessment at a glance"), text.index("## Business functions and workflows"))
+        self.assertIn("| Type | Item | Detail |", text)
+        self.assertIn("## Risk register", text)
+        self.assertIn("## Control register", text)
+        self.assertIn("## Information request", text)
+        for risk in brief["risks"]:
+            self.assertIn(risk["id"], text)
+        self.assertIn("insurance materiality not established", text)
+        self.assertIn("applicability to the workflow is not established", text)
+        for control in brief["controls"]:
+            for limitation in control["limitations"]:
+                self.assertIn(plain(limitation), text)
+        for function in brief["function_assessments"]:
+            for workflow in function["workflows"]:
+                name=next(f["name"] for f in brief["functions"] if f["id"]==function["function_id"])
+                self.assertIn("#### "+plain(name), text)
+
+    def test_diagram_sanitizes_untrusted_names(self):
+        path = Path(__file__).resolve().parents[1] / "examples/public/reports/trading-risk/assessment.json"
+        brief = json.loads(path.read_text())
+        brief["functions"][0]["name"] = 'Name"] --> X["injected\nclick X "https://example.com"'
+        text = render(brief, portable=True)
+        diagram=text.split("```mermaid",1)[1].split("```",1)[0]
+        self.assertNotIn('click X "', diagram)
+        self.assertNotIn('--> X[', diagram)
+
     def test_confidence_requires_matching_source_and_distinguishes_test_definitions(self):
         def source(path, **kwargs):
             return {"source_id":"repo", "path":path, "content_hash":"a"*64,

@@ -116,132 +116,148 @@ def validate_links(brief):
 
 
 def render(brief, *, private=False, portable=False):
-    from .information_request import document, section
+    """Present recorded relationships by workflow without inventing links."""
+    import re
     from .flow_risk import MAPPING_UNAVAILABLE
-    names = {k: {r["id"]: r for r in brief[k]} for k in
-             ("functions","agents","workflows","capabilities","controls","risks")}
-    def score(row):
-        return f"{row['confidence']['score']}/3"
+
+    names = {key: {row["id"]: row for row in brief[key]} for key in
+             ("functions", "agents", "workflows", "capabilities", "controls", "risks")}
+    control_ids = {row["id"]: f"C{i}" for i, row in enumerate(brief["controls"], 1)}
+    risk_ids = {row["id"]: f"R{i}" for i, row in enumerate(brief["risks"], 1)}
+    request_ids = {row["id"]: f"Q{i}" for i, row in enumerate(brief["requests"], 1)}
+
     def label(value):
-        return plain(value.replace("_"," "))
-    def control(c):
-        state=label(c.get("implementation_state","unknown"))
-        if c.get("implementation_state")=="implemented" and c.get("enforcement")=="prompt":
-            state="prompt guidance present (not a hard control)"
-        return (f"- **{plain(c['name'])}** — {state} / "
-                f"{label(c.get('enforcement','unknown'))}; confidence {score(c)}. "
-                + plain(c.get("description","")) +
-                (" **Limitations:** "+plain("; ".join(c["limitations"])) if c.get("limitations") else ""))
-    def capability(a):
-        return (f"- **{plain(a['name'])}** — {label(a.get('effect','unknown'))}; "
-                f"{label(a.get('autonomy','unknown'))}; confidence {score(a)}. "
-                + (f"Target: {plain(a['target'])}. " if a.get("target") else "")
-                + plain(a.get("description","")))
-    def risk(r):
-        u=r["underwriting"]
-        classification = ("Classification pending — underwriting inquiry" if u["classification_method"]=="conservative_default"
-                          else LABELS[u["classification"]])
-        return [
-            f"- **{plain(r['title'])}** ({classification}; source confidence {score(r)}; review priority {label(r['review_priority'])}).",
-            f"  - Observation: {plain(r['observation'])}",
-            f"  - Conditional exposure: {plain(r['conditional_consequence'])} (exposure confidence 0/3; insurance materiality not established).",
-        ]
-    lines=["# AI risk evidence — underwriting brief","",
-           f"**System:** {plain(brief['system_id'])} · **Run:** {plain(brief['run_id'])} · **Assessment:** {plain(brief['assessment_id'])}",
-           f"**Snapshot:** {label(brief['snapshot_status'])} · **Method:** {label(brief['mode'])} · **Catalog:** {plain(brief['catalog_version'])}",
-           "", "Private review draft." if private else "Prepared for "+plain(brief["recipient"] or "review")+(". Review before sharing." if portable else ". Share only after approval of the exact package."),
-           "Machine-generated source assessment; no human verification, test execution, production certification or underwriting decision.","",
-           "## Scope and summary","","| Scope | Coverage |","|---|---|"]
-    for s in brief["scope_summary"]:
-        lines.append(f"| {label(s['scope'])} | {label(s['state'])} |")
-    failures=sum(r["underwriting"]["classification"]==FAILURE for r in brief["risks"])
-    pending=sum(r["underwriting"]["classification_method"]=="conservative_default" for r in brief["risks"])
-    lines += ["",f"{len(brief['functions'])} business functions · {len(brief['workflows'])} workflows · {len(brief['capabilities'])} capabilities · {len(brief['controls'])} recorded controls.",
-              f"{len(brief['risks'])} selected observations out of {brief['available_risk_observations']} available: {failures} source-supported failure hypotheses, {len(brief['risks'])-failures-pending} underwriting inquiries, {pending} awaiting explicit classification.",
-              "Review priority is not loss severity. Unlisted controls or risks are not proof of absence.","",
-              "**Source revisions:**"]
-    for s in brief["sources"]:
-        lines.append(f"- {plain(s['id'])}: {s['commit'] or 'local bytes'} ({s['indexed_files']} indexed files)")
-    lines += ["", "**Stage coverage:** "+plain("; ".join(f"{s['stage']}: {s['status']}" for s in brief["stage_coverage"])),
-              "", "### Workflow at a glance", "",
-              "| Business function / workflow | Capabilities | Direct controls | Selected observations |",
-              "|---|---:|---:|---:|"]
-    for f in brief["function_assessments"]:
-        fn=names["functions"][f["function_id"]]["name"]
-        for w in f["workflows"]:
-            wf=names["workflows"][w["workflow_id"]]["name"]
-            lines.append(f"| {plain(fn)} / {plain(wf)} | {len(w['capability_ids'])} | {len(w['direct_control_ids'])} | {len(w['risk_ids'])} |")
-        if not f["workflows"]:
-            lines.append(f"| {plain(fn)} / not mapped | — | — | — |")
-    lines += ["","Counts are recorded links, not assurance or completeness; shared items may appear in more than one workflow.",
-              "", "### Evidence confidence", "",
-              "Ordinal evidence-support score per source claim; not a probability, severity or guarantee of correctness. A code reference does not verify that a control works."]
-    lines += [f"- **{k}/3:** {v}" for k,v in RUBRIC.items()]
-    if brief.get("schema_version")=="1.4":
-        q=brief["evidence_quality"]
-        lines += ["","## Evaluation evidence consistency","",
-                  f"Recognized {q['recognized_report_count']} stored evaluation reports and {q['recognized_comparison_count']} comparisons. {len(q['observations'])} discrepancy/discrepancies recorded.",
-                  "These are deterministic checks of stored claims and identifiers, not execution or certification. No discrepancy does not establish sound evaluation evidence.",""]
-        for o in q["observations"]:
-            lines += [f"- **{plain(o['title'])}** — source confidence {o['confidence']['score']}/3. {plain(o['observation'])}",
-                      f"  - Evidence to request: {plain(o['follow_up'])}"]
-            for ref in o["sources"]:
-                lines.append(f"  - {plain(ref['source_id'])}: {plain(ref['path'])}:{ref['line_start']}–{ref['line_end']}")
-        lines += ["- "+plain(l) for l in q["limitations"]]
-    lines += ["","## Business functions and workflows","",
-              "Capabilities describe possible source behavior and autonomy, not effective deployment permissions. Direct controls target the workflow or one of its mapped actions; broader controls target its function or agents, without proving enforcement on this path. Prompt guidance is not a hard guardrail. Shared observations are listed in each affected workflow; full details appear at their first occurrence."]
-    used={k:{} for k in ("capabilities","controls","risks")}
-    def rows(key,ids,formatter,where):
-        out=[]
-        for i in ids:
-            item=names[key][i]
-            if i in used[key]:
-                title=item["title"] if key=="risks" else item["name"]
-                out.append(f"- **{plain(title)}** — shared observation; source confidence {score(item)}. See {plain(used[key][i])} for details.")
-            else:
-                used[key][i]=where
-                out.extend(formatter(item) if key=="risks" else [formatter(item)])
-        return out
-    for f in brief["function_assessments"]:
-        fn=names["functions"][f["function_id"]]
-        lines += ["",f"### {plain(fn['name'])}","",f"{plain(fn.get('description',''))} (source confidence {score(fn)})."]
-        if not f["workflows"]:
-            lines += ["","No workflow mapped in this scan; this is a discovery gap."]
-        for w in f["workflows"]:
-            wf=names["workflows"][w["workflow_id"]]
-            lines += ["",f"#### {plain(wf['name'])}","",f"{plain(wf.get('description',''))} (source confidence {score(wf)}).",
-                      "**Agents/applications:** "+plain(", ".join(names["agents"][i]["name"]+" ("+score(names["agents"][i])+")" for i in wf.get("agent_ids",[]) if i in names["agents"]) or "Not mapped"),"",
-                      "**Capabilities and authority**",""]
-            lines += rows("capabilities",w["capability_ids"],capability,wf["name"]) or ["- No capability mapped to this workflow; not an absence finding."]
-            lines += ["","**Directly mapped controls**",""]
-            lines += rows("controls",w["direct_control_ids"],control,wf["name"]) or ["- No directly mapped control in this scan; enforcement unknown."]
-            if w["broader_control_ids"]:
-                lines += ["","**Broader function/agent controls (workflow applicability not established)**",""]
-                lines += rows("controls",w["broader_control_ids"],control,wf["name"])
-            lines += ["","**Issues and conditional risk**",""]
-            lines += rows("risks",w["risk_ids"],risk,wf["name"]) or ["- No selected issue linked to this workflow; this is not a clean bill of health."]
-        if any(f[k] for k in ("unallocated_capability_ids","unallocated_control_ids","unallocated_risk_ids")):
-            lines += ["","#### Function-level observations (workflow not allocated)",""]
-            for key,formatter in (("capabilities",capability),("controls",control),("risks",risk)):
-                ids=f["unallocated_"+(key[:-1] if key!="capabilities" else "capability")+"_ids"]
-                lines += rows(key,ids,formatter,fn["name"]+" — function-level observations")
-    if any(set(names[k])-set(used[k]) for k in used):
-        lines += ["","## Observations without a function/workflow attribution","",
-                  "Retained separately rather than assuming an association."]
-        for key,formatter in (("capabilities",capability),("controls",control),("risks",risk)):
-            lines += rows(key,[i for i in names[key] if i not in used[key]],formatter,"Observations without a function/workflow attribution")
-    lines += [""]+section(document(brief),compact=True)
-    lines += ["","## Appendix — source evidence and insurer criteria","",
-              "Criterion references indicate possible relevance, not tested control effectiveness or compliance."]
+        return plain(str(value).replace("_", " "))
+
+    def refs(ids, mapping):
+        return ", ".join(mapping[i] for i in ids if i in mapping) or "None linked"
+
+    def titles(ids, collection):
+        return "; ".join(names[collection][i]["name"] for i in ids if i in names[collection]) or "Not mapped"
+
+    def diagram_label(value):
+        # Source names are untrusted: do not allow Mermaid syntax or directives.
+        cleaned = re.sub(r"[^\w\s().,/-]", " ", str(value), flags=re.UNICODE)
+        return " ".join(cleaned.split())[:100] or "Unnamed"
+
+    notice = ("Private review draft." if private else
+              "Prepared for " + plain(brief["recipient"] or "review") +
+              (". Review before sharing." if portable else ". Share only after approval of the exact package."))
+    lines = ["# AI risk evidence — underwriting brief", "",
+             f"**System:** {plain(brief['system_id'])} · **Run:** {plain(brief['run_id'])} · **Assessment:** {plain(brief['assessment_id'])}",
+             f"**Snapshot:** {label(brief['snapshot_status'])} · **Method:** {label(brief['mode'])} · **Catalog:** {plain(brief['catalog_version'])}", "",
+             notice, "",
+             "> **Reading this brief:** This machine-generated, source-scoped assessment is not independently verified. Production behavior, control effectiveness and insurability are not established.", "",
+             "## Assessment at a glance", "", "| Assessment scope | Coverage |", "|---|---|"]
+    for scope in brief["scope_summary"]:
+        lines.append(f"| {label(scope['scope'])} | {label(scope['state'])} |")
+    lines += ["", f"**Coverage:** {len(brief['functions'])} business functions · {len(brief['workflows'])} workflows · {len(brief['risks'])} selected observations out of {brief['available_risk_observations']} available · {len(brief['requests'])} information requests.",
+              "Review priority is not loss severity; insurance materiality not established. Missing evidence or a missing link does not establish absence.", "",
+              "## Source-derived workflow map", "",
+              "Recorded business-function-to-workflow links, not a verified production architecture or execution sequence."]
+    # Limit diagram size; tables below always retain every workflow and link.
+    functions, workflows = brief["functions"], brief["workflows"]
+    if functions and workflows and len(functions) <= 5 and len(workflows) <= 5:
+        lines += ["", "```mermaid", "flowchart TB"]
+        for i, function in enumerate(functions, 1):
+            lines.append(f'    F{i}["{diagram_label(function["name"])}"]')
+        for i, workflow in enumerate(workflows, 1):
+            lines.append(f'    W{i}["{diagram_label(workflow["name"])}"]')
+        wf_indexes = {workflow["id"]: i for i, workflow in enumerate(workflows, 1)}
+        fn_indexes = {function["id"]: i for i, function in enumerate(functions, 1)}
+        for function in brief["function_assessments"]:
+            for workflow in function["workflows"]:
+                lines.append(f"    F{fn_indexes[function['function_id']]} --> W{wf_indexes[workflow['workflow_id']]}")
+        lines.append("```")
+    else:
+        lines += ["", "Diagram omitted for this scope; recorded links are listed in the workflow sections below."]
+
+    lines += ["", "## Business functions and workflows", "",
+              "Direct controls target a workflow or a mapped capability. Broader controls target a function or agent; their applicability to the workflow is not established. Control and risk references point to the registers below."]
+    linked = {key: set() for key in ("capabilities", "controls", "risks")}
+    for wf in workflows:
+        links = [(names["functions"][f["function_id"]], w)
+                 for f in brief["function_assessments"] for w in f["workflows"]
+                 if w["workflow_id"] == wf["id"]]
+        lines += ["", f"### {plain(wf['name'])}", "",
+                  f"**Agents/applications:** {plain(titles(wf.get('agent_ids', []), 'agents'))}", "",
+                  plain(wf.get("description", ""))]
+        if not links:
+            lines += ["", "No business function linked to this workflow."]
+        for function, workflow in links:
+            lines += ["", f"#### {plain(function['name'])}", "", "| Type | Item | Detail |", "|---|---|---|"]
+            for i in workflow["capability_ids"]:
+                capability = names["capabilities"][i]
+                lines.append(f"| Capability | {plain(capability['name'])} | Autonomy: {label(capability.get('autonomy', 'unknown'))} |")
+                linked["capabilities"].add(i)
+            for key, kind in (("direct_control_ids", "Direct control"), ("broader_control_ids", "Broader control")):
+                for i in workflow[key]:
+                    lines.append(f"| {kind} | {plain(names['controls'][i]['name'])} | {control_ids[i]} |")
+                    linked["controls"].add(i)
+            for i in workflow["risk_ids"]:
+                lines.append(f"| Risk | {plain(names['risks'][i]['title'])} | {risk_ids[i]} |")
+                linked["risks"].add(i)
+            if not any(workflow[k] for k in ("capability_ids", "direct_control_ids", "broader_control_ids", "risk_ids")):
+                lines.append("| — | No linked items recorded | — |")
+    for function in brief["function_assessments"]:
+        if not function["workflows"]:
+            lines += ["", f"### {plain(names['functions'][function['function_id']]['name'])}", "", "No workflow mapped in this scan; this is a discovery gap."]
+        for key, collection in (("unallocated_capability_ids", "capabilities"), ("unallocated_control_ids", "controls"), ("unallocated_risk_ids", "risks")):
+            for i in function[key]:
+                row = names[collection][i]
+                title = row["title"] if collection == "risks" else row["name"]
+                lines += ["", f"- **{plain(names['functions'][function['function_id']]['name'])} — {plain(title)}:** recorded at function level; no workflow link established."]
+
+    lines += ["", "## Risk register", "",
+              "Associations are recorded links. Consequences are conditional; priority is not severity, and evidence support is not loss probability.", "",
+              "| ID / priority | Risk and source observation | Conditional consequence | What to confirm |", "|---|---|---|---|"]
+    for risk in brief["risks"]:
+        u = risk["underwriting"]
+        classification = ("Classification pending — underwriting inquiry" if u["classification_method"] == "conservative_default" else LABELS[u["classification"]])
+        related = [request_ids[q["id"]] for q in brief["requests"] if risk["id"] in q["risk_ids"]]
+        observation = (f"**{plain(risk['title'])}** — {plain(risk['observation'])} "
+                       f"Functions: {plain(titles(risk['function_ids'], 'functions'))}. "
+                       f"Workflows: {plain(titles(risk['workflow_ids'], 'workflows'))}. "
+                       f"{plain(classification)}; source support {risk['confidence']['score']}/3; ID {plain(risk['id'])}.")
+        follow_up = plain(risk["follow_up"]) + " Requests: " + (", ".join(related) if related else "No request linked") + "."
+        lines.append(f"| {risk_ids[risk['id']]} / {label(risk['review_priority'])} | {observation} | {plain(risk['conditional_consequence'])} | {follow_up} |")
+    if not brief["risks"]:
+        lines.append("| — | No observations selected | This does not establish absence of risk. | — |")
+
+    lines += ["", "## Control register", "",
+              "All recorded limitations are included. An implemented control is not proof of deployment, applicability on every route, or effectiveness. Prompt guidance is not a hard enforcement boundary."]
+    for control in brief["controls"]:
+        state = control.get("implementation_state", "unknown")
+        if state == "implemented" and control.get("enforcement") == "prompt":
+            state = "prompt guidance present"
+        mapping = " · **Workflow mapping:** not established" if control["id"] not in linked["controls"] else ""
+        lines += ["", f"### {control_ids[control['id']]} — {plain(control['name'])}", "",
+                  f"**Recorded state:** {label(state)} · **Enforcement:** {label(control.get('enforcement', 'unknown'))} · **Evidence support:** {control['confidence']['score']}/3{mapping} · **ID:** {plain(control['id'])}", "",
+                  plain(control.get("description", "")), "", "**Recorded limitations:**"]
+        lines += ["- " + plain(item) for item in control.get("limitations", [])] or ["- None recorded; this does not establish that there are no limitations."]
+    unlinked_caps = [row for row in brief["capabilities"] if row["id"] not in linked["capabilities"]]
+    if unlinked_caps:
+        lines += ["", "## Capabilities without workflow attribution", "", "These do not have a recorded workflow link."]
+        lines += [f"- **{plain(row['name'])}** — {plain(row.get('description', ''))}" for row in unlinked_caps]
+    lines += ["", "## Information request", "",
+              "The standalone information request contains full questions, candidate artifacts, rationale and response guidance.", "",
+              "| ID | Priority / scope | Related observations | Suggested respondent |", "|---|---|---|---|"]
+    for request in brief["requests"]:
+        lines.append(f"| {request_ids[request['id']]} ({plain(request['id'])}) | {label(request['priority'])} / {label(request['scope'])} | {refs(request['risk_ids'], risk_ids)} | {plain(request['suggested_owner_role'])} |")
+    lines += ["", "## Scope and evidence notes", "",
+              "**Evidence confidence:** 0 unassessed; 1 limited or indirect; 2 source-anchored; 3 independently corroborated (not assigned by the source-only assessment). This is not control effectiveness or loss probability.",
+              "**Source revisions:** " + plain("; ".join(s["id"] + ": " + str(s["commit"] or "local bytes") for s in brief["sources"])),
+              "**Stage coverage:** " + plain("; ".join(s["stage"] + ": " + s["status"] for s in brief["stage_coverage"])),
+              "Criterion links indicate possible relevance, not assessed compliance."]
     if MAPPING_UNAVAILABLE in brief["limitations"]:
-        lines += ["**Criteria mapping unavailable.** Source observations and information requests are retained."]
-    for r in brief["risks"]:
-        lines += ["",f"**{plain(r['title'])}** — {plain(r['id'])}",
-                  "Criteria: "+(plain("; ".join(c["signal_id"]+" ["+", ".join(c["reference_codes"])+"]" for c in r["triggered_criteria"])) or "Not mapped.")]
-        for p in r["proof"]:
-            lines.append(f"- Evidence: {plain(p['evidence_id'])} ({plain(', '.join(p['classification']))})")
-            for loc in p["locations"]:
-                lines.append(f"  - {plain(loc['source_id'])}: {plain(loc['path'])}"+(f":{loc['line_start']}–{loc['line_end']}" if "line_start" in loc and "line_end" in loc else ""))
-    lines += ["","Capability, control and topology claim references and confidence rationales are available in the matching JSON. Source locations are included only when selected for disclosure.","","## Limitations",""]
-    lines += ["- "+plain(l) for l in brief["limitations"]]
-    return "\n".join(lines)+"\n"
+        lines.append("**Criteria mapping unavailable.** Source observations and information requests are retained.")
+    lines += ["", "**Assessment limitations:**"] + ["- " + plain(item) for item in brief["limitations"]]
+    if brief.get("schema_version") == "1.4":
+        quality = brief["evidence_quality"]
+        lines += ["", "## Evaluation evidence consistency", "",
+                  f"Recognized {quality['recognized_report_count']} stored reports and {quality['recognized_comparison_count']} comparisons; {len(quality['observations'])} discrepancies. No discrepancy does not establish evidence integrity."]
+        for item in quality["observations"]:
+            lines.append(f"- **{plain(item['title'])}** — {plain(item['observation'])} Follow up: {plain(item['follow_up'])}")
+        lines += ["- " + plain(item) for item in quality["limitations"]]
+    lines += ["", "Detailed source anchors, confidence rationales, criterion links, stable IDs and structured relationships are preserved in the matching assessment JSON. Full questions are in the information request.", ""]
+    return "\n".join(lines)
