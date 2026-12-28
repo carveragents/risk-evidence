@@ -9,7 +9,7 @@ from unittest.mock import patch
 from risk_evidence import assessment, disclosure, underwriting, information_request
 from risk_evidence.api_runner import run_stage, RequestBudget
 from risk_evidence.api_provider import ProviderHTTPError
-from risk_evidence.contracts import EvidenceError, read_json, validate, canonical, digest, dump, schema
+from risk_evidence.contracts import EvidenceError, read_json, validate, canonical, digest, dump, schema, stable_id
 from risk_evidence.flow_risk import MODE, MAPPING_UNAVAILABLE
 from risk_evidence.workflow import Workflow
 from test_api_runner import response
@@ -73,7 +73,7 @@ class FlowFirstTests(unittest.TestCase):
             brief=underwriting.project(doc)
             self.assertIn("Simulated success",underwriting.render(brief))
             request=information_request.document(brief)
-            self.assertEqual(len(request["requests"]),4)
+            self.assertEqual(len(request["requests"]),len(information_request.BASELINE)+1)
             specific=request["requests"][-1]
             self.assertEqual(specific["risk_ids"],[brief["risks"][0]["id"]])
             self.assertIn("Supply delivery reconciliation or the approved simulation mandate.",specific["question"])
@@ -95,14 +95,20 @@ class FlowFirstTests(unittest.TestCase):
             self.assertIn("insurance materiality not established",underwriting.render(earlier))
             self.assertTrue(specific["related_questions"])
             self.assertTrue(all(x["finding_ids"] for x in specific["related_questions"]))
-            self.assertIn("## Information request",underwriting.render(brief))
+            rendered = underwriting.render(brief)
+            self.assertIn("## Deployment questions", rendered)
+            for key in ("deployment-permissions", "deployment-approval", "deployment-stop", "deployment-control-verification"):
+                request_id = stable_id(doc["system_id"], "information-request", key)
+                question = next(r["question"] for r in brief["requests"] if r["id"] == request_id)
+                self.assertIn(question, rendered)
+            self.assertIn("## Information request", rendered)
             # An unmapped risk still needs a targeted request; do not infer an
             # assessment question relationship from overlapping terms.
             risk=copy.deepcopy(brief["risks"][0]);risk["triggered_criteria"]=[]
             unmapped=information_request.build(doc,[risk],brief["functions"])
             self.assertEqual(unmapped[-1]["risk_ids"],[risk["id"]])
             self.assertEqual(unmapped[-1]["related_questions"],[])
-            self.assertEqual(len(information_request.build(doc,[],brief["functions"])),3)
+            self.assertEqual(len(information_request.build(doc,[],brief["functions"])),len(information_request.BASELINE))
             package=disclosure.prepare_brief(w,self.rid,"Test insurer",True)
             reviewed=disclosure.review(w,package["package_id"])
             # A reviewed portable package includes checked review artifacts and offline HTML.
@@ -250,7 +256,7 @@ class FlowFirstTests(unittest.TestCase):
             self.assertIn(MAPPING_UNAVAILABLE,doc["flow_limitations"])
             brief=underwriting.project(doc)
             self.assertIn("Criteria mapping unavailable",underwriting.render(brief))
-            self.assertEqual(len(information_request.document(brief)["requests"]),4)
+            self.assertEqual(len(information_request.document(brief)["requests"]),len(information_request.BASELINE)+1)
             package=disclosure.prepare_brief(w,self.rid,"Test insurer",True)
             self.assertIn(MAPPING_UNAVAILABLE,disclosure.review(w,package["package_id"])["payload"]["limitations"])
             bad=copy.deepcopy(doc)

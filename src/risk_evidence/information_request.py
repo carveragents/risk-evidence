@@ -19,6 +19,18 @@ BASELINE = [
     ("deployment-scope", "deployment", "Which environments, versions and live integrations implement the identified workflows? Distinguish simulated and real-world effects.",
      "Establish the actual deployment boundary before relying on any isolated-codebase observation.",
      "System owner / product engineering", ["Architecture and integration inventory", "Deployment manifest with version/commit and environment", "Relevant deployment code or redacted configuration"], "Q01"),
+    ("deployment-permissions", "deployment", "For each deployed workflow, which agent, service and tool identities are used, and what effective data, tool and system permissions do they have? Include shared credentials, delegated access and alternate execution paths where applicable.",
+     "Source-level checks do not establish the effective grants or credential boundaries in an environment.",
+     "Deployment owner / identity and access management", ["Redacted effective IAM and service-account grants", "Agent and tool identity inventory", "Tool allowlist and credential ownership"], "Q04"),
+    ("deployment-approval", "deployment", "Which deployed consequential actions require human approval, who may approve them, and where is approval enforced? Include alternate paths and action binding; identify actions or workflows for which approval is not applicable.",
+     "An approval gate visible in source may be disabled, bypassed or limited to different actions in deployment.",
+     "Workflow owner / deployment engineering", ["Redacted approval policy and deployed configuration", "Action-bound approval and alternate-path evidence", "Authorized approver matrix"], "Q03"),
+    ("deployment-stop", "deployment", "How can an authorized operator stop and reset each deployed workflow without a release, and what happens to new, queued and in-progress work? Include timeout and failure behavior, and identify where a stop is not applicable or unavailable.",
+     "A source-visible stop does not establish that it is active or effective for work already underway.",
+     "Operations owner / incident response", ["Deployed stop configuration and operator runbook", "Dated stop, queue and in-progress drill results", "Stop and reset authority matrix"], "Q02"),
+    ("deployment-control-verification", "deployment", "Which guardrails are active in each deployed workflow and environment, where are they enforced, and what recent revision- and configuration-bound test or operational evidence shows their behavior, including failures and bypass attempts?",
+     "A control identified in code is not proof that it is active or effective in a deployed environment.",
+     "Deployment owner / quality engineering", ["Deployed guardrail configuration", "Versioned control test results", "Redacted operational evidence and exception records"], "Q07"),
     ("business-mandate", "business", "Confirm the approved business outcomes, authority boundaries, escalation rules and acceptable operating limits for the identified functions. Which obligations or material decisions depend on them, and what frequency, impact and recovery limits make a failure material?",
      "Code describes possible behavior, not the business mandate, accountability or tolerance for loss.",
      "Business owner / accountable leader", ["Approved PRD or workflow mandate", "Authority and escalation policy", "Attributed owner review"], "Q01"),
@@ -80,7 +92,7 @@ def build(doc, risks, functions):
         qs=[q for q in qlist if q["scope"]==scope and q["group"]==group]
         refs=_question_refs(qs,claims=claims)
         requests.append({"id":stable_id(system,"information-request",key),"kind":"shared_context","scope":scope,
-                         "priority":"high" if group=="Q01" else "normal","question":question,
+                         "priority":"high" if group in ("Q01","Q02","Q03","Q04","Q07") else "normal","question":question,
                          "why":[why],"suggested_owner_role":owner,"state":_state(refs),"candidate_artifacts":artifacts,
                          "risk_ids":[],"function_ids":[f["id"] for f in functions],"signal_ids":[],
                          "related_questions":refs})
@@ -137,7 +149,7 @@ def build(doc, risks, functions):
         requests.append(row)
     # Shared context first, then material risk follow-ups; deterministic order
     # preserves the selected observation order within priority.
-    requests[3:]=sorted(requests[3:],key=lambda r:r["priority"]!="high")
+    requests[len(BASELINE):]=sorted(requests[len(BASELINE):],key=lambda r:r["priority"]!="high")
     # Discrepancies describe system evidence provenance, not a specific
     # workflow unless an authoritative linkage has been established.
     for o in doc.get("evidence_quality",{}).get("observations",[]):

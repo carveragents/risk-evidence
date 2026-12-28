@@ -239,6 +239,19 @@ def render(brief, *, private=False, portable=False):
     if unlinked_caps:
         lines += ["", "## Capabilities without workflow attribution", "", "These do not have a recorded workflow link."]
         lines += [f"- **{plain(row['name'])}** — {plain(row.get('description', ''))}" for row in unlinked_caps]
+    # Older packages must retain their original bytes. New briefs include the
+    # deployment questions themselves, not just an index into another file.
+    from .contracts import stable_id
+    deployment_keys = ("deployment-permissions", "deployment-approval", "deployment-stop", "deployment-control-verification")
+    by_request_id = {row["id"]: row for row in brief["requests"]}
+    deployment_requests = [by_request_id[stable_id(brief["system_id"], "information-request", key)]
+                           for key in deployment_keys
+                           if stable_id(brief["system_id"], "information-request", key) in by_request_id]
+    if deployment_requests:
+        lines += ["", "## Deployment questions", "",
+                  "Answer for each applicable workflow and environment. These questions do not establish whether a control is present or effective.", ""]
+        for request in deployment_requests:
+            lines.append(f"- **{request_ids[request['id']]}:** {plain(request['question'])}")
     lines += ["", "## Information request", "",
               "The standalone information request contains full questions, candidate artifacts, rationale and response guidance.", "",
               "| ID | Priority / scope | Related observations | Suggested respondent |", "|---|---|---|---|"]

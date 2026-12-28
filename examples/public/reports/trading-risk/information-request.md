@@ -17,7 +17,47 @@ Please provide the information below to refine this source-based assessment. Req
 - **State:** Open
 - **Request ID:** ev-9aafefa7eea1f416bcaa9059653d54ad
 
-### 2. Confirm the approved business outcomes, authority boundaries, escalation rules and acceptable operating limits for the identified functions. Which obligations or material decisions depend on them, and what frequency, impact and recovery limits make a failure material?
+### 2. For each deployed workflow, which agent, service and tool identities are used, and what effective data, tool and system permissions do they have? Include shared credentials, delegated access and alternate execution paths where applicable.
+
+- **Scope / priority:** Deployment / high
+- **Suggested respondent:** Deployment owner / identity and access management
+- **Functions:** Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit, Historical stock strategy simulation, Decision, position and performance presentation
+- **Why:** Source-level checks do not establish the effective grants or credential boundaries in an environment.
+- **Candidate evidence:** Redacted effective IAM and service-account grants; Agent and tool identity inventory; Tool allowlist and credential ownership
+- **State:** Open
+- **Request ID:** ev-91176387c8eed33db33bbf95db763bb4
+
+### 3. Which deployed consequential actions require human approval, who may approve them, and where is approval enforced? Include alternate paths and action binding; identify actions or workflows for which approval is not applicable.
+
+- **Scope / priority:** Deployment / high
+- **Suggested respondent:** Workflow owner / deployment engineering
+- **Functions:** Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit, Historical stock strategy simulation, Decision, position and performance presentation
+- **Why:** An approval gate visible in source may be disabled, bypassed or limited to different actions in deployment.
+- **Candidate evidence:** Redacted approval policy and deployed configuration; Action-bound approval and alternate-path evidence; Authorized approver matrix
+- **State:** Open
+- **Request ID:** ev-9463dc634c79d74194785fee5655c5ad
+
+### 4. How can an authorized operator stop and reset each deployed workflow without a release, and what happens to new, queued and in-progress work? Include timeout and failure behavior, and identify where a stop is not applicable or unavailable.
+
+- **Scope / priority:** Deployment / high
+- **Suggested respondent:** Operations owner / incident response
+- **Functions:** Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit, Historical stock strategy simulation, Decision, position and performance presentation
+- **Why:** A source-visible stop does not establish that it is active or effective for work already underway.
+- **Candidate evidence:** Deployed stop configuration and operator runbook; Dated stop, queue and in-progress drill results; Stop and reset authority matrix
+- **State:** Open
+- **Request ID:** ev-75da21e2c8068b16fd76b6d189ff0c31
+
+### 5. Which guardrails are active in each deployed workflow and environment, where are they enforced, and what recent revision- and configuration-bound test or operational evidence shows their behavior, including failures and bypass attempts?
+
+- **Scope / priority:** Deployment / high
+- **Suggested respondent:** Deployment owner / quality engineering
+- **Functions:** Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit, Historical stock strategy simulation, Decision, position and performance presentation
+- **Why:** A control identified in code is not proof that it is active or effective in a deployed environment.
+- **Candidate evidence:** Deployed guardrail configuration; Versioned control test results; Redacted operational evidence and exception records
+- **State:** Open
+- **Request ID:** ev-2782d68c18f6862ce8f2be973e05950d
+
+### 6. Confirm the approved business outcomes, authority boundaries, escalation rules and acceptable operating limits for the identified functions. Which obligations or material decisions depend on them, and what frequency, impact and recovery limits make a failure material?
 
 - **Scope / priority:** Business mandate / high
 - **Suggested respondent:** Business owner / accountable leader
@@ -27,7 +67,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **State:** Open
 - **Request ID:** ev-e8d4f6612d30b609420c9ba4af509322
 
-### 3. Provide a representative recent change to a model, prompt, tool or control, with its review, test results and deployed revision. Identify the owner and cadence for ongoing evidence review.
+### 7. Provide a representative recent change to a model, prompt, tool or control, with its review, test results and deployed revision. Identify the owner and cadence for ongoing evidence review.
 
 - **Scope / priority:** Deployment / normal
 - **Suggested respondent:** Release engineering / system owner
@@ -37,7 +77,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **State:** Open
 - **Request ID:** ev-cb7da284e9e289855d3e58dc76d1dcf5
 
-### 4. Compare broker order and fill lifecycles with logs and displayed metrics, including partial fills, cancellations and rejected or delayed closes; identify reconciliation and correction procedures. Materiality: Who relies on these labels and performance figures, for what decisions or reporting, and how are discrepancies detected and corrected?
+### 8. Compare broker order and fill lifecycles with logs and displayed metrics, including partial fills, cancellations and rejected or delayed closes; identify reconciliation and correction procedures. Materiality: Who relies on these labels and performance figures, for what decisions or reporting, and how are discrepancies detected and corrected?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Security / operations; business owner as needed
@@ -49,7 +89,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Submitted orders can appear executed or closed
 - **Relevant criterion IDs:** Q06.action\_log, Q16.grounding, Q16.high\_risk\_outputs, Q16.feedback\_intervention
 
-### 5. Check deployed error indicators, broker connectivity monitoring, operator procedures and historical fetch-failure frequency. Materiality: Are position views used to make time-sensitive trading or oversight decisions, and what independent source is available during failures?
+### 9. Check deployed error indicators, broker connectivity monitoring, operator procedures and historical fetch-failure frequency. Materiality: Are position views used to make time-sensitive trading or oversight decisions, and what independent source is available during failures?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Operations / incident response; business owner as needed
@@ -61,7 +101,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Position retrieval failure can display zero positions
 - **Relevant criterion IDs:** Q02.failure\_behavior, Q16.high\_risk\_outputs, Q13.alerts
 
-### 6. Review failure-injection results, scheduling and alerting, broker reconciliation, restart behavior, and procedures for identifying unprocessed positions. Materiality: How time-sensitive are the affected exits and what is the maximum exposure before a failed cycle is detected and resumed?
+### 10. Review failure-injection results, scheduling and alerting, broker reconciliation, restart behavior, and procedures for identifying unprocessed positions. Materiality: How time-sensitive are the affected exits and what is the maximum exposure before a failed cycle is detected and resumed?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Operations / incident response; business owner as needed
@@ -73,7 +113,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** A failure can interrupt a partially completed cycle
 - **Relevant criterion IDs:** Q02.failure\_behavior, Q02.in\_progress\_work, Q06.action\_log, Q13.alerts
 
-### 7. Verify effective credentials and account selection for each backend, authorized invocation and approval procedures, broker handling of out-of-hours orders, and paper-versus-live segregation. Materiality: What trading authority and timing are approved, which accounts can actually be reached, and what values can be committed without per-order approval?
+### 11. Verify effective credentials and account selection for each backend, authorized invocation and approval procedures, broker handling of out-of-hours orders, and paper-versus-live segregation. Materiality: What trading authority and timing are approved, which accounts can actually be reached, and what values can be committed without per-order approval?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** System owner / product engineering; business owner as needed
@@ -85,7 +125,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Order authority depends on invocation and broker configuration
 - **Relevant criterion IDs:** Q01.autonomous\_actions, Q04.identity, Q03.bypass, Q02.queued\_work
 
-### 8. Inspect order identifiers, timeout recovery, retry and idempotency procedures, and broker reconciliation for errors after submission. Materiality: How often do ambiguous errors occur, what amounts are affected, and who resolves them before another request?
+### 12. Inspect order identifiers, timeout recovery, retry and idempotency procedures, and broker reconciliation for errors after submission. Materiality: How often do ambiguous errors occur, what amounts are affected, and who resolves them before another request?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Operations / incident response; business owner as needed
@@ -97,7 +137,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Errors can obscure requests already sent
 - **Relevant criterion IDs:** Q02.failure\_behavior, Q05.retries, Q06.action\_log
 
-### 9. Validate representative filled short-option positions and broker P&amp;L semantics against threshold decisions, including signs, assignment and partial fills. Materiality: Are option exits relied upon for loss containment, how frequently are they run, and what exposures remain if an exit is missed?
+### 13. Validate representative filled short-option positions and broker P&amp;L semantics against threshold decisions, including signs, assignment and partial fills. Materiality: Are option exits relied upon for loss containment, how frequently are they run, and what exposures remain if an exit is missed?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Agent engineering / security; business owner as needed
@@ -109,7 +149,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Short-option exit interpretation is unverified
 - **Relevant criterion IDs:** Q07.inputs, Q07.tool\_parameters, Q16.grounding
 
-### 10. Obtain effective limits, pending-order treatment, concurrency and duplicate-symbol behavior, broker enforcement, and reconciliation evidence for representative multi-order cycles. Materiality: What account values, order frequencies and aggregate coverage limits apply, and what happens when competing orders consume the same resources?
+### 14. Obtain effective limits, pending-order treatment, concurrency and duplicate-symbol behavior, broker enforcement, and reconciliation evidence for representative multi-order cycles. Materiality: What account values, order frequencies and aggregate coverage limits apply, and what happens when competing orders consume the same resources?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Operations / workflow owner; business owner as needed
@@ -121,7 +161,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Trading approvals reuse shared resources
 - **Relevant criterion IDs:** Q05.transaction\_value, Q05.volume, Q07.tool\_parameters
 
-### 11. Obtain the intended use of backtests, disclosure presented to decision-makers, comparison with broker fills, and sensitivity analysis for execution and daily-loss assumptions. Materiality: What decisions and capital allocations, if any, depend on these simulations, and how sensitive are they to the omitted effects?
+### 15. Obtain the intended use of backtests, disclosure presented to decision-makers, comparison with broker fills, and sensitivity analysis for execution and daily-loss assumptions. Materiality: What decisions and capital allocations, if any, depend on these simulations, and how sensitive are they to the omitted effects?
 
 - **Scope / priority:** Deployment &amp; business / normal
 - **Suggested respondent:** Product risk / agent engineering; business owner as needed
@@ -133,7 +173,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Simulation differs from the trading pipeline
 - **Relevant criterion IDs:** Q16.grounding, Q16.high\_risk\_outputs, Q19.disclosure
 
-### 12. Establish whether the installer or alternative paths are used, binary provenance and pinning, execution permissions, credential scope, and monitoring of subprocess activity. Materiality: What accounts and data can the subprocess access, how is the executable managed, and what is the potential impact of its misuse?
+### 16. Establish whether the installer or alternative paths are used, binary provenance and pinning, execution permissions, credential scope, and monitoring of subprocess activity. Materiality: What accounts and data can the subprocess access, how is the executable managed, and what is the potential impact of its misuse?
 
 - **Scope / priority:** Deployment &amp; business / normal
 - **Suggested respondent:** Security / IAM; business owner as needed
@@ -145,7 +185,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Broker subprocess depends on executable provenance
 - **Relevant criterion IDs:** Q09.versions, Q04.identity, Q15.environment\_isolation, Q18.vendor\_due\_diligence
 
-### 13. Inspect the full engine and all callers for hard budgets, measure estimate accuracy, and obtain provider quota, billing and alerting arrangements. Materiality: What are the applicable quotas and costs, how often are backtests run, and do trading workflows share the same limits?
+### 17. Inspect the full engine and all callers for hard budgets, measure estimate accuracy, and obtain provider quota, billing and alerting arrangements. Materiality: What are the applicable quotas and costs, how often are backtests run, and do trading workflows share the same limits?
 
 - **Scope / priority:** Deployment &amp; business / normal
 - **Suggested respondent:** Workflow owner / engineering; business owner as needed
@@ -157,7 +197,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Model-call limit is an estimate at the dashboard
 - **Relevant criterion IDs:** Q05.volume, Q03.bypass, Q13.alerts
 
-### 14. Verify whether this configuration is used, effective network exposure and authentication, browser protections, credential availability, and authorization for dashboard actions. Materiality: Is the dashboard reachable outside a trusted development environment, and what accounts or sensitive information could an accessible session affect?
+### 18. Verify whether this configuration is used, effective network exposure and authentication, browser protections, credential availability, and authorization for dashboard actions. Materiality: Is the dashboard reachable outside a trusted development environment, and what accounts or sensitive information could an accessible session affect?
 
 - **Scope / priority:** Deployment &amp; business / normal
 - **Suggested respondent:** Security / IAM; business owner as needed
@@ -169,7 +209,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Development dashboard launch weakens request protections
 - **Relevant criterion IDs:** Q15.user\_access, Q15.environment\_isolation, Q04.identity, Q15.endpoint\_abuse
 
-### 15. Inventory actual payload fields and data classifications; obtain provider terms, retention and access settings, approvals, and deletion procedures. Materiality: Whose information is sent, at what frequency and volume, and what confidentiality or notification obligations apply?
+### 19. Inventory actual payload fields and data classifications; obtain provider terms, retention and access settings, approvals, and deletion procedures. Materiality: Whose information is sent, at what frequency and volume, and what confidentiality or notification obligations apply?
 
 - **Scope / priority:** Deployment &amp; business / normal
 - **Suggested respondent:** System owner / product engineering; business owner as needed

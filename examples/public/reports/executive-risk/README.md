@@ -16,10 +16,7 @@ This is a machine-generated, source-scoped preliminary assessment. It is not an 
 - [Structured assessment](assessment.json) and [its JSON Schema](underwriting-brief.schema.json): selected machine-readable claims and relationships.
 - [Structured requests](information-request.json) and [their JSON Schema](information-request.schema.json): follow-up requests linked to functions and observations.
 - [Package manifest](manifest.json) and [its JSON Schema](manifest.schema.json): provenance, scan methods, revision/coverage information and SHA-256 checksums of accompanying files.
-- [Offline HTML view](index.html): navigate the brief, automated review and information requests.
-- [Automated source review](review.md) and [structured review](review.json): preliminary findings and human review actions.
-
-- [Reconciled assessment](reconciled-assessment.json) and [schema](reconciled-assessment.schema.json): claim-level traceability; reconciliation is not yet reviewed.
+- [Test objectives](test-objectives.json) and [schema](test-objectives.schema.json): review candidates for Testgap; not test results.
 
 
 ## Source scope

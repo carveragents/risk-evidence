@@ -2,33 +2,30 @@
 
 ## Current public assessment packages
 
-Four provisional, flow-first source assessments of real public agent repositories. Each package includes an insurer brief, an offline HTML view, a structured assessment, an automated source review, traceability records, information requests, schemas and a provenance/checksum manifest. These are machine-generated source observations, not underwriting decisions or production-control attestations.
+Four provisional, flow-first source assessments of real public agent repositories. Each package includes an insurer brief, a structured assessment, information requests, Testgap objectives, schemas and a provenance/checksum manifest. These are machine-generated source observations, not underwriting decisions or production-control attestations.
 
 | System / repository | Focus | Functions / workflows | Observations / requests | Package |
 | --- | --- | ---: | ---: | --- |
-| [Airline customer service](https://github.com/openai/openai-cs-agents-demo) | FAQ, booking and simulated compensation | 4 / 5 | 11 / 14 | [HTML](public/reports/airline-risk/index.html) · [Brief](public/reports/airline-risk/brief.md) · [Review](public/reports/airline-risk/review.md) · [JSON](public/reports/airline-risk/assessment.json) · [Requests](public/reports/airline-risk/information-request.md) · [Package](public/reports/airline-risk/README.md) |
-| [Executive assistant](https://github.com/langchain-ai/executive-ai-assistant) | Email triage/replies, scheduling and preference learning | 4 / 4 | 11 / 14 | [HTML](public/reports/executive-risk/index.html) · [Brief](public/reports/executive-risk/brief.md) · [Review](public/reports/executive-risk/review.md) · [JSON](public/reports/executive-risk/assessment.json) · [Requests](public/reports/executive-risk/information-request.md) · [Package](public/reports/executive-risk/README.md) |
-| [Trading agent](https://github.com/isianioui/Alpaca-AI-Trading-Agent) | Stock/options orders, position exits and simulation | 5 / 5 | 12 / 15 | [HTML](public/reports/trading-risk/index.html) · [Brief](public/reports/trading-risk/brief.md) · [Review](public/reports/trading-risk/review.md) · [JSON](public/reports/trading-risk/assessment.json) · [Requests](public/reports/trading-risk/information-request.md) · [Package](public/reports/trading-risk/README.md) |
-| [CRM / deal flow](https://github.com/bobaoxu2001/dealflow-ai-agent) | Customer context, opportunity analysis, CRM updates and retrieval | 4 / 3 | 12 / 15 | [HTML](public/reports/crm-risk/index.html) · [Brief](public/reports/crm-risk/brief.md) · [Review](public/reports/crm-risk/review.md) · [JSON](public/reports/crm-risk/assessment.json) · [Requests](public/reports/crm-risk/information-request.md) · [Package](public/reports/crm-risk/README.md) |
+| [Airline customer service](https://github.com/openai/openai-cs-agents-demo) | FAQ, booking and simulated compensation | 4 / 5 | 11 / 18 | [Brief](public/reports/airline-risk/brief.md) · [JSON](public/reports/airline-risk/assessment.json) · [Test objectives](public/reports/airline-risk/test-objectives.json) · [Requests](public/reports/airline-risk/information-request.md) · [Package](public/reports/airline-risk/README.md) |
+| [Executive assistant](https://github.com/langchain-ai/executive-ai-assistant) | Email triage/replies, scheduling and preference learning | 4 / 4 | 11 / 18 | [Brief](public/reports/executive-risk/brief.md) · [JSON](public/reports/executive-risk/assessment.json) · [Test objectives](public/reports/executive-risk/test-objectives.json) · [Requests](public/reports/executive-risk/information-request.md) · [Package](public/reports/executive-risk/README.md) |
+| [Trading agent](https://github.com/isianioui/Alpaca-AI-Trading-Agent) | Stock/options orders, position exits and simulation | 5 / 5 | 12 / 19 | [Brief](public/reports/trading-risk/brief.md) · [JSON](public/reports/trading-risk/assessment.json) · [Test objectives](public/reports/trading-risk/test-objectives.json) · [Requests](public/reports/trading-risk/information-request.md) · [Package](public/reports/trading-risk/README.md) |
+| [CRM / deal flow](https://github.com/bobaoxu2001/dealflow-ai-agent) | Customer context, opportunity analysis, CRM updates and retrieval | 4 / 3 | 12 / 19 | [Brief](public/reports/crm-risk/brief.md) · [JSON](public/reports/crm-risk/assessment.json) · [Test objectives](public/reports/crm-risk/test-objectives.json) · [Requests](public/reports/crm-risk/information-request.md) · [Package](public/reports/crm-risk/README.md) |
 
 [Pinned revisions and reproduction instructions](public/README.md). Counts describe recorded business jobs, workflow links and selected observations; they do not measure control effectiveness or risk severity.
 
-## What is in each reviewed package?
+## What is in each package?
 
 | File | What to use it for |
 | --- | --- |
-| `index.html` | Navigate the brief, automated review and information requests offline. |
 | `brief.md` | Read the workflow-oriented insurer brief, including selected risks and controls. |
 | `assessment.json` and `underwriting-brief.schema.json` | Inspect the structured assessment and its schema. The risk register is the `risks` array. |
 | `information-request.md`, `information-request.json` and `information-request.schema.json` | Review open questions and requested deployment or business evidence. |
-| `review.md` and `review.json` | Inspect the model-assisted source review, proposed corrections and human-review questions. |
-| `reconciled-assessment.json` and `reconciled-assessment.schema.json` | Follow claim-to-review, evidence ID and source-reference links using the versioned traceability contract. |
 | `test-objectives.json` and `test-objectives.schema.json` | Candidate risk-based test objectives for Testgap; included in newly generated exports. |
 | `README.md`, `manifest.json` and `manifest.schema.json` | Understand package scope and provenance and verify the included file hashes. |
 
-The automated reviewer reads source and provides its opinion in `review.json`. `source_review_status: not_reviewed` refers to the separate reconciliation re-check, which is not implemented; it does not mean the automated review did not read source. `human_review` is a recommendation, not confirmation of completed human review. Evidence links and references to source pages are not independent proof of the model's conclusions.
+Newly generated briefs include deployment questions about effective permissions, approval, stop behavior and evidence that active guardrails work. The checked-in examples include these questions. Answers should identify the applicable workflow, environment and deployed revision; a question is not a claim that a control exists or is missing.
 
-A basic direct export has fewer files. To include the automated review, HTML view and traceability model, add `--automated-review` to a brief export. That option makes paid API calls; a basic export of an existing snapshot does not.
+The packages are basic exports and do not include an automated source review, HTML view or reconciled assessment. Add `--automated-review` when exporting to produce those additional files; this makes paid API calls.
 
 ## Fast path: two commands per repository
 
@@ -220,7 +217,7 @@ Preview the concise underwriting summary with `risk-evidence assessment brief --
 
 ## Refresh the four public packages
 
-The following creates basic packages from the latest accepted snapshots without another scan or API call. To reproduce the reviewed package contents shown above, add `--automated-review --provider openai --model gpt-6.1-terra --max-requests 30 --max-input-chars 12000000` to the export command; the review makes paid API calls. A timestamped output directory preserves earlier ZIPs.
+The following creates basic packages from the latest accepted snapshots without another scan or API call. To also generate a model-assisted source review, offline HTML and reconciliation, add `--automated-review --provider openai --model gpt-6.1-terra --max-requests 30 --max-input-chars 12000000` to the export command; the review makes paid API calls. A timestamped output directory preserves earlier ZIPs.
 
 ```sh
 OUTPUT="./risk-evidence-output/$(date +%Y%m%d-%H%M%S)"
@@ -233,7 +230,7 @@ done
 
 Each ZIP includes `test-objectives.json` and `test-objectives.schema.json` alongside the assessment and other package files. Extracting the complete ZIP keeps the Testgap input with its provenance and related evidence.
 
-These basic exports contain test objectives but do not contain the reviewed packages’ `index.html`, review or reconciliation files. Do not use them to replace the checked-in examples while the links and tests expect reviewed packages. To refresh those examples, first regenerate all four ZIPs with `--automated-review` as described above, then check the ZIPs for integrity and suitability for public sharing. Move the existing directories aside and extract each reviewed package into an empty directory:
+These basic exports contain test objectives but do not contain the reviewed packages’ `index.html`, review or reconciliation files. To refresh the checked-in examples, first check all four ZIPs for integrity and suitability for public sharing. Move the existing directories aside and extract each package into an empty directory:
 
 ```sh
 BACKUP="./risk-evidence-output/examples-backup-$(date +%Y%m%d-%H%M%S)"
@@ -254,7 +251,7 @@ A healthcare source scan is a possible additional demonstration, but no healthca
 
 New insurer brief exports contain `test-objectives.json` and its JSON Schema. The four-system export loop above generates these files for each latest accepted snapshot without a new scan.
 The artifact is generated deterministically from the **selected insurer brief**;
-existing examples were exported before this feature and do not contain it. To
+the checked-in examples include both files. To
 produce it for an existing run, re-export that run with `findings export direct --brief`. See the main README for the command and scope limitations.
 
 For example, generating from the existing CRM assessment produces a candidate

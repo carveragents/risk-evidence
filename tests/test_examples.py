@@ -32,7 +32,7 @@ class ExampleTests(unittest.TestCase):
     def test_public_insurer_packages(self):
         from io import BytesIO
         from zipfile import ZipFile
-        from risk_evidence.insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, REVIEW_MEMBERS, RECONCILIATION_MEMBERS, OBJECTIVE_MEMBERS, verify
+        from risk_evidence.insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, OBJECTIVE_MEMBERS, verify
         from risk_evidence.brief_workflows import validate_links
         from risk_evidence.security import reject_secrets
         from risk_evidence.underwriting import render
@@ -40,16 +40,15 @@ class ExampleTests(unittest.TestCase):
         from risk_evidence.contracts import schema
         reports=ROOT/"examples/public/reports"
         expected={
-            "airline-risk":("7115e7e47a342d98364ff03141e4f1638c9568ef",4,5,11,14),
-            "executive-risk":("758db7174223da7864feea7c9f8d1aba12923037",4,4,11,14),
-            "trading-risk":("312f490eaa0b1b6cf2ee902c7f36971618eb205a",5,5,12,15),
-            "crm-risk":("08d73b26bc71b33561c76451b7758c7ce1d3059f",4,3,12,15),
+            "airline-risk":("7115e7e47a342d98364ff03141e4f1638c9568ef",4,5,11,18),
+            "executive-risk":("758db7174223da7864feea7c9f8d1aba12923037",4,4,11,18),
+            "trading-risk":("312f490eaa0b1b6cf2ee902c7f36971618eb205a",5,5,12,19),
+            "crm-risk":("08d73b26bc71b33561c76451b7758c7ce1d3059f",4,3,12,19),
         }
         for name,(commit,functions,workflows,risks,requests) in expected.items():
             with self.subTest(system=name):
                 root=reports/name
-                objective_members=OBJECTIVE_MEMBERS if (root / "test-objectives.json").exists() else ()
-                names=BASE_MEMBERS+REVIEW_MEMBERS+RECONCILIATION_MEMBERS+objective_members+EXTRA_MEMBERS
+                names=BASE_MEMBERS+OBJECTIVE_MEMBERS+EXTRA_MEMBERS
                 self.assertEqual(set(p.name for p in root.iterdir()),set(names))
                 manifest=validate("insurer-package-manifest",read_json(root/"manifest.json"))
                 brief=validate("underwriting-brief",read_json(root/"assessment.json"))
@@ -65,10 +64,8 @@ class ExampleTests(unittest.TestCase):
                 self.assertEqual(read_json(root/"information-request.schema.json"),schema("information-request"))
                 validate_links(brief)
                 self.assertEqual(info,document(brief))
-                # Reviewed examples bind the notice to the packaged review.
-                from risk_evidence.automated_review import brief_notice
-                review=read_json(root/"review.json")
-                self.assertEqual((root/"brief.md").read_text(),brief_notice(render(brief,portable=True),review,brief))
+                self.assertEqual((root/"brief.md").read_text(),render(brief,portable=True))
+                self.assertIn("## Deployment questions", (root/"brief.md").read_text())
                 self.assertEqual((root/"information-request.md").read_text(),render_requests(info))
                 reject_secrets([manifest,brief,info])
                 # Repack in the contractual order to exercise the same manifest

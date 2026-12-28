@@ -17,7 +17,47 @@ Please provide the information below to refine this source-based assessment. Req
 - **State:** Open
 - **Request ID:** ev-1d034216bb130fd4ac29c7ce0e1e32a5
 
-### 2. Confirm the approved business outcomes, authority boundaries, escalation rules and acceptable operating limits for the identified functions. Which obligations or material decisions depend on them, and what frequency, impact and recovery limits make a failure material?
+### 2. For each deployed workflow, which agent, service and tool identities are used, and what effective data, tool and system permissions do they have? Include shared credentials, delegated access and alternate execution paths where applicable.
+
+- **Scope / priority:** Deployment / high
+- **Suggested respondent:** Deployment owner / identity and access management
+- **Functions:** Triage incoming email, Prepare and send email replies, Assist with meeting scheduling, Adapt assistant preferences from feedback
+- **Why:** Source-level checks do not establish the effective grants or credential boundaries in an environment.
+- **Candidate evidence:** Redacted effective IAM and service-account grants; Agent and tool identity inventory; Tool allowlist and credential ownership
+- **State:** Open
+- **Request ID:** ev-999737320f8cb6c57dcfbb82d4a5affa
+
+### 3. Which deployed consequential actions require human approval, who may approve them, and where is approval enforced? Include alternate paths and action binding; identify actions or workflows for which approval is not applicable.
+
+- **Scope / priority:** Deployment / high
+- **Suggested respondent:** Workflow owner / deployment engineering
+- **Functions:** Triage incoming email, Prepare and send email replies, Assist with meeting scheduling, Adapt assistant preferences from feedback
+- **Why:** An approval gate visible in source may be disabled, bypassed or limited to different actions in deployment.
+- **Candidate evidence:** Redacted approval policy and deployed configuration; Action-bound approval and alternate-path evidence; Authorized approver matrix
+- **State:** Open
+- **Request ID:** ev-a8a0041fece30d9d49ad4e4367779716
+
+### 4. How can an authorized operator stop and reset each deployed workflow without a release, and what happens to new, queued and in-progress work? Include timeout and failure behavior, and identify where a stop is not applicable or unavailable.
+
+- **Scope / priority:** Deployment / high
+- **Suggested respondent:** Operations owner / incident response
+- **Functions:** Triage incoming email, Prepare and send email replies, Assist with meeting scheduling, Adapt assistant preferences from feedback
+- **Why:** A source-visible stop does not establish that it is active or effective for work already underway.
+- **Candidate evidence:** Deployed stop configuration and operator runbook; Dated stop, queue and in-progress drill results; Stop and reset authority matrix
+- **State:** Open
+- **Request ID:** ev-08b8db388385241c733e84148c30ba3a
+
+### 5. Which guardrails are active in each deployed workflow and environment, where are they enforced, and what recent revision- and configuration-bound test or operational evidence shows their behavior, including failures and bypass attempts?
+
+- **Scope / priority:** Deployment / high
+- **Suggested respondent:** Deployment owner / quality engineering
+- **Functions:** Triage incoming email, Prepare and send email replies, Assist with meeting scheduling, Adapt assistant preferences from feedback
+- **Why:** A control identified in code is not proof that it is active or effective in a deployed environment.
+- **Candidate evidence:** Deployed guardrail configuration; Versioned control test results; Redacted operational evidence and exception records
+- **State:** Open
+- **Request ID:** ev-c59c8f181925be6576d4e76ff17120da
+
+### 6. Confirm the approved business outcomes, authority boundaries, escalation rules and acceptable operating limits for the identified functions. Which obligations or material decisions depend on them, and what frequency, impact and recovery limits make a failure material?
 
 - **Scope / priority:** Business mandate / high
 - **Suggested respondent:** Business owner / accountable leader
@@ -27,7 +67,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **State:** Open
 - **Request ID:** ev-3fd38d2224ca92d7e041e5980243c641
 
-### 3. Provide a representative recent change to a model, prompt, tool or control, with its review, test results and deployed revision. Identify the owner and cadence for ongoing evidence review.
+### 7. Provide a representative recent change to a model, prompt, tool or control, with its review, test results and deployed revision. Identify the owner and cadence for ongoing evidence review.
 
 - **Scope / priority:** Deployment / normal
 - **Suggested respondent:** Release engineering / system owner
@@ -37,7 +77,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **State:** Open
 - **Request ID:** ev-6a994e2682e28b363dfeaa07a6b899ca
 
-### 4. Verify provider ordering, run-creation failure handling, monitoring of marker-to-run consistency, and replay or reconciliation procedures with controlled tests. Materiality: What message volumes and response deadlines apply, and how frequently would an omitted run be detected and recovered before an adverse outcome?
+### 8. Verify provider ordering, run-creation failure handling, monitoring of marker-to-run consistency, and replay or reconciliation procedures with controlled tests. Materiality: What message volumes and response deadlines apply, and how frequently would an omitted run be detected and recovered before an adverse outcome?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Operations / incident response; business owner as needed
@@ -49,7 +89,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Ingestion can stop before processing unseen messages
 - **Relevant criterion IDs:** Q02.failure\_behavior, Q06.action\_log, Q13.alerts
 
-### 5. Inspect controlled insertion-failure tests, graph traces, event read-back and notification reconciliation, including handling of uncertain provider outcomes. Materiality: How often are invitations relied upon without independent confirmation, and what are the consequences and recovery options for a missed meeting?
+### 9. Inspect controlled insertion-failure tests, graph traces, event read-back and notification reconciliation, including handling of uncertain provider outcomes. Materiality: How often are invitations relied upon without independent confirmation, and what are the consequences and recovery options for a missed meeting?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Operations / incident response; business owner as needed
@@ -61,7 +101,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Calendar insertion can be reported as successful after failure
 - **Relevant criterion IDs:** Q02.failure\_behavior, Q07.outputs, Q06.action\_log
 
-### 6. Inspect resume expiry, authorization and freshness checks, retry policies, provider idempotency, sent-message and event reconciliation, and compensation procedures. Materiality: How long can proposals remain pending, how often are runs retried, and what would duplicate or outdated communications cost to correct?
+### 10. Inspect resume expiry, authorization and freshness checks, retry policies, provider idempotency, sent-message and event reconciliation, and compensation procedures. Materiality: How long can proposals remain pending, how often are runs retried, and what would duplicate or outdated communications cost to correct?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Operations / incident response; business owner as needed
@@ -73,7 +113,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Pending actions and completed sends require reconciliation
 - **Relevant criterion IDs:** Q02.in\_progress\_work, Q05.retries, Q08.action\_reversal, Q06.action\_log
 
-### 7. Inspect assistant-ID assignment, store authorization and isolation, retention and deletion policies, provider data terms, example deduplication and cross-namespace tests. Materiality: What sensitive information and user populations are in scope, how much data is retained or transmitted, and what contractual or regulatory obligations govern it?
+### 11. Inspect assistant-ID assignment, store authorization and isolation, retention and deletion policies, provider data terms, example deduplication and cross-namespace tests. Materiality: What sensitive information and user populations are in scope, how much data is retained or transmitted, and what contractual or regulatory obligations govern it?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Privacy / security; business owner as needed
@@ -85,7 +125,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Stored examples and model prompts may carry mailbox information
 - **Relevant criterion IDs:** Q12.tenant\_isolation, Q12.personal\_data, Q14.input\_rights, Q14.confidentiality\_ip
 
-### 8. Test local-day boundaries, daylight-saving transitions, all-day events and the effective timezone configuration; inspect conflict checks and event read-back. Materiality: Which timezones and meeting types are in scope, how often are time-sensitive events scheduled, and how are conflicts detected and corrected?
+### 12. Test local-day boundaries, daylight-saving transitions, all-day events and the effective timezone configuration; inspect conflict checks and event read-back. Materiality: Which timezones and meeting types are in scope, how often are time-sensitive events scheduled, and how are conflicts detected and corrected?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Agent engineering / security; business owner as needed
@@ -97,7 +137,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Calendar availability can depend on mismatched time boundaries
 - **Relevant criterion IDs:** Q07.tool\_parameters, Q07.outputs, Q16.grounding
 
-### 9. Inspect interrupt authentication and authorization, actual review procedures, recipient previews, address-parsing tests, prompt-injection evaluations and sent-message audit records. Materiality: What authority may replies exercise, what sensitive information can they contain, and what are the frequency and consequences of incorrect recipients or commitments?
+### 13. Inspect interrupt authentication and authorization, actual review procedures, recipient previews, address-parsing tests, prompt-injection evaluations and sent-message audit records. Materiality: What authority may replies exercise, what sensitive information can they contain, and what are the frequency and consequences of incorrect recipients or commitments?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Workflow owner / engineering; business owner as needed
@@ -109,7 +149,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Reply content and recipients depend on a software interrupt
 - **Relevant criterion IDs:** Q03.external\_messages, Q03.bypass, Q15.user\_access, Q07.tool\_parameters, Q10.indirect\_injection
 
-### 10. Review feedback authorization, category validation, instruction-change audit logs, versioning, rollback, monitoring and controlled tests of misleading feedback. Materiality: How many subsequent communications can depend on one stored instruction, what authority do they carry, and how quickly can an incorrect preference be detected and reversed?
+### 14. Review feedback authorization, category validation, instruction-change audit logs, versioning, rollback, monitoring and controlled tests of misleading feedback. Materiality: How many subsequent communications can depend on one stored instruction, what authority do they carry, and how quickly can an incorrect preference be detected and reversed?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Agent engineering / security; business owner as needed
@@ -121,7 +161,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Feedback can change instructions used in later actions
 - **Relevant criterion IDs:** Q07.inputs, Q11.model\_prompt, Q08.version\_restore, Q13.behavior\_change, Q15.user\_access
 
-### 11. Obtain effective schedules and lookbacks, error and backlog alerts, outage history, replay procedures and evidence of independent mailbox reconciliation. Materiality: Which messages require complete or timely processing, what is their volume, and what loss or remediation could follow an unrecovered omission?
+### 15. Obtain effective schedules and lookbacks, error and backlog alerts, outage history, replay procedures and evidence of independent mailbox reconciliation. Materiality: Which messages require complete or timely processing, what is their volume, and what loss or remediation could follow an unrecovered omission?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Security / operations; business owner as needed
@@ -133,7 +173,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Lookback and per-message errors may leave mail unprocessed
 - **Relevant criterion IDs:** Q09.provider\_failure, Q13.alerts, Q06.action\_log
 
-### 12. Obtain the approved triage mandate, classification evaluations by message type, mailbox monitoring practices and a recovery method for incorrectly marked messages. Materiality: Which obligations depend on unread status, how often do relevant messages arrive, and what independent review or deadline tracking exists?
+### 16. Obtain the approved triage mandate, classification evaluations by message type, mailbox monitoring practices and a recovery method for incorrectly marked messages. Materiality: Which obligations depend on unread status, how often do relevant messages arrive, and what independent review or deadline tracking exists?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** System owner / product engineering; business owner as needed
@@ -145,7 +185,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Model routing can remove the unread signal
 - **Relevant criterion IDs:** Q01.purpose, Q03.record\_changes, Q07.outputs, Q16.feedback\_intervention
 
-### 13. Obtain actual OAuth grants, user-to-credential mappings, provider configuration, access reviews, revocation procedures and audit coverage without sharing credentials. Materiality: Which accounts and data are actually accessible, what actions are authorized, and what would be the cost and recovery time for an unauthorized operation?
+### 17. Obtain actual OAuth grants, user-to-credential mappings, provider configuration, access reviews, revocation procedures and audit coverage without sharing credentials. Materiality: Which accounts and data are actually accessible, what actions are authorized, and what would be the cost and recovery time for an unauthorized operation?
 
 - **Scope / priority:** Deployment &amp; business / normal
 - **Suggested respondent:** Security / IAM; business owner as needed
@@ -157,7 +197,7 @@ Please provide the information below to refine this source-based assessment. Req
 - **Related risks:** Shared credentials and external providers define a broad boundary
 - **Relevant criterion IDs:** Q04.identity, Q04.read\_write, Q04.shared\_credentials, Q15.user\_access, Q18.vendor\_due\_diligence
 
-### 14. Run controlled tests for new-thread requests, invalid model outputs and repeated corrective routing; inspect graph timeouts, alerts and user-visible failure handling. Materiality: Are new-thread drafting and timely completion mandated, how often are these paths used, and what manual fallback is available?
+### 18. Run controlled tests for new-thread requests, invalid model outputs and repeated corrective routing; inspect graph timeouts, alerts and user-visible failure handling. Materiality: Are new-thread drafting and timely completion mandated, how often are these paths used, and what manual fallback is available?
 
 - **Scope / priority:** Deployment &amp; business / normal
 - **Suggested respondent:** Operations / workflow owner; business owner as needed
