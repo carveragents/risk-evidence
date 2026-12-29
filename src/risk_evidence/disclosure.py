@@ -45,7 +45,7 @@ def prepare(w,rid,recipient,evidence_ids):
 
 def brief_package_files(doc,events,recipient,include_locations,pid,created,*,portable=False,review=None):
     """Build the exact package members from an already verified assessment."""
-    from .underwriting import project,render
+    from .underwriting import project,render,brief_schema
     from .information_request import document,render as render_request
     require(bool(recipient.strip()),"Recipient required")
     payload=project(doc,recipient=recipient,include_locations=include_locations)
@@ -58,7 +58,7 @@ def brief_package_files(doc,events,recipient,include_locations,pid,created,*,por
     reject_secrets([md,request_md])
     files={"brief.md":md.encode("utf-8"),
            "assessment.json":canonical(payload)+b"\n",
-           "underwriting-brief.schema.json":canonical(schema("underwriting-brief" if payload["schema_version"]=="1.4" else "underwriting-brief-v1.3"))+b"\n",
+           "underwriting-brief.schema.json":canonical(schema(brief_schema(payload["schema_version"])))+b"\n",
            "information-request.md":request_md.encode("utf-8"),
            "information-request.json":canonical(request)+b"\n",
            "information-request.schema.json":canonical(schema("information-request"))+b"\n"}
@@ -122,8 +122,9 @@ def review(w,pid):
             old=payload.get("schema_version")=="1.0"
             require(old==(members==legacy),"Disclosure member list/version mismatch")
             version=payload.get("schema_version")
-            require(version in ("1.0","1.1","1.2","1.3","1.4"),"Unsupported underwriting brief version")
-            contract={"1.0":"underwriting-brief-v1.0","1.1":"underwriting-brief-v1.1","1.2":"underwriting-brief-v1.2","1.3":"underwriting-brief-v1.3","1.4":"underwriting-brief"}[version]
+            require(version in ("1.0","1.1","1.2","1.3","1.4","1.5"),"Unsupported underwriting brief version")
+            from .underwriting import brief_schema
+            contract=brief_schema(version)
             validate(contract,payload)
             from .brief_workflows import validate_links
             validate_links(payload)
@@ -143,7 +144,7 @@ def review(w,pid):
             require(actual_brief in expected_briefs,"Brief and JSON differ")
             require(__import__("json").loads(z.read("underwriting-brief.schema.json"))==schema(contract),"Disclosure schema differs")
             if not old:
-                request_contract="information-request" if version in ("1.3","1.4") else "information-request-v1.0"
+                request_contract="information-request" if version in ("1.3","1.4","1.5") else "information-request-v1.0"
                 request=validate(request_contract,__import__("json").loads(z.read("information-request.json")))
                 require(request==document(payload),"Information request differs from approved brief")
                 require(z.read("information-request.md").decode("utf-8")==render_request(request),"Information request Markdown and JSON differ")

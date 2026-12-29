@@ -21,7 +21,8 @@ class BriefWorkflowTests(unittest.TestCase):
         for risk in brief["risks"]:
             self.assertIn(risk["id"], text)
         self.assertIn("insurance materiality not established", text)
-        self.assertIn("applicability to the workflow is not established", text)
+        self.assertIn("A workflow or function link alone cannot establish enforcement on an action.", text)
+        self.assertIn("## Control assessment by risk", text)
         for control in brief["controls"]:
             for limitation in control["limitations"]:
                 self.assertIn(plain(limitation), text)

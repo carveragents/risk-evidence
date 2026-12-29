@@ -9,20 +9,24 @@ def _events(w, rid):
     """Portable metadata only; never copy provider bodies or prompts."""
     events = []
     stage_fields = ("name", "status", "started", "completed", "harness", "model")
+    def include_requests(path, name):
+        if path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(w.root.resolve()):
+            for row in jsonl(path):
+                keys = ("invocation","request","attempt","input_bytes","max_output_tokens","duration_ms",
+                        "http_status","error_kind","retryable","next_attempt","delay_seconds","status",
+                        "incomplete_reason","error_code","usage","provider_error_code","provider_error_type",
+                        "provider_error_param","provider_request_id","ontology_version","selection")
+                events.append({"timestamp": row["timestamp"], "stage": name, "event": row["event"],
+                               "metadata": {k: row[k] for k in keys if k in row}})
+
+    include_requests(w.root/"runs"/rid/"ontology-execution.jsonl", "ontology")
     for stage in w.registry.stages(rid):
         info = {k: stage.get(k) for k in stage_fields}
         events.append({"timestamp": stage["started"], "stage": stage["name"], "event": "stage_started",
                        "metadata": {"harness": info["harness"], "model": info["model"]}})
         # API log contains metadata-only records; copy only understood fields.
         path = w.draft_dir(rid, stage["name"]) / "api-requests.jsonl"
-        if path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(w.root.resolve()):
-            for row in jsonl(path):
-                keys = ("invocation","request","attempt","input_bytes","max_output_tokens","duration_ms",
-                        "http_status","error_kind","retryable","next_attempt","delay_seconds","status",
-                        "incomplete_reason","error_code","usage","provider_error_code","provider_error_type",
-                        "provider_error_param","provider_request_id")
-                events.append({"timestamp": row["timestamp"], "stage": stage["name"], "event": row["event"],
-                               "metadata": {k: row[k] for k in keys if k in row}})
+        include_requests(path, stage["name"])
         if stage["completed"]:
             metadata = {"status": info["status"]}
             api_ref = stage["artifacts"].get("api-run.json")

@@ -21,7 +21,7 @@ def markdown_disclosure_review(result):
     functions={r["id"]:r["name"] for r in payload["functions"]}
     agents={r["id"]:r["name"] for r in payload["agents"]}
     workflows=payload["workflows"]
-    if workflows and payload.get("schema_version") not in ("1.3","1.4"):
+    if workflows and payload.get("schema_version") not in ("1.3","1.4","1.5"):
         lines += ["## Workflow relationships (from package JSON)",""]
         lines += table(["Workflow","Business functions","Agents / applications"],
                        [(w["name"],", ".join(functions.get(f,f) for f in w["function_ids"]),

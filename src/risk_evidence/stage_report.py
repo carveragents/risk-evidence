@@ -195,8 +195,9 @@ def markdown_stage(result, stage, operation):
                     ("Effect","Autonomy"))
         if stage=="controls":
             controls=result["documents"]["control-inventory.json"]["controls"]
-            tabular("Control inventory", "documents", ["Control", "Business scope IDs", "Technical target IDs", "Enforcement", "Implementation"],
-                    [(x["name"],", ".join(x["target_ids"]),", ".join(x.get("technical_target_ids",[])),x["enforcement"],x["implementation_state"]) for x in controls],
+            lines += ["Inventory scope records proposed targets. The flow-first evidence stage separately assesses applicability and enforcement for each risk. Unresolved targets require review.", ""]
+            tabular("Control inventory", "documents", ["Control", "Business scope IDs", "Technical target IDs", "Unresolved targets", "Mechanism", "Implementation"],
+                    [(x["name"],", ".join(x["target_ids"]),", ".join(x.get("technical_target_ids",[])),", ".join(t["target_id"] for t in x.get("unresolved_targets",[])),x["enforcement"],x["implementation_state"]) for x in controls],
                     ("Enforcement","Implementation state"))
         heading("Stage records", "documents")
         for filename, doc in result["documents"].items():

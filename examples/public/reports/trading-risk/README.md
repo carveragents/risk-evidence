@@ -1,10 +1,10 @@
 # AI risk evidence — insurer review package
 
 System: trading-risk
-Run: 20261228T141405Z-fa2d80013d43
+Run: 20261229T112251Z-cc64993d5754
 Assessment: baseline
 Prepared for: Insurance firm
-Assessment date (UTC): 2026-12-28T14:24:04.215748+00:00
+Assessment date (UTC): 2026-12-29T11:54:47.429819+00:00
 Snapshot: provisional
 
 This is a machine-generated, source-scoped preliminary assessment. It is not an underwriting decision, a production audit, or a human-verified statement of control effectiveness.

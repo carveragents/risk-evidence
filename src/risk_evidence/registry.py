@@ -17,6 +17,21 @@ CREATE TABLE IF NOT EXISTS stages(
  started TEXT NOT NULL, completed TEXT, harness TEXT, model TEXT,
  PRIMARY KEY(run_id,name)
 );
+CREATE TABLE IF NOT EXISTS ontology_versions(
+ version INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id),
+ base_version INTEGER, created TEXT NOT NULL, payload TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ontology_scan_inputs(
+ run_id TEXT PRIMARY KEY REFERENCES runs(id), version INTEGER NOT NULL REFERENCES ontology_versions(version),
+ state TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ontology_bindings(
+ run_id TEXT PRIMARY KEY REFERENCES runs(id), version INTEGER NOT NULL REFERENCES ontology_versions(version)
+);
+CREATE TABLE IF NOT EXISTS ontology_events(
+ id INTEGER PRIMARY KEY, version INTEGER NOT NULL REFERENCES ontology_versions(version),
+ state TEXT NOT NULL, reviewer TEXT NOT NULL, reason TEXT NOT NULL, created TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS structural_cache(
  parser_version TEXT NOT NULL, language TEXT NOT NULL, content_hash TEXT NOT NULL,
  payload TEXT NOT NULL, PRIMARY KEY(parser_version,language,content_hash)

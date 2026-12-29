@@ -86,3 +86,38 @@ def normalize_stage_output(raw,templates,schemas=None,reader=None):
             validate("business-discovery",{**value,"candidates":[]})
         normalized[filename]=value
     return normalized
+
+
+def restore_control_hashes(document, reader):
+    """Restore short copy omissions only in API citations, never accepted artifacts."""
+    repairs = []
+    for group in ("controls", "function_coverage"):
+        if group not in document:
+            continue
+        document[group] = list(document[group])
+        for i, row in enumerate(document[group]):
+            if not isinstance(row, dict) or not isinstance(row.get("sources"), list):
+                continue
+            refs = list(row["sources"])
+            for j, ref in enumerate(refs):
+                if not isinstance(ref, dict):
+                    continue
+                supplied = ref.get("content_hash")
+                if not isinstance(supplied, str) or not re.fullmatch("[0-9a-f]{60,63}", supplied):
+                    continue
+                identity = (ref.get("source_id"), ref.get("path"))
+                if not all(isinstance(k, str) for k in identity):
+                    continue
+                indexed = reader.refs.get(identity)
+                if not indexed:
+                    continue
+                expected = indexed["content_hash"]
+                omitted = len(expected) - len(supplied)
+                if not any(expected[:k] + expected[k+omitted:] == supplied for k in range(len(supplied)+1)):
+                    continue
+                restored = {**ref, "content_hash": expected}
+                reader.verifier.check(restored)
+                refs[j] = restored
+                repairs.append({"location": f"{group}[{i}].sources[{j}]", "omitted_chars": omitted})
+            document[group][i] = {**row, "sources": refs}
+    return repairs

@@ -41,6 +41,29 @@ Analyze all indexed files, including README, PRDs, API docs, architecture, workf
 
 Use previous interpretation suggestions only after checking all declared dependencies and neighboring changed files. Model matching is necessary but not sufficient. Large files, dynamic registrations and unsupported formats remain explicit gaps when their meaning cannot be determined.
 
+### Assess control relationships
+
+Trace the control from each relevant action to the effect, including timing,
+configuration, alternate paths and error handling. Record each supported
+scope independently. A workflow association alone is insufficient to infer
+execution. Describe what the mechanism prevents, detects, contains or helps
+recover from, and which exposure remains. Treat prompt guidance, planned
+controls and enforced code separately. Record conflicting evidence and
+unresolved applicability in limitations. In flow-first evidence, use the
+flow-risk schema for action-specific assessments and cite the corresponding
+one-based positions in the risk record's sources.
+
+## Domain vocabulary
+
+When prior-snapshot-hint.json contains approved_ontology or candidate_ontology, use that pinned version
+in discovery and capabilities. Treat candidate_ontology as unapproved. Recheck all claims against current sources.
+In function-discovery.json include ontology_mapping with the integer version
+and one link per node in functions, agents and workflows. Supply group, node_id,
+concept_ids and rationale. Functions can reference BUSINESS_FUNCTION, CAPABILITY
+or SUB_CAPABILITY. Agents can reference AGENT, APPLICATION or ACTOR. Workflows reference
+WORKFLOW. Explain unmatched nodes with an empty concept_ids array. Omit the
+mapping for unversioned runs. Never approve on the operator's behalf.
+
 ## Independent discovery perspectives
 
 Define a function as a distinct AI-supported business job with an intended outcome and execution boundary, not a method, model, tool or repository. One job can span several repos. Split jobs or describe variants when autonomy, privilege or effects differ materially. Confirm ambiguous boundaries with engineering owners.

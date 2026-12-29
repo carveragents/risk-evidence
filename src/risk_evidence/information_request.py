@@ -164,7 +164,7 @@ def build(doc, risks, functions):
 
 def document(brief):
     doc={k:brief[k] for k in ("system_id","run_id","assessment_id","created_at","recipient","tool_version","producer_code_sha256")}
-    doc.update(schema_version="1.1" if brief["schema_version"] in ("1.3","1.4") else "1.0",report_kind="information_request",
+    doc.update(schema_version="1.1" if brief["schema_version"] in ("1.3","1.4","1.5") else "1.0",report_kind="information_request",
                response_guidance=GUIDANCE,requests=brief["requests"],
                functions=[{"id":f["id"],"name":f["name"]} for f in brief["functions"]],
                risk_titles=[{"id":r["id"],"title":r["title"]} for r in brief["risks"]])

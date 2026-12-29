@@ -1,10 +1,10 @@
 # AI risk evidence — insurer review package
 
 System: executive-risk
-Run: 20261228T140114Z-4c87a5524cd3
+Run: 20261229T112251Z-85725069743e
 Assessment: baseline
 Prepared for: Insurance firm
-Assessment date (UTC): 2026-12-28T14:10:32.750365+00:00
+Assessment date (UTC): 2026-12-29T11:54:19.867650+00:00
 Snapshot: provisional
 
 This is a machine-generated, source-scoped preliminary assessment. It is not an underwriting decision, a production audit, or a human-verified statement of control effectiveness.

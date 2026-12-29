@@ -87,6 +87,24 @@ def parser():
     x=ds.add_parser("list");format_arg(x,inherited=True)
     x=ds.add_parser("add");x.add_argument("path");x.add_argument("--id");x.add_argument("--role");x.add_argument("--allow-api",action="store_true",help="Authorize transmission of document context to the configured API provider");format_arg(x,inherited=True)
     x=ds.add_parser("remove");x.add_argument("id");format_arg(x,inherited=True)
+    ont=c.add_parser("ontology",help="Extract, review and version the system domain model")
+    config_arg(ont)
+    run_arg(ont)
+    format_arg(ont)
+    ont.add_argument("--details",action="store_true",help="Include definitions, links, citations and review notes")
+    ont.add_argument("--concept",help="Show one concept by key with sources and relationships")
+    ont.add_argument("operation",choices=("catalog","extract","history","show","compare","review","approve","reject"))
+    ont.add_argument("--version",type=int)
+    ont.add_argument("--other",type=int)
+    ont.add_argument("--file",help="Reviewed graph JSON for a new draft instead of API extraction")
+    ont.add_argument("--reviewer",default="")
+    ont.add_argument("--reason",default="")
+    ont.add_argument("--retire",action="append",default=[])
+    ont.add_argument("--provider",choices=("openai","openrouter"))
+    ont.add_argument("--model")
+    ont.add_argument("--max-requests",type=int,default=35)
+    ont.add_argument("--max-input-chars",type=int,default=6000000)
+    ont.add_argument("--max-output-tokens",type=int,default=16000)
     st=c.add_parser("stage",help="Run, inspect, validate or commit stages; list run history"); config_arg(st); run_arg(st,False)
     st.add_argument("operation",choices=("begin","run","show","validate","commit","runs")); st.add_argument("name",nargs="?",choices=("index","semantic","discover","actions","capabilities","controls","evidence"))
     format_arg(st)
@@ -308,12 +326,21 @@ def main(argv=None):
                 print_pipeline(result,stage,operation,args.format,w,args.config)
                 return 2 if result.get("validation",{}).get("complete") is False else 0
         with Workflow(args.config,historical=cmd not in ("stage","seal"),
-                      readonly=cmd in ("runs","status","run-show","compare","report","gaps","evidence","requests") or
+                      readonly=(cmd=="ontology" and args.operation in ("catalog","show","history","compare")) or
+                      cmd in ("runs","status","run-show","compare","report","gaps","evidence","requests") or
                       (cmd=="export" and args.operation in ("review","history"))) as w:
             if (cmd in ("stage","seal","report","gaps","run-show","requests")
                 or cmd=="evidence" and args.operation!="history"
                 or cmd=="export" and args.operation in ("prepare","direct")):
                 args.run=select_run(w,args,snapshot=cmd in ("report","gaps","evidence","export","requests"))
+            if cmd=="ontology":
+                from .ontology import handle
+                from .ontology_report import render
+                if args.concept is not None and (args.operation != "show" or args.format=="json" or not args.concept):
+                    raise EvidenceError("--concept requires ontology show with readable output")
+                result=handle(w,args,select_run)
+                print(json.dumps(result,indent=2) if args.format=="json" else render(result,args))
+                return 0
             if cmd=="compare":
                 args.b=select_run(w,args,snapshot=True,run_id=args.b)
                 print(f"Comparing {args.a} to {args.b} | Run history: {history_command(args)}",file=sys.stderr)

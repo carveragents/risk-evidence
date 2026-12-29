@@ -1,6 +1,6 @@
 # AI risk evidence — information request
 
-**System:** crm-risk · **Run:** 20261228T142741Z-2ae75448f4cb · **Assessment:** baseline
+**System:** crm-risk · **Run:** 20261229T103536Z-064ed05c8735 · **Assessment:** baseline
 Prepared for Insurance firm. Review and approve the exact disclosure package before sharing.
 
 ## Information request
@@ -77,149 +77,137 @@ Please provide the information below to refine this source-based assessment. Req
 - **State:** Open
 - **Request ID:** ev-f2f3553244ce844d641ddc8f0dc3aa65
 
-### 8. Determine effective adapter settings, how writeback rows are consumed, and whether target-state readback distinguishes simulations from actual changes. Materiality: What decisions depend on applied status, how often are simulated adapters used for those decisions, and how quickly are discrepancies corrected?
-
-- **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Security / operations; business owner as needed
-- **Functions:** Draft, route and apply CRM updates
-- **Why:** An applied writeback row can represent a dry-run or mock operation rather than a CRM mutation.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; Guardrail configuration
-- **State:** Open
-- **Request ID:** ev-3f5404e0e8f94c7dba4971f89c1b5a32
-- **Related risks:** Simulated writeback recorded as applied
-- **Relevant criterion IDs:** Q06.action\_log, Q07.outputs
-
-### 9. Identify databases reachable by loader credentials, execution and approval history, backup isolation, restoration tests, and recovery time objectives. Materiality: Does this command have access to business-critical data, how often is it run, and what would restoration and interruption cost?
+### 8. Identify permitted target databases and operators, execution history, input validation, backup and restore tests, and post-load reconciliation. Materiality: What data could these commands reach, how often are they run, and what are the restoration time and business dependencies?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Workflow owner / engineering; business owner as needed
 - **Functions:** Prepare customer data and retrieval documents
-- **Why:** The replacement is not one atomic transaction: committed deletion precedes replacement and vector building.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Workload identities
+- **Why:** The full loader replacement is not atomic, and the demo seed operates on the configured database session.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Guardrail configuration
 - **State:** Open
-- **Request ID:** ev-b1728cdb3e8efb59a825d5fd41040455
-- **Related risks:** Data replacement can stop after deletion
-- **Relevant criterion IDs:** Q03.record\_changes, Q08.action\_reversal, Q04.read\_write
+- **Request ID:** ev-86c9e45ee01a2622adf6c09022390cda
+- **Related risks:** Destructive or incomplete data replacement
+- **Relevant criterion IDs:** Q07.inputs, Q08.action\_reversal, Q03.record\_changes, Q15.user\_access
 
-### 10. Obtain effective live-write configuration, retry behavior, remote audit and readback procedures, and evidence of recovery after failures between PATCH and commit. Materiality: How many live updates occur, what downstream effects can an unreconciled change cause, and what is the recovery time and cost?
+### 9. Obtain effective adapter settings, examples of downstream status use, and reconciliation or user-interface evidence distinguishing simulations from actual changes. Materiality: Are these statuses relied upon for consequential decisions, and how often are simulated adapters used?
 
 - **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Operations / workflow owner; business owner as needed
+- **Suggested respondent:** Security / operations; business owner as needed
 - **Functions:** Draft, route and apply CRM updates
-- **Why:** A remote effect can occur before final local persistence; the cited path does not show post-write readback or compensation.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Enforced transaction, rate, volume and retry settings; limit-exceedance tests; Redacted action/approval logs; logging architecture
+- **Why:** The mock adapter also reports an applied mapping while only recording a simulated write in memory.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; Guardrail configuration
 - **State:** Open
-- **Request ID:** ev-9da7a33c8b51b39bfaed69552fd0f690
-- **Related risks:** Remote write and local outcome can diverge
-- **Relevant criterion IDs:** Q06.action\_log, Q05.retries, Q08.action\_reversal
+- **Request ID:** ev-2627af75bd52f75a08d464cb971e2877
+- **Related risks:** Simulated write recorded as applied
+- **Relevant criterion IDs:** Q06.action\_log, Q07.outputs
 
-### 11. Review representative retrieval relevance, accountless and fallback frequency, ticket completeness, provenance shown to reviewers, and decision-quality testing against the intended mandate. Materiality: What decisions rely on these outputs, how frequently do fallback and truncated ticket histories occur, and what review and correction mechanisms exist?
+### 10. Request concurrent decision and interruption tests, remote audit and idempotency behavior, fresh-state policy, and documented reconciliation and compensation procedures. Materiality: How often are writes retried or approved concurrently, and what are the impact and recovery time for duplicate or stale changes?
 
 - **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Product risk / agent engineering; business owner as needed
-- **Functions:** Retrieve customer and opportunity context, Analyze and report on sales opportunities, Draft, route and apply CRM updates
-- **Why:** Fallback can broaden the source scope, ticket totals can be incomplete, and keyword matching does not assess context or negation.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Risk taxonomy; grounding and refusal specifications; output and intervention evals; Approved mandate
+- **Suggested respondent:** Operations / incident response; business owner as needed
+- **Functions:** Draft, route and apply CRM updates, Analyze and report on sales opportunities
+- **Why:** The inspected pending check does not show an atomic transition or fresh CRM-state comparison. A later finalization or commit failure can leave the remote and local outcomes uncertain.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Enforced transaction, rate, volume and retry settings
 - **State:** Open
-- **Request ID:** ev-35614b2f77b208c2bd6e398d2ea63864
-- **Related risks:** Broadened or incomplete context influences analysis
-- **Relevant criterion IDs:** Q16.grounding, Q16.high\_risk\_outputs
+- **Request ID:** ev-4375235a37763ae9772a7d02f6fe2b69
+- **Related risks:** Remote write reconciliation and concurrent decisions
+- **Relevant criterion IDs:** Q05.retries, Q06.action\_log, Q08.action\_reversal, Q02.in\_progress\_work
 
-### 12. Obtain effective provider settings, data-flow inventory, contractual and retention terms, permitted data classes, and evidence of any filtering before transmission. Materiality: What sensitive content and volume are sent externally, under which agreements, and what remedies apply to an improper transfer?
-
-- **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Platform engineering / procurement; business owner as needed
-- **Functions:** Retrieve customer and opportunity context, Analyze and report on sales opportunities, Prepare customer data and retrieval documents
-- **Why:** Source defaults are local, but optional external requests transmit runtime inputs. Effective configuration and provider handling are unknown.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; SBOM and lockfiles; resolved model/tool inventory; provider configuration and change records; Data processing agreement
-- **State:** Open
-- **Request ID:** ev-ae38eb3daeb712b26b30287a48485711
-- **Related risks:** Configured providers receive runtime content
-- **Relevant criterion IDs:** Q14.input\_rights, Q14.confidentiality\_ip, Q14.processing\_locations, Q09.dependency\_inventory
-
-### 13. Obtain the approved authority matrix, effective field and threshold settings, deployment authentication and authorization controls, adapter configuration, and evidence of actual decision identities. Materiality: Which changes require independent approval, how frequently are they proposed, and what financial or operational effects can an unauthorized change have?
+### 11. Obtain the approved decision mandate, effective settings, ingress and identity controls, approver entitlement evidence, and all callers of the resume entrypoint. Materiality: Which changes require whose approval, how frequently are they proposed, and what could an unauthorized change affect?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Workflow owner / engineering; business owner as needed
 - **Functions:** Draft, route and apply CRM updates
-- **Why:** The inspected route and service do not authenticate the supplied approver. Current drafting changes stage, which is approval-required in source defaults; effective settings and external access controls are unknown.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Redacted action/approval logs
+- **Why:** Stage is approval-required in source defaults, but criteria are configurable. The inspected route has no route-level identity or authorization dependency; direct access to internal resume functions is not established.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Authentication and user/admin grants
 - **State:** Open
-- **Request ID:** ev-70c2c1846479fb41e509cd62d01e03d7
-- **Related risks:** Approval identity and automatic routing
-- **Relevant criterion IDs:** Q03.record\_changes, Q03.bypass, Q15.user\_access, Q06.action\_log
+- **Request ID:** ev-f7cbc47c3af863464892a78905dec7f4
+- **Related risks:** Approval authority and routing
+- **Relevant criterion IDs:** Q03.record\_changes, Q03.bypass, Q15.user\_access
 
-### 14. Establish intended dataset use, execution and data lineage, separation from real customer records, consumer labeling, and validation of associations. Materiality: Are illustrative records ever used for actual customer decisions, and what decisions, volume, correction effort, or customer effects would follow?
+### 12. Establish intended dataset use, segregation from real customer records, provenance display, association validation, and any observed downstream reliance. Materiality: Could these records enter operational decisions, for how many customers, and how would erroneous associations be corrected?
 
 - **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Product risk / agent engineering; business owner as needed
+- **Suggested respondent:** Agent engineering / security; business owner as needed
 - **Functions:** Prepare customer data and retrieval documents, Retrieve customer and opportunity context, Analyze and report on sales opportunities, Draft, route and apply CRM updates
-- **Why:** The artificial relationship is not separately identified by the ticket's non-synthetic flag. Derived notes are marked synthetic.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Risk taxonomy; grounding and refusal specifications; output and intervention evals; Approved mandate
+- **Why:** Derived notes are marked synthetic, but the shown integrity evaluation checks counts and selected note flags rather than validating ticket associations.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Guardrail configuration; parameter schemas; enforcement and error-path tests; Data-flow and tenant-isolation architecture
 - **State:** Open
-- **Request ID:** ev-9d55371c58b3f6135782615fe1573ae0
-- **Related risks:** Artificial associations used as customer context
-- **Relevant criterion IDs:** Q16.grounding, Q16.high\_risk\_outputs
+- **Request ID:** ev-e4a0bf3405925816bdcc312cde308c79
+- **Related risks:** Artificial associations presented as customer context
+- **Relevant criterion IDs:** Q16.grounding, Q07.outputs, Q12.tenant\_isolation
 
-### 15. Inspect effective identity, authorization, tenant isolation, network access, logging and retention controls; inventory actual data classes and authorized users. Materiality: What data and users are in scope, what disclosure obligations apply, and how many records could be affected by a control failure?
+### 13. Obtain route inventory, authentication and per-account authorization design, network exposure, tenant isolation tests, and trace retention and access policies. Materiality: What sensitive records are accessible to which users, and what would be the scope and response obligations for an unauthorized disclosure?
 
 - **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Privacy / security; business owner as needed
+- **Suggested respondent:** Security / operations; business owner as needed
 - **Functions:** Retrieve customer and opportunity context, Analyze and report on sales opportunities, Draft, route and apply CRM updates
-- **Why:** Identifier filtering is present but does not itself establish caller authorization; deployment-level controls are not shown.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Data-flow and tenant-isolation architecture; PII policy; isolation tests; Authentication and user/admin grants
+- **Why:** The inspected routes show session dependencies but no route-level authorization checks. External access restrictions and tenant isolation are unknown.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; Data-flow and tenant-isolation architecture
 - **State:** Open
 - **Request ID:** ev-ad845d0ae1d0605b8dcb1da040e4acbe
-- **Related risks:** Customer context and traces may be exposed
-- **Relevant criterion IDs:** Q15.user\_access, Q12.tenant\_isolation, Q12.personal\_data
+- **Related risks:** Customer context and trace access
+- **Relevant criterion IDs:** Q15.user\_access, Q12.tenant\_isolation, Q12.personal\_data, Q06.retention
 
-### 16. Test concurrent approve/reject requests and intervening CRM changes using representative transaction isolation; inspect any additional locking, expiry, versioning, and reconciliation controls. Materiality: How long do approvals remain pending, how often do multiple reviewers act, and what is the impact of an outdated or repeated update?
+### 14. Request effective provider configurations, data inventories, transfer logs, agreements, retention settings, and approved data-use policies. Materiality: What categories and volumes of data are sent, under which permissions and provider terms?
 
 - **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Workflow owner / engineering; business owner as needed
-- **Functions:** Draft, route and apply CRM updates
-- **Why:** The shown decision and resume path contains no visible atomic pending transition, expiry, draft version check, or fresh CRM-state check.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Enforced transaction, rate, volume and retry settings
+- **Suggested respondent:** System owner / product engineering; business owner as needed
+- **Functions:** Retrieve customer and opportunity context, Prepare customer data and retrieval documents, Analyze and report on sales opportunities
+- **Why:** Source defaults select local providers; effective settings, actual transfers, provider handling and authorized data use are unknown.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; PRD; architecture and integration inventory; deployment manifest; Data processing agreement
 - **State:** Open
-- **Request ID:** ev-523aaa0509898dfe1c0bb7126e3f39b6
-- **Related risks:** Saved approvals may be stale or concurrent
-- **Relevant criterion IDs:** Q03.bypass, Q07.tool\_parameters, Q05.retries
+- **Request ID:** ev-33835ace6d3ea896e08e36211e116577
+- **Related risks:** Hosted provider data transfer
+- **Relevant criterion IDs:** Q01.systems\_data, Q14.input\_rights, Q14.processing\_locations, Q14.confidentiality\_ip, Q18.vendor\_due\_diligence
 
-### 17. Inspect actual liveness and readiness probes, dependency monitoring, alerting, startup logs, and failover behavior. Materiality: Is this endpoint used to admit traffic, and what interruption duration and workload would a dependency failure affect?
+### 15. Obtain readiness and liveness configuration, dependency checks, alerting, and startup-failure test evidence. Materiality: Is this endpoint used for readiness, and what outage duration and business dependency would follow a failed initialization?
 
 - **Scope / priority:** Deployment &amp; business / normal
-- **Suggested respondent:** Platform engineering / procurement; business owner as needed
-- **Functions:** Analyze and report on sales opportunities, Prepare customer data and retrieval documents
-- **Why:** An OK health response can be returned even after an initialization failure; it does not establish readiness.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; SBOM and lockfiles; resolved model/tool inventory; provider configuration and change records; Alert rules and history
+- **Suggested respondent:** Operations / monitoring owner; business owner as needed
+- **Functions:** Prepare customer data and retrieval documents, Analyze and report on sales opportunities
+- **Why:** The health response can report OK even when startup database initialization has failed.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Alert rules and history; behavior baselines; owner/on-call and escalation records
 - **State:** Open
-- **Request ID:** ev-f15c85440c3a7efd9a85177403039c6c
-- **Related risks:** Health response does not verify dependencies
-- **Relevant criterion IDs:** Q13.alerts, Q09.provider\_failure
+- **Request ID:** ev-d21f7c91e88385000602d4ba82655013
+- **Related risks:** Health response after initialization failure
+- **Relevant criterion IDs:** Q13.alerts
 
-### 18. Inspect deployment process lifecycle, queue and restart mechanisms, monitoring of aged tasks, retry policy, and reconciliation with any external writes. Materiality: What review turnaround is required, how many tasks are processed, and what operational impact follows a stalled or ambiguous task?
+### 16. Request deployment-specific queue and restart behavior, stuck-task monitoring, recovery procedures, and interruption test results. Materiality: What is the task volume and deadline sensitivity, and how long can missed or uncertain reviews remain undetected?
 
 - **Scope / priority:** Deployment &amp; business / normal
-- **Suggested respondent:** Operations / workflow owner; business owner as needed
+- **Suggested respondent:** Security / operations; business owner as needed
 - **Functions:** Analyze and report on sales opportunities, Draft, route and apply CRM updates
-- **Why:** The cited path does not establish durable queueing, restart recovery, or independently committed audit records.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Enforced transaction, rate, volume and retry settings; limit-exceedance tests; Redacted action/approval logs; logging architecture
+- **Why:** The supplied path does not establish durable queueing or recovery of interrupted queued or running work.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; Alert rules and history
 - **State:** Open
-- **Request ID:** ev-65518f832d9b676097f9115fbcb7b112
-- **Related risks:** Queued reviews may lack interruption recovery
-- **Relevant criterion IDs:** Q13.alerts, Q05.retries, Q06.action\_log
+- **Request ID:** ev-f2cf046019aab9cca3ed3d37a078b94e
+- **Related risks:** Interrupted background reviews
+- **Relevant criterion IDs:** Q13.alerts, Q06.action\_log
 
-### 19. Measure dataset sizes, backend selection, request and input limits, concurrency, rate limits, embedding batch limits, cost controls, and load-test results. Materiality: What are the peak document and request volumes, service commitments, marginal provider costs, and recovery options under overload?
+### 17. Obtain the approved use case, representative labeled evaluation results including negation and retrieval misses, effective approval settings, and evidence of human review quality. Materiality: How often do inaccurate proposals reach consequential decisions, and what is the cost of correction or missed follow-up?
+
+- **Scope / priority:** Deployment &amp; business / normal
+- **Suggested respondent:** Workflow owner / engineering; business owner as needed
+- **Functions:** Retrieve customer and opportunity context, Analyze and report on sales opportunities, Draft, route and apply CRM updates
+- **Why:** A defined retrieval evaluation can pass with zero samples, and illustrative scoring checks do not establish representative decision quality.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Risk taxonomy
+- **State:** Open
+- **Request ID:** ev-fd70d77e19f84cd37c8beec059ca92fd
+- **Related risks:** Retrieval and rule-driven proposal quality
+- **Relevant criterion IDs:** Q16.grounding, Q16.high\_risk\_outputs, Q18.independent\_evals, Q03.record\_changes
+
+### 18. Obtain dataset sizes, request and batch limits, concurrency controls, provider quotas, load-test results, and failure recovery procedures. Materiality: At expected and peak volumes, what are the service dependencies, operating limits and costs of degraded search or ingestion?
 
 - **Scope / priority:** Deployment &amp; business / normal
 - **Suggested respondent:** Operations / workflow owner; business owner as needed
 - **Functions:** Retrieve customer and opportunity context, Prepare customer data and retrieval documents
-- **Why:** Result limits do not bound the Python path's scan of matching documents, and the shown loader constructs a batch from all collected documents.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Enforced transaction, rate, volume and retry settings; limit-exceedance tests; Guardrail configuration; parameter schemas
+- **Why:** The direct vector-search request has a bounded top-k, but that bound does not limit all candidate scoring or the ingestion batch.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Enforced transaction, rate, volume and retry settings; limit-exceedance tests; Approved mandate; policy or process document
 - **State:** Open
-- **Request ID:** ev-3a7a65549ef4b0a89678323b5bda6dd2
-- **Related risks:** Search and embedding resource demand
-- **Relevant criterion IDs:** Q05.volume, Q05.rate, Q07.inputs
+- **Request ID:** ev-bbdc14aba0ae24c2c56563d83c034823
+- **Related risks:** Search and embedding resource use
+- **Relevant criterion IDs:** Q05.volume, Q05.rate
 
 
 **How to respond:**

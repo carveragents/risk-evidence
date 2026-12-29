@@ -16,6 +16,58 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
     },
+    "ontology_mapping": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "group": {
+                "enum": [
+                  "functions",
+                  "agents",
+                  "workflows"
+                ]
+              },
+              "node_id": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "concept_ids": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "rationale": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "group",
+              "node_id",
+              "concept_ids",
+              "rationale"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "version",
+        "links"
+      ],
+      "additionalProperties": false
+    },
     "functions": {
       "type": "array",
       "items": {

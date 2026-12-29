@@ -15,6 +15,7 @@ flowchart TB
   source["REGISTER SYSTEM<br/>Local repositories or Git URLs"]
   index["1 · INDEX<br/>Files, hashes, structural candidates"]
   semantic["2 · SEMANTIC<br/>Meaning of code, docs, tests and config"]
+  ontology["SCAN · ONTOLOGY<br/>Reuse system vocabulary or extract a draft"]
   discover["3 · DISCOVER<br/>Business functions, agents and workflows"]
   capabilities["4 · CAPABILITIES<br/>Actions, autonomy and effects"]
   controls["5 · CONTROLS<br/>Enforcement, limits and protected scope"]
@@ -26,7 +27,7 @@ flowchart TB
   internal["INTERNAL REVIEW<br/>Reports · gaps · run comparison"]
   disclosure["LOCAL DISCLOSURE<br/>Select brief/evidence → direct or reviewed export"]
 
-  source --> index --> semantic --> discover --> capabilities --> controls --> evidence --> seal
+  source --> index --> semantic --> ontology --> discover --> capabilities --> controls --> evidence --> seal
   seal --> assessment --> internal
   assessment --> refinement
   context --> refinement
@@ -60,12 +61,14 @@ The CLI does not proceed past uncommitted prerequisites. Index and seal run loca
 
 Four real public agent repositories, assessed at recorded Git commits using the light profile. The provisional, source-scoped examples are selected observations and questions for follow-up, not underwriting decisions or production assurance.
 
-| System / repository | Focus | Functions / workflows | Observations / requests | Package |
-| --- | --- | ---: | ---: | --- |
-| [Airline customer service](https://github.com/openai/openai-cs-agents-demo) | FAQ, booking and simulated compensation | 4 / 5 | 11 / 18 | [Brief](examples/public/reports/airline-risk/brief.md) · [JSON](examples/public/reports/airline-risk/assessment.json) · [Test objectives](examples/public/reports/airline-risk/test-objectives.json) · [Requests](examples/public/reports/airline-risk/information-request.md) · [Package](examples/public/reports/airline-risk/README.md) |
-| [Executive assistant](https://github.com/langchain-ai/executive-ai-assistant) | Email triage/replies, scheduling and preference learning | 4 / 4 | 11 / 18 | [Brief](examples/public/reports/executive-risk/brief.md) · [JSON](examples/public/reports/executive-risk/assessment.json) · [Test objectives](examples/public/reports/executive-risk/test-objectives.json) · [Requests](examples/public/reports/executive-risk/information-request.md) · [Package](examples/public/reports/executive-risk/README.md) |
-| [Trading agent](https://github.com/isianioui/Alpaca-AI-Trading-Agent) | Stock/options orders, position exits and simulation | 5 / 5 | 12 / 19 | [Brief](examples/public/reports/trading-risk/brief.md) · [JSON](examples/public/reports/trading-risk/assessment.json) · [Test objectives](examples/public/reports/trading-risk/test-objectives.json) · [Requests](examples/public/reports/trading-risk/information-request.md) · [Package](examples/public/reports/trading-risk/README.md) |
-| [CRM / deal flow](https://github.com/bobaoxu2001/dealflow-ai-agent) | Customer context, opportunity analysis, CRM updates and retrieval | 4 / 3 | 12 / 19 | [Brief](examples/public/reports/crm-risk/brief.md) · [JSON](examples/public/reports/crm-risk/assessment.json) · [Test objectives](examples/public/reports/crm-risk/test-objectives.json) · [Requests](examples/public/reports/crm-risk/information-request.md) · [Package](examples/public/reports/crm-risk/README.md) |
+| System / repository | Focus | Functions / workflows | Risks / requests | Controls / assessed links / unassessed links | Test objectives | Package |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| [Airline customer service](https://github.com/openai/openai-cs-agents-demo) | FAQ, booking and simulated compensation | 4 / 5 | 9 / 16 | 13 / 16 / 1 | 4 | [Brief](examples/public/reports/airline-risk/brief.md) · [JSON](examples/public/reports/airline-risk/assessment.json) · [Test objectives](examples/public/reports/airline-risk/test-objectives.json) · [Requests](examples/public/reports/airline-risk/information-request.md) · [Package](examples/public/reports/airline-risk/README.md) |
+| [Executive assistant](https://github.com/langchain-ai/executive-ai-assistant) | Email triage/replies, scheduling and preference learning | 4 / 4 | 10 / 17 | 14 / 18 / 0 | 18 | [Brief](examples/public/reports/executive-risk/brief.md) · [JSON](examples/public/reports/executive-risk/assessment.json) · [Test objectives](examples/public/reports/executive-risk/test-objectives.json) · [Requests](examples/public/reports/executive-risk/information-request.md) · [Package](examples/public/reports/executive-risk/README.md) |
+| [Trading agent](https://github.com/isianioui/Alpaca-AI-Trading-Agent) | Stock/options orders, position exits and simulation | 5 / 5 | 12 / 19 | 14 / 29 / 0 | 6 | [Brief](examples/public/reports/trading-risk/brief.md) · [JSON](examples/public/reports/trading-risk/assessment.json) · [Test objectives](examples/public/reports/trading-risk/test-objectives.json) · [Requests](examples/public/reports/trading-risk/information-request.md) · [Package](examples/public/reports/trading-risk/README.md) |
+| [CRM / deal flow](https://github.com/bobaoxu2001/dealflow-ai-agent) | Customer context, opportunity analysis, CRM updates and retrieval | 4 / 3 | 11 / 18 | 14 / 25 / 1 | 10 | [Brief](examples/public/reports/crm-risk/brief.md) · [JSON](examples/public/reports/crm-risk/assessment.json) · [Test objectives](examples/public/reports/crm-risk/test-objectives.json) · [Requests](examples/public/reports/crm-risk/information-request.md) · [Package](examples/public/reports/crm-risk/README.md) |
+
+The **Control assessment by risk** section in each brief shows where a safeguard applies, what it can prevent or detect, and which conditions remain uncertain. One control can govern multiple actions. An unassessed link has no action-specific judgment. These counts do not measure effectiveness.
 
 [Complete example CLI walkthrough](examples/README.md) · [Pinned revisions and reproducibility](examples/public/README.md).
 
@@ -108,13 +111,40 @@ For exhaustive catalog v1.1 evidence, the context is compact and centered on the
 
 ### What the light profile changes
 
-The same validated index, semantics, discovery, capabilities and controls stages run first. Light groups semantic inputs into larger bounded chunks and skips the repeated discovery candidate follow-up conversations; the original structural ledger still records unresolved leads. Controls are inventoried once without filling the insurer catalog.
+The same validated index, semantics, ontology selection, discovery, capabilities and controls stages run first. Light groups semantic inputs into larger bounded chunks and skips the repeated discovery candidate follow-up conversations; the original structural ledger still records unresolved leads. Controls are inventoried once without filling the insurer catalog.
 
 The last stage uses at most two ordinary model requests (plus transient retries): (1) reason about up to 12 material risk scenarios using compact topology and bounded excerpts from actual accepted source anchors, with ordered flow steps, relevant shared controls, conditional consequence and a concrete follow-up; (2) map these scenarios to potentially relevant catalog criteria. The second call sees only risk summaries and criterion questions, not repository text. This is a **relevance mapping**; neither mapped nor unmapped criteria have been independently assessed. The canonical assessment records scenario evidence with `attributes.flow_risk`, stable local IDs based on scenario keys, and sparse contextual links in the legacy findings collection for existing Q&A/refinement interfaces. `analysis_mode: flow_first` and `flow_limitations` distinguish this from the exhaustive profile. The model's scenario-key stability remains a best-effort convention. Scope is bounded and materiality-oriented, not a complete source audit. No target tests run.
 
 Each API request explicitly states its insurance due-diligence and defensive engineering purpose and requests JSON in an input message (not merely in the top-level API instructions). The scanner does not perform offensive security testing or execute target actions.
 
-The flow-first scan distinguishes a **source-supported failure hypothesis** (a specific source path can contradict a defined functional outcome, such as reporting success after failure) from an **underwriting inquiry** (a routine action or control concern whose relevance depends on the business context). Neither establishes insurance materiality. New scenarios include the classification basis and a specific materiality question in the machine-readable `underwriting` object; this is a request for business and deployment evidence, not a severity rating. Earlier flow-first scenarios without an explicit classification are conservatively projected as inquiries without a new model call or alteration of their sealed snapshots. New assessments use briefing schema 1.4; earlier assessments can still produce schema 1.3 briefs, and existing 1.0–1.3 approval packages retain their exact contracts.
+The flow-first scan distinguishes a **source-supported failure hypothesis** (a specific source path can contradict a defined functional outcome, such as reporting success after failure) from an **underwriting inquiry** (a routine action or control concern whose relevance depends on the business context). Neither establishes insurance materiality. New scenarios include the classification basis and a specific materiality question in the machine-readable `underwriting` object; this is a request for business and deployment evidence, not a severity rating. Earlier flow-first scenarios without an explicit classification are conservatively projected as inquiries without a new model call or alteration of their sealed snapshots. Flow-first briefs with evidence quality use [schema 1.5](src/risk_evidence/schemas/underwriting-brief-v1.5.schema.json). Existing 1.0–1.4 packages retain their original contracts.
+
+### How to read control coverage
+
+Run `risk-evidence assessment brief --system crm-risk | less` and search for
+**Control assessment by risk**. Start with the risk and action, then follow
+the C-number to the scope, mechanism and limitations in the control register.
+
+| Question | What the brief reports |
+|---|---|
+| Where is the control recorded? | Business, workflow, agent, application, action or technical targets. Unresolved targets are counted separately. |
+| Which outcome might it affect? | Prevention, detection, containment, recovery or unknown. |
+| Does it apply here? | Applies, conditional, does not apply or unknown, separately for each assessed action and route. |
+| What happens on this route? | A check on the inspected path, conditional execution, a bypass, guidance only or unknown. |
+| How well supported is that link? | 0 unassessed, 1 limited or 2 supported by indexed implementation lines. Independent corroboration (3) is reserved. |
+
+For example, a dry-run setting may prevent a remote write while leaving a
+misleading local success record. An audit entry may help detect the discrepancy
+without blocking the write. Neither establishes which settings are live.
+
+New light scans collect these judgments during the risk pass. One control can
+have different roles for different actions. In the brief JSON each risk's
+`control_assessments` records control and action IDs, conditions, rationale,
+scope, confidence and one-based `source_positions` into the risk evidence
+record. When locations are shared, these positions correspond to
+`proof[0].locations`. A null action marks an unassessed association.
+Historical links remain unassessed unless a fresh scan traces those paths.
+The exhaustive questionnaire retains its separate criterion-level judgments.
 
 An incomplete stage prints concrete coverage gaps (counts and dispositions) and inherited incomplete prerequisites as separate progress lines. For example, capability coverage can be locally resolved while the stage is recorded incomplete because discovery is incomplete. The light evidence pass explains its deliberately bounded scope and, when applicable, unavailable criteria mapping. The same derived explanations appear in `stage show` / `stage validate` and their JSON `coverage_gaps` collection. They are not new source findings and require no API calls.
 
@@ -299,6 +329,16 @@ risk-evidence stage commit semantic --system "$SYSTEM"
 ```
 
 For example, in Codex or Claude Code: “Use the risk-evidence skill to complete the semantic draft for system support in its latest open run. Read every indexed file, including README and other documentation. Record interpretations, source dependencies and limitations. Show and validate the draft, then pause for my review before committing.” Review output before running commit. Set `--model` and `--harness` at begin when the actual model and harness are known.
+
+**Domain ontology** — regular scans reuse the approved system ontology, then
+an in-review version or draft, and generate a draft if none is available.
+Use `risk-evidence ontology show --system "$SYSTEM" --details` to inspect
+relationships and hierarchy gaps. To explicitly generate a fresh proposal
+after committing semantic analysis, run
+`risk-evidence ontology extract --system "$SYSTEM" --model gpt-6.1-terra`.
+[Inspect, approve and compare versions](docs/domain-ontology.md) before starting
+discovery. Future scans reuse the approved vocabulary and record mappings for
+business functions, agents and workflows.
 
 **3. Discover business functions, agents and workflows** — reconcile documentation intent, forward traces and backward action traces. Identify actual business outcomes, not code functions or model calls. Link agents/applications and workflows using shared IDs (many-to-many).
 

@@ -262,9 +262,10 @@ class WorkflowTests(unittest.TestCase):
         w.commit.return_value={"status":"complete"}
         w.seal.return_value={"run_id":rid,"status":"sealed"}
         target=self.out/"runs"/rid/"assessment"
-        with patch("risk_evidence.scan.Workflow") as workflow, patch("risk_evidence.scan.run_stage") as api, patch("risk_evidence.scan.baseline",return_value=target) as publish:
+        with patch("risk_evidence.scan.ensure_scan_input",return_value=(1,"DRAFT","generated")) as ontology, patch("risk_evidence.scan.Workflow") as workflow, patch("risk_evidence.scan.run_stage") as api, patch("risk_evidence.scan.baseline",return_value=target) as publish:
             workflow.return_value.__enter__.return_value=w
             result=scan(self.config,run_id=rid,model="fake",show_provider_error=True)
+        ontology.assert_called_once()
         self.assertEqual([c.args[2] for c in api.call_args_list],list(STAGES[1:]))
         self.assertTrue(all(c.kwargs["show_provider_error"] for c in api.call_args_list))
         self.assertEqual([c.args[1] for c in w.commit.call_args_list],list(STAGES[1:]))

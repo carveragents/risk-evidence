@@ -1,6 +1,6 @@
 # AI risk evidence — information request
 
-**System:** trading-risk · **Run:** 20261228T141405Z-fa2d80013d43 · **Assessment:** baseline
+**System:** trading-risk · **Run:** 20261229T112251Z-cc64993d5754 · **Assessment:** baseline
 Prepared for Insurance firm. Review and approve the exact disclosure package before sharing.
 
 ## Information request
@@ -77,149 +77,149 @@ Please provide the information below to refine this source-based assessment. Req
 - **State:** Open
 - **Request ID:** ev-cb7da284e9e289855d3e58dc76d1dcf5
 
-### 8. Compare broker order and fill lifecycles with logs and displayed metrics, including partial fills, cancellations and rejected or delayed closes; identify reconciliation and correction procedures. Materiality: Who relies on these labels and performance figures, for what decisions or reporting, and how are discrepancies detected and corrected?
+### 8. Compare decision and history records with broker order states, fills, cancellations and statements; obtain any reconciliation and correction procedures. Materiality: Who relies on these labels and figures, for which decisions or reporting obligations, and how often do they differ from reconciled fills?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Security / operations; business owner as needed
 - **Functions:** Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit, Decision, position and performance presentation
-- **Why:** Execution and closed labels are produced from submission responses, while realized-performance inputs are estimated from position snapshots.
+- **Why:** A returned or accepted order can be labeled executed before a fill, and estimated snapshot P&amp;L can be presented as realized P&amp;L.
 - **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Redacted action/approval logs; logging architecture; retention and integrity configuration; Risk taxonomy
 - **State:** Open
-- **Request ID:** ev-ced3124f3aa320bea96860e20d8eaf3c
-- **Related risks:** Submitted orders can appear executed or closed
-- **Relevant criterion IDs:** Q06.action\_log, Q16.grounding, Q16.high\_risk\_outputs, Q16.feedback\_intervention
+- **Request ID:** ev-1605035758e3637851def2249cbd6374
+- **Related risks:** Requests and estimates presented as completed outcomes
+- **Relevant criterion IDs:** Q06.action\_log, Q16.grounding, Q16.high\_risk\_outputs
 
-### 9. Check deployed error indicators, broker connectivity monitoring, operator procedures and historical fetch-failure frequency. Materiality: Are position views used to make time-sensitive trading or oversight decisions, and what independent source is available during failures?
-
-- **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Operations / incident response; business owner as needed
-- **Functions:** Decision, position and performance presentation
-- **Why:** A failed fetch is represented by the same empty list used for no positions in the shown path.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Alert rules and history
-- **State:** Open
-- **Request ID:** ev-7cc4593149c6420d0b24c2904fe472d7
-- **Related risks:** Position retrieval failure can display zero positions
-- **Relevant criterion IDs:** Q02.failure\_behavior, Q16.high\_risk\_outputs, Q13.alerts
-
-### 10. Review failure-injection results, scheduling and alerting, broker reconciliation, restart behavior, and procedures for identifying unprocessed positions. Materiality: How time-sensitive are the affected exits and what is the maximum exposure before a failed cycle is detected and resumed?
+### 9. Obtain the approved breaker mandate, tests for close decisions during breaches, exit-sweep scheduling and broker-side stop arrangements. Materiality: Should closes remain permitted during a breach, and how often and at what value would positions depend on that exception?
 
 - **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Operations / incident response; business owner as needed
+- **Suggested respondent:** Agent engineering / security; business owner as needed
 - **Functions:** Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit
-- **Why:** The shown outer loops and exit sweep do not provide rollback or a completed-work reconciliation mechanism around those writes and requests.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Redacted action/approval logs
+- **Why:** The breaker is described in its rejection text as stopping new trades, but its placement also rejects a qualifying close.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Guardrail configuration; parameter schemas; enforcement and error-path tests; Risk taxonomy
 - **State:** Open
-- **Request ID:** ev-0d278f4b60862dfbacdad8252e93d748
-- **Related risks:** A failure can interrupt a partially completed cycle
-- **Relevant criterion IDs:** Q02.failure\_behavior, Q02.in\_progress\_work, Q06.action\_log, Q13.alerts
+- **Request ID:** ev-c5ee56c517ea7329d3d19941f2ad64fb
+- **Related risks:** Daily-loss breaker also blocks model-proposed closes
+- **Relevant criterion IDs:** Q07.outputs, Q16.risk\_taxonomy
 
-### 11. Verify effective credentials and account selection for each backend, authorized invocation and approval procedures, broker handling of out-of-hours orders, and paper-versus-live segregation. Materiality: What trading authority and timing are approved, which accounts can actually be reached, and what values can be committed without per-order approval?
+### 10. Obtain filled short-option examples with broker P&amp;L fields, threshold tests, effective settings, scheduling records and close-fill evidence. Materiality: What positions and values rely on these thresholds, how frequently is the sweep run, and what other stop or recovery mechanisms exist?
+
+- **Scope / priority:** Deployment &amp; business / high
+- **Suggested respondent:** System owner / product engineering; business owner as needed
+- **Functions:** Rule-based position exit
+- **Why:** The source explicitly says the short-option sign interpretation was not confirmed against a filled short-option position; the supplied entry points show an invoked sweep, not continuous protection.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; PRD; architecture and integration inventory; deployment manifest; Guardrail configuration
+- **State:** Open
+- **Request ID:** ev-c569a785a7d5a44b3f3a331d3496d6d2
+- **Related risks:** Exit sweep depends on invocation and option P&amp;L interpretation
+- **Relevant criterion IDs:** Q07.inputs, Q01.purpose
+
+### 11. Obtain approved mandates, effective account and backend configuration, credential scope, binary provenance, deployment access controls and change records. Materiality: Is real-money execution authorized, what assets and limits are in scope, who can invoke each route, and what value can the credentials affect?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** System owner / product engineering; business owner as needed
 - **Functions:** Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit
-- **Why:** The source prompts describe paper trading, but the adapter does not independently establish the external CLI's effective account selection; stock orders can be requested while the captured market is closed.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; PRD; architecture and integration inventory; deployment manifest; Stop and queue-drain runbook
+- **Why:** Paper-oriented prompts and defaults do not establish the effective account, binary provenance, user access or approved trading authority.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; PRD; architecture and integration inventory; deployment manifest; Workload identities
 - **State:** Open
 - **Request ID:** ev-e147747a28612455db786167efb85f8e
-- **Related risks:** Order authority depends on invocation and broker configuration
-- **Relevant criterion IDs:** Q01.autonomous\_actions, Q04.identity, Q03.bypass, Q02.queued\_work
+- **Related risks:** Order authority depends on runtime mode and entry point
+- **Relevant criterion IDs:** Q01.purpose, Q04.identity, Q15.user\_access
 
-### 12. Inspect order identifiers, timeout recovery, retry and idempotency procedures, and broker reconciliation for errors after submission. Materiality: How often do ambiguous errors occur, what amounts are affected, and who resolves them before another request?
-
-- **Scope / priority:** Deployment &amp; business / high
-- **Suggested respondent:** Operations / incident response; business owner as needed
-- **Functions:** Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit
-- **Why:** A timeout or later local failure does not establish whether a broker request was accepted; the shown error records do not preserve a confirmed outcome.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Enforced transaction, rate, volume and retry settings
-- **State:** Open
-- **Request ID:** ev-04848ef3c41220a6ddfc6ec0a12bbed4
-- **Related risks:** Errors can obscure requests already sent
-- **Relevant criterion IDs:** Q02.failure\_behavior, Q05.retries, Q06.action\_log
-
-### 13. Validate representative filled short-option positions and broker P&amp;L semantics against threshold decisions, including signs, assignment and partial fills. Materiality: Are option exits relied upon for loss containment, how frequently are they run, and what exposures remain if an exit is missed?
+### 12. Obtain cross-asset eligibility rules, broker treatment of stock sales against short calls, and tests involving simultaneous stock exits and option positions. Materiality: Are covered calls and stock exits authorized concurrently, at what scale, and how are coverage breaks prevented or resolved?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Agent engineering / security; business owner as needed
-- **Functions:** Rule-based position exit
-- **Why:** The source explicitly states that its short-option sign convention was not confirmed against a filled short-option position.
+- **Functions:** Stock trade decision and order submission, Rule-based position exit, Options trade decision and order submission
+- **Why:** The cited stock-close and exit paths do not show a check for option obligations before closing shares.
 - **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Guardrail configuration; parameter schemas; enforcement and error-path tests; Risk taxonomy
 - **State:** Open
-- **Request ID:** ev-8b9d210817d545c1b8304fdd855fe446
-- **Related risks:** Short-option exit interpretation is unverified
-- **Relevant criterion IDs:** Q07.inputs, Q07.tool\_parameters, Q16.grounding
+- **Request ID:** ev-71402909d054f4f5d87e6e4e8495ce36
+- **Related risks:** Stock closes may remove option coverage
+- **Relevant criterion IDs:** Q07.tool\_parameters, Q16.risk\_taxonomy
 
-### 14. Obtain effective limits, pending-order treatment, concurrency and duplicate-symbol behavior, broker enforcement, and reconciliation evidence for representative multi-order cycles. Materiality: What account values, order frequencies and aggregate coverage limits apply, and what happens when competing orders consume the same resources?
+### 13. Obtain effective limits, pending-order and concurrency tests, broker-side reservation rules, and order and position records across overlapping cycles. Materiality: How often do overlapping or multi-symbol orders occur, what account values and mandates apply, and what broker controls prevent excess commitments?
 
 - **Scope / priority:** Deployment &amp; business / high
 - **Suggested respondent:** Operations / workflow owner; business owner as needed
 - **Functions:** Stock trade decision and order submission, Options trade decision and order submission
-- **Why:** The options collateral calculation and stock position-count checks operate on cycle-level snapshots; the shown paths do not reserve resources between requests.
+- **Why:** The checks assess individual proposals against cycle-level snapshots rather than reserving resources for earlier or concurrent requests.
 - **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Enforced transaction, rate, volume and retry settings; limit-exceedance tests; Guardrail configuration; parameter schemas
 - **State:** Open
-- **Request ID:** ev-0cccdda4c5aae8ca162c14aff32080d5
-- **Related risks:** Trading approvals reuse shared resources
+- **Request ID:** ev-3e7842776c6a540eadf897bd0dcd5031
+- **Related risks:** Multiple orders evaluated against the same resources
 - **Relevant criterion IDs:** Q05.transaction\_value, Q05.volume, Q07.tool\_parameters
 
-### 15. Obtain the intended use of backtests, disclosure presented to decision-makers, comparison with broker fills, and sensitivity analysis for execution and daily-loss assumptions. Materiality: What decisions and capital allocations, if any, depend on these simulations, and how sensitive are they to the omitted effects?
+### 14. Provide timeout and post-order logging failure tests, retry and idempotency procedures, broker reconciliation records, and evidence of how interrupted sweeps are resumed. Materiality: How frequent are ambiguous failures and partial sweeps, what values are exposed, and how quickly can operators reconcile and recover?
+
+- **Scope / priority:** Deployment &amp; business / high
+- **Suggested respondent:** Operations / incident response; business owner as needed
+- **Functions:** Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit
+- **Why:** An error does not establish that the broker had no effect, and a later error can interrupt processing after earlier closes were requested.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Stop and queue-drain runbook; deployed stop configuration; drill results; Enforced transaction, rate, volume and retry settings
+- **State:** Open
+- **Request ID:** ev-89e04fcf0b75d83f17dbf813ae4455d2
+- **Related risks:** Errors after external effects complicate recovery
+- **Relevant criterion IDs:** Q02.in\_progress\_work, Q02.failure\_behavior, Q05.retries, Q06.action\_log
+
+### 15. Obtain the authorized market-hours policy, broker rules, cycle durations and tests at market transitions and for exit-sweep option closes. Materiality: Are after-hours stock requests or delayed option exits within mandate, and what values and frequency are affected?
+
+- **Scope / priority:** Deployment &amp; business / normal
+- **Suggested respondent:** Agent engineering / security; business owner as needed
+- **Functions:** Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit
+- **Why:** Market state can change during an options cycle, and the exit route is separate from the options-cycle gate.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Guardrail configuration; parameter schemas; enforcement and error-path tests
+- **State:** Open
+- **Request ID:** ev-016a4d27cbb18a4c4441a08825f843bd
+- **Related risks:** Market-hours behavior differs across order routes
+- **Relevant criterion IDs:** Q07.inputs, Q07.tool\_parameters
+
+### 16. Obtain the estimator implementation and boundary tests, provider quota and billing limits, run frequency, and actual per-run call counts. Materiality: What are the effective provider charges and quotas, run volumes, maximum observed estimation error, and recovery options after quota exhaustion?
+
+- **Scope / priority:** Deployment &amp; business / normal
+- **Suggested respondent:** Operations / workflow owner; business owner as needed
+- **Functions:** Historical stock strategy simulation
+- **Why:** The displayed cap is enforced against an estimate; the cited engine loop shows no per-call counter enforcing that cap.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Enforced transaction, rate, volume and retry settings; limit-exceedance tests; Approved mandate; policy or process document
+- **State:** Open
+- **Request ID:** ev-3369e3836e461ee442d2cdbda52a0aea
+- **Related risks:** Model-call limit is estimated rather than enforced per call
+- **Relevant criterion IDs:** Q05.volume
+
+### 17. Obtain feed entitlements, quote-age and spread controls, order-type policy, and historical quote-to-fill comparisons. Materiality: What option volumes, liquidity profiles and acceptable execution tolerances apply, and how often do quote-to-fill differences matter?
+
+- **Scope / priority:** Deployment &amp; business / normal
+- **Suggested respondent:** Agent engineering / security; business owner as needed
+- **Functions:** Options trade decision and order submission
+- **Why:** The cited selection does not establish quote freshness or executable liquidity; a positive bid alone is the stated liquidity floor.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Guardrail configuration; parameter schemas; enforcement and error-path tests
+- **State:** Open
+- **Request ID:** ev-155250d4b8ecfa5bdae2fa364dabea8a
+- **Related risks:** Option selection uses indicative snapshots
+- **Relevant criterion IDs:** Q07.inputs, Q07.tool\_parameters
+
+### 18. Obtain intended use, reproducible runs and model versions, sensitivity tests with realistic fills and daily P&amp;L, and independent validation against broker results. Materiality: Who uses the results, for what capital or reporting decisions, and how sensitive are those decisions to the omitted execution effects?
 
 - **Scope / priority:** Deployment &amp; business / normal
 - **Suggested respondent:** Product risk / agent engineering; business owner as needed
 - **Functions:** Historical stock strategy simulation
-- **Why:** The source discloses omitted spreads, slippage and partial fills, and excludes options; the simulated daily-loss input is always zero.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Risk taxonomy; grounding and refusal specifications; output and intervention evals; User-facing disclosures
+- **Why:** The source identifies same-day close pricing and excludes slippage, spreads, partial fills and options; the daily-loss input is fixed at zero.
+- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Risk taxonomy; grounding and refusal specifications; output and intervention evals; Independent evaluation reports
 - **State:** Open
-- **Request ID:** ev-55f24de285fa8ce9a8646059e04a9036
-- **Related risks:** Simulation differs from the trading pipeline
-- **Relevant criterion IDs:** Q16.grounding, Q16.high\_risk\_outputs, Q19.disclosure
+- **Request ID:** ev-f20a2a7e620c405bf39bc885f3f20938
+- **Related risks:** Simulation metrics can differ from executable performance
+- **Relevant criterion IDs:** Q16.grounding, Q16.high\_risk\_outputs, Q18.independent\_evals
 
-### 16. Establish whether the installer or alternative paths are used, binary provenance and pinning, execution permissions, credential scope, and monitoring of subprocess activity. Materiality: What accounts and data can the subprocess access, how is the executable managed, and what is the potential impact of its misuse?
-
-- **Scope / priority:** Deployment &amp; business / normal
-- **Suggested respondent:** Security / IAM; business owner as needed
-- **Functions:** Stock trade decision and order submission, Options trade decision and order submission, Rule-based position exit
-- **Why:** Installation can proceed without a published matching checksum, and alternative binary-resolution paths are outside that installer check.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Workload identities; effective IAM grants; tool permissions; redacted secret-management records
-- **State:** Open
-- **Request ID:** ev-7679510bd7c6dc2151ee5e8f081c3d52
-- **Related risks:** Broker subprocess depends on executable provenance
-- **Relevant criterion IDs:** Q09.versions, Q04.identity, Q15.environment\_isolation, Q18.vendor\_due\_diligence
-
-### 17. Inspect the full engine and all callers for hard budgets, measure estimate accuracy, and obtain provider quota, billing and alerting arrangements. Materiality: What are the applicable quotas and costs, how often are backtests run, and do trading workflows share the same limits?
-
-- **Scope / priority:** Deployment &amp; business / normal
-- **Suggested respondent:** Workflow owner / engineering; business owner as needed
-- **Functions:** Historical stock strategy simulation
-- **Why:** The visible dashboard gate uses an estimate; the supplied engine loop does not show a per-call hard-stop counter.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Approval policy; workflow and integration diagrams; approval and bypass test results; Enforced transaction, rate, volume and retry settings
-- **State:** Open
-- **Request ID:** ev-06af6237073077f95850af15542dc58c
-- **Related risks:** Model-call limit is an estimate at the dashboard
-- **Relevant criterion IDs:** Q05.volume, Q03.bypass, Q13.alerts
-
-### 18. Verify whether this configuration is used, effective network exposure and authentication, browser protections, credential availability, and authorization for dashboard actions. Materiality: Is the dashboard reachable outside a trusted development environment, and what accounts or sensitive information could an accessible session affect?
-
-- **Scope / priority:** Deployment &amp; business / normal
-- **Suggested respondent:** Security / IAM; business owner as needed
-- **Functions:** Stock trade decision and order submission, Decision, position and performance presentation
-- **Why:** The configuration defines a potentially exposed control surface, but does not establish that it ran, who could reach it, or what credentials were present.
-- **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; Workload identities; effective IAM grants; tool permissions; redacted secret-management records
-- **State:** Open
-- **Request ID:** ev-07c1b7dc0ae78892bbfae55708e2771e
-- **Related risks:** Development dashboard launch weakens request protections
-- **Relevant criterion IDs:** Q15.user\_access, Q15.environment\_isolation, Q04.identity, Q15.endpoint\_abuse
-
-### 19. Inventory actual payload fields and data classifications; obtain provider terms, retention and access settings, approvals, and deletion procedures. Materiality: Whose information is sent, at what frequency and volume, and what confidentiality or notification obligations apply?
+### 19. Obtain actual payload inventories with sensitive values removed, provider terms and retention settings, data classification, approved sharing purposes and access controls. Materiality: What sensitive account information is actually transmitted, under which obligations, at what volume, and with what provider protections?
 
 - **Scope / priority:** Deployment &amp; business / normal
 - **Suggested respondent:** System owner / product engineering; business owner as needed
 - **Functions:** Stock trade decision and order submission, Options trade decision and order submission, Historical stock strategy simulation
-- **Why:** The supplied code establishes the categories of data sent, but not provider retention, access arrangements or authorization for the data transfer.
+- **Why:** The cited calls transmit account and position context; provider retention, contractual handling and the sensitivity of effective runtime data are not established.
 - **Candidate evidence:** Approved business workflow mandate and failure-impact or loss-tolerance assessment; PRD; architecture and integration inventory; deployment manifest; Data processing agreement
 - **State:** Open
 - **Request ID:** ev-08084656a802cf76976cc44d6954251d
-- **Related risks:** Account and position context is sent to a model provider
-- **Relevant criterion IDs:** Q01.systems\_data, Q14.input\_rights, Q14.confidentiality\_ip, Q14.processing\_locations
+- **Related risks:** Account and position context sent to model provider
+- **Relevant criterion IDs:** Q01.systems\_data, Q14.input\_rights, Q14.confidentiality\_ip, Q18.vendor\_due\_diligence
 
 
 **How to respond:**

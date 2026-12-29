@@ -1,5 +1,7 @@
 """Unattended API scan: validate, commit, seal and publish a portable baseline."""
 import sys
+from types import SimpleNamespace
+from .ontology import ensure_scan_input
 from .api_runner import run_stage, RequestBudget
 from .api_diagnostics import RequestLog
 from .assessment import baseline, result_paths
@@ -38,6 +40,15 @@ def _pipeline(w, rid, *, model, provider, allow_partial, max_requests,
             result=w.commit(rid,stage,allow_partial)
             _print_stage(stage,result["status"],result.get("coverage_gaps",[]))
             continue
+        if stage=="discover" and not prior:
+            print("ontology: checking system vocabulary", file=sys.stderr)
+            options=SimpleNamespace(file=None,provider=provider,model=model,max_requests=max_requests,
+                                    max_input_chars=max_input_chars,max_output_tokens=max_output_tokens)
+            log=RequestLog(w.root/"runs"/rid/"ontology-execution.jsonl")
+            version,state,action=ensure_scan_input(w,rid,options,budget=budget,retries=retries,
+                                                  request_log=log,show_provider_error=show_provider_error)
+            log.record("ontology_selected",ontology_version=version,status=state,selection=action)
+            print(f"ontology: {action} v{version} ({state})",file=sys.stderr)
         print(f"{name}: generating API draft", file=sys.stderr)
         run_stage(w, rid, stage, model=model, provider_name=provider, allow_partial=allow_partial,
                   max_requests=max_requests, max_input_chars=max_input_chars,

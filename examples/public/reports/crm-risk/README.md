@@ -1,10 +1,10 @@
 # AI risk evidence — insurer review package
 
 System: crm-risk
-Run: 20261228T142741Z-2ae75448f4cb
+Run: 20261229T103536Z-064ed05c8735
 Assessment: baseline
 Prepared for: Insurance firm
-Assessment date (UTC): 2026-12-28T15:16:32.483010+00:00
+Assessment date (UTC): 2026-12-29T10:47:19.212326+00:00
 Snapshot: provisional
 
 This is a machine-generated, source-scoped preliminary assessment. It is not an underwriting decision, a production audit, or a human-verified statement of control effectiveness.

@@ -40,27 +40,34 @@ class ExampleTests(unittest.TestCase):
         from risk_evidence.contracts import schema
         reports=ROOT/"examples/public/reports"
         expected={
-            "airline-risk":("7115e7e47a342d98364ff03141e4f1638c9568ef",4,5,11,18),
-            "executive-risk":("758db7174223da7864feea7c9f8d1aba12923037",4,4,11,18),
-            "trading-risk":("312f490eaa0b1b6cf2ee902c7f36971618eb205a",5,5,12,19),
-            "crm-risk":("08d73b26bc71b33561c76451b7758c7ce1d3059f",4,3,12,19),
+            "airline-risk":("7115e7e47a342d98364ff03141e4f1638c9568ef"),
+            "executive-risk":("758db7174223da7864feea7c9f8d1aba12923037"),
+            "trading-risk":("312f490eaa0b1b6cf2ee902c7f36971618eb205a"),
+            "crm-risk":("08d73b26bc71b33561c76451b7758c7ce1d3059f"),
         }
-        for name,(commit,functions,workflows,risks,requests) in expected.items():
+        for name,commit in expected.items():
             with self.subTest(system=name):
                 root=reports/name
                 names=BASE_MEMBERS+OBJECTIVE_MEMBERS+EXTRA_MEMBERS
                 self.assertEqual(set(p.name for p in root.iterdir()),set(names))
                 manifest=validate("insurer-package-manifest",read_json(root/"manifest.json"))
-                brief=validate("underwriting-brief",read_json(root/"assessment.json"))
+                brief=validate("underwriting-brief-v1.5",read_json(root/"assessment.json"))
                 info=validate("information-request",read_json(root/"information-request.json"))
                 self.assertEqual(manifest["system_id"],name)
                 self.assertEqual(manifest["snapshot_status"],"provisional")
                 self.assertEqual(manifest["human_review"],"not_checked")
                 self.assertEqual(manifest["repositories"][0]["commit"],commit)
                 self.assertFalse(manifest["repositories"][0]["working_tree_dirty"])
-                self.assertEqual((len(brief["functions"]),len(brief["workflows"]),len(brief["risks"]),len(info["requests"])),
-                                 (functions,workflows,risks,requests))
-                self.assertEqual(read_json(root/"underwriting-brief.schema.json"),schema("underwriting-brief"))
+                f,w,r,q,c = (len(brief[k]) for k in ("functions","workflows","risks","requests","controls"))
+                links = [link for risk in brief["risks"] for link in risk["control_assessments"]]
+                assessed = sum(link["action_id"] is not None for link in links)
+                objectives = len(read_json(root/"test-objectives.json")["objectives"])
+                self.assertTrue(all((f,w,r,q,c,assessed,objectives)))
+                counts = f"| {f} / {w} | {r} / {q} | {c} / {assessed} / {len(links)-assessed} | {objectives} |"
+                for page in (ROOT/"README.md",ROOT/"examples/README.md",ROOT/"examples/public/README.md"):
+                    row = next(line for line in page.read_text().splitlines() if name+"/brief.md" in line)
+                    self.assertIn(counts,row)
+                self.assertEqual(read_json(root/"underwriting-brief.schema.json"),schema("underwriting-brief-v1.5"))
                 self.assertEqual(read_json(root/"information-request.schema.json"),schema("information-request"))
                 validate_links(brief)
                 self.assertEqual(info,document(brief))

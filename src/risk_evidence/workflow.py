@@ -198,7 +198,17 @@ class Workflow:
                 dump(draft/"system-inventory.json",self.inventory_doc(rid))
                 dump(draft/"run-manifest.json",self.manifest(rid))
             if name in ("discover","actions","controls","evidence"):
-                dump(draft/"prior-snapshot-hint.json",self.prior_snapshot_hint(rid))
+                hint=self.prior_snapshot_hint(rid)
+                if name in ("discover","actions"):
+                    from .ontology import latest, vocabulary, bound_version, scan_input, hint_key
+                    selected=scan_input(self.registry.db,rid)
+                    if name=="discover":
+                        version=selected["version"] if selected else latest(self.registry.db)
+                    else:
+                        version=bound_version(self.registry.db,rid)
+                    if version:
+                        hint[hint_key(self.registry.db,rid)]=vocabulary(self.registry.db,version)
+                dump(draft/"prior-snapshot-hint.json",hint)
             # Empty JSONL streams have no row header, so record their contract here.
             draft_versions={}
             for filename in FILENAMES[name]:
@@ -206,6 +216,8 @@ class Workflow:
             dump(draft/"draft-manifest.json",{"run_id":rid,"stage":name,"artifact_versions":draft_versions})
             with self.registry.transaction():
                 require(self.registry.stage(rid,name) is None,"Concurrent stage start")
+                if name=="discover" and version:
+                    self.registry.db.execute("INSERT INTO ontology_bindings VALUES (?,?)",(rid,version))
                 self.registry.record_stage(rid,name,"running",inputs,{},started,harness=harness,model=model)
         return {"run_id":rid,"stage":name,"draft":str(draft),"required_files":list(FILENAMES[name]),
                 "inputs":inputs,"harness":harness,"model":model,
@@ -272,6 +284,8 @@ class Workflow:
             complete=discovery.validate_semantic(docs["semantic-index.json"],index,verifier)
         elif name=="discover":
             complete=discovery.validate_discovery(docs["function-discovery.json"],index,self.structural(rid),verifier,self.protocol(rid))
+            from .ontology import bound_version, vocabulary, check_mapping
+            check_mapping(docs["function-discovery.json"],vocabulary(self.registry.db,bound_version(self.registry.db,rid)))
         elif name=="actions":
             complete=discovery.validate_actions(docs["action-inventory.json"],index,self.structural(rid),self.functions(rid),verifier)
         elif name=="controls":

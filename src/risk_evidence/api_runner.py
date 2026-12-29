@@ -16,7 +16,8 @@ from .security import contains_secret, reject_secrets
 from .workflow import FILENAMES, now, require
 from .function_findings import catalog
 from .candidate_reconciliation import reconcile_discovery, RECONCILE_PROMPT
-from .api_output import normalize_stage_output
+from .ontology import GUIDANCE, MAPPING, bound_version, vocabulary, hint_key
+from .api_output import normalize_stage_output, restore_control_hashes
 from .action_reconciliation import reconcile_action_sinks, reconcile_capability_scope
 from .evidence_reconciliation import collect_evidence, BATCH_PROMPT, BATCH_VERSION
 from .evidence_context import CONTEXT_VERSION, CONTEXT_INSTRUCTIONS
@@ -352,12 +353,20 @@ def run_stage(w,rid,name,model=None,allow_partial=False,provider=None,max_reques
         if profile=="light" and name=="discover":
             task="Identify material distinct business jobs, agents/applications and workflows from the supplied index context. Prioritize actual actions and ownership boundaries. Map the most relevant initial candidates; do not spend output enumerating every heuristic lead (the local ledger will preserve unresolved candidates). Explain partial perspectives honestly. Preserve supported identity keys."
         if name=="controls":
-            task += " Use target_ids only for existing business functions, agents, workflows or capabilities. Put existing components, services or external dependencies in technical_target_ids. Do not invent business associations."
+            task += " Record all evidenced scopes, including individual action IDs when the check runs on that path. For shared controls, trace callers, preconditions, alternate routes, timing and failure behavior. Preserve unresolved scope and every limitation. Explain whether each mechanism prevents, detects, contains or helps recover from a specific outcome. Use target_ids only for existing business functions, agents, workflows or capabilities. Put existing components, services or external dependencies in technical_target_ids. Do not invent business associations."
         if profile=="light" and name=="controls":
             task += " In this profile leave signal_ids empty. Describe shared controls and scope once; criterion relevance will be mapped only after risk-context analysis."
+        if name in ("discover","actions"):
+            ontology_key=hint_key(w.registry.db,rid)
+            pinned=vocabulary(w.registry.db,bound_version(w.registry.db,rid))
+            hints=context.setdefault("prior_snapshot_hint",{})
+            require(hints.get(ontology_key)==pinned and not ({"approved_ontology","candidate_ontology"} - {ontology_key}) & hints.keys(),"Ontology hint differs from pinned version")
+            task += GUIDANCE + (MAPPING if name=="discover" else "")
         instructions=task+" Read actual indexed source using read_source to substantiate conclusions. "+shape+" Use the templates and schemas."
         checkpoint=draft/"api-response.json"
         binding={"run_id":rid,"stage":name,"provider":provider.name,"model":model,"config_hash":w.config_hash,"input_artifacts":inputs,"template_hash":digest(canonical(original)),"prompt_version":PRIMARY_PROMPT_VERSION}
+        if name in ("discover","actions"):
+            binding["ontology_context"]=digest(canonical([GUIDANCE,MAPPING,ontology_key,pinned]))
         if profile=="light":binding["profile"]="light"
         raw=None
         if checkpoint.exists() or checkpoint.is_symlink():
@@ -398,7 +407,11 @@ def run_stage(w,rid,name,model=None,allow_partial=False,provider=None,max_reques
             action_reconciliation=reconcile_action_sinks(docs["action-inventory.json"],w.structural(rid))
             capability_scope_reconciliation=reconcile_capability_scope(docs["action-inventory.json"],prior["discover"]["function-discovery.json"])
         if name=="controls":
+            repairs=restore_control_hashes(docs["control-inventory.json"],reader)
             control_scope_reconciliation=reconcile_control_scope(docs["control-inventory.json"],prior["discover"]["function-discovery.json"],prior["actions"]["action-inventory.json"])
+            if repairs:
+                control_scope_reconciliation["restored_source_hashes"]=repairs
+                print(f"controls: restored {len(repairs)} truncated source hashes from verified index",file=sys.stderr)
         if name=="evidence" and profile=="light":
             from .flow_risk import collect
             docs,evidence_reconciliation=collect(w,rid,prior,session,reader,draft,binding)
@@ -421,7 +434,10 @@ def run_stage(w,rid,name,model=None,allow_partial=False,provider=None,max_reques
     w.current(rid)
     require(w.registry.stage(rid,name)["status"]=="running","Stage is no longer running")
     require(w.stage_documents(rid,name,record)==original,"Draft changed during API execution; refusing overwrite")
-    audit={"generated_artifact_hashes":{k:digest(canonical(v)) for k,v in docs.items()},"provider":provider.name,"requested_model":model,"actual_models":sorted(session.actual_models),"actual_upstream_providers":sorted(session.actual_providers),"prompt_version":PROMPT_VERSION,"prompt_hash":digest(canonical([BASE,JSON_INPUT_INSTRUCTION,SEMANTIC_INSTRUCTIONS,STAGE_TASKS,READ_TOOL,RECONCILE_PROMPT,REVIEW_PROMPT,OUTPUT_REPAIR,BATCH_PROMPT,BATCH_VERSION,CONTEXT_VERSION,CONTEXT_INSTRUCTIONS,PROMPT_VERSION])),"source_fingerprint":source_fingerprint(index),"requests":session.requests-start_requests,"input_chars":session.input_chars-start_bytes,"usage":dict(session.usage),"source_tool_reads":reader.reads,"generated_at":now(),"stage":name,"run_id":rid,"complete":complete}
+    audit={"generated_artifact_hashes":{k:digest(canonical(v)) for k,v in docs.items()},"provider":provider.name,"requested_model":model,"actual_models":sorted(session.actual_models),"actual_upstream_providers":sorted(session.actual_providers),"prompt_version":PROMPT_VERSION,"prompt_hash":digest(canonical([BASE,GUIDANCE,MAPPING,JSON_INPUT_INSTRUCTION,SEMANTIC_INSTRUCTIONS,STAGE_TASKS,READ_TOOL,RECONCILE_PROMPT,REVIEW_PROMPT,OUTPUT_REPAIR,BATCH_PROMPT,BATCH_VERSION,CONTEXT_VERSION,CONTEXT_INSTRUCTIONS,PROMPT_VERSION])),"source_fingerprint":source_fingerprint(index),"requests":session.requests-start_requests,"input_chars":session.input_chars-start_bytes,"usage":dict(session.usage),"source_tool_reads":reader.reads,"generated_at":now(),"stage":name,"run_id":rid,"complete":complete}
+    if name in ("discover","actions") and pinned:
+        audit["ontology_version"]=pinned["version"]
+        audit["ontology_input"]=ontology_key
     if reconciliation is not None:audit["candidate_reconciliation"]=reconciliation
     if topology_review is not None:audit["topology_reconciliation"]=topology_review
     if workflow_scope_reconciliation is not None:audit["workflow_scope_reconciliation"]=workflow_scope_reconciliation

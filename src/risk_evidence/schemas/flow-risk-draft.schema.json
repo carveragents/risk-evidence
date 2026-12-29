@@ -107,6 +107,78 @@
         "materiality_question"
       ],
       "additionalProperties": false
+    },
+    "control_assessments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "control_id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "action_id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "purpose": {
+            "enum": [
+              "prevent",
+              "detect",
+              "contain",
+              "recover",
+              "unknown"
+            ]
+          },
+          "applicability": {
+            "enum": [
+              "applies",
+              "conditional",
+              "does_not_apply",
+              "unknown"
+            ]
+          },
+          "enforcement": {
+            "enum": [
+              "on_path",
+              "conditional",
+              "bypassed",
+              "guidance_only",
+              "unknown"
+            ]
+          },
+          "conditions": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "rationale": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "source_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "control_id",
+          "action_id",
+          "purpose",
+          "applicability",
+          "enforcement",
+          "conditions",
+          "rationale",
+          "source_refs"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "uniqueItems": true
     }
   },
   "required": [

@@ -1,0 +1,254 @@
+{
+  "type": "object",
+  "properties": {
+    "concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]*$"
+          },
+          "type": {
+            "enum": [
+              "DOMAIN",
+              "CAPABILITY",
+              "SUB_CAPABILITY",
+              "ENTITY",
+              "ACTOR",
+              "ACTION",
+              "STATE",
+              "EVENT",
+              "CONSTRAINT",
+              "INTEGRATION",
+              "BUSINESS_FUNCTION",
+              "AGENT",
+              "APPLICATION",
+              "WORKFLOW"
+            ]
+          },
+          "canonical_name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "definition": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 0,
+            "uniqueItems": true
+          },
+          "evidence_status": {
+            "enum": [
+              "IMPLEMENTED",
+              "DECLARED_ONLY",
+              "TEST_ONLY",
+              "INFERRED",
+              "CONFLICTING"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reference_id": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "evidence_type": {
+                  "enum": [
+                    "IMPLEMENTATION",
+                    "SPECIFICATION",
+                    "DOCUMENTATION",
+                    "CONFIGURATION",
+                    "DATABASE_SCHEMA",
+                    "TEST",
+                    "INFERRED"
+                  ]
+                },
+                "explanation": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "symbol": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "line_start": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "line_end": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "reference_id",
+                "evidence_type",
+                "explanation"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "key",
+          "type",
+          "canonical_name",
+          "definition",
+          "aliases",
+          "evidence_status",
+          "evidence"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "relationship": {
+            "enum": [
+              "CONTAINS",
+              "IS_A",
+              "PART_OF",
+              "PERFORMS",
+              "ACTS_ON",
+              "REQUIRES",
+              "PRODUCES",
+              "TRANSITIONS_TO",
+              "TRIGGERS",
+              "VALIDATES",
+              "CONSTRAINS",
+              "DEPENDS_ON",
+              "INTEGRATES_WITH"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reference_id": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "evidence_type": {
+                  "enum": [
+                    "IMPLEMENTATION",
+                    "SPECIFICATION",
+                    "DOCUMENTATION",
+                    "CONFIGURATION",
+                    "DATABASE_SCHEMA",
+                    "TEST",
+                    "INFERRED"
+                  ]
+                },
+                "explanation": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "symbol": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "line_start": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "line_end": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "reference_id",
+                "evidence_type",
+                "explanation"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "source",
+          "relationship",
+          "target",
+          "evidence"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "ambiguities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "contradictions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "unmapped_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "concepts",
+    "relationships",
+    "ambiguities",
+    "contradictions",
+    "limitations",
+    "unmapped_evidence"
+  ],
+  "additionalProperties": false
+}

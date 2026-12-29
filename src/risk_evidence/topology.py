@@ -1,4 +1,5 @@
 """Business topology, capability scope and control coverage for protocol 2."""
+import re
 from .contracts import validate, EvidenceError
 from .function_findings import signals
 
@@ -161,6 +162,22 @@ def technical_targets(discovery):
 
 def reconcile_control_scope(document, discovery, capabilities):
     """Keep supported targets and preserve unsupported nominations separately."""
+    # API proposals can name paths such as .github/workflows/ci.yml.
+    # Preserve them as observations before validating confirmed identifier fields.
+    rows = document.get("controls")
+    if isinstance(rows, list):
+        for row in rows:
+            if not isinstance(row, dict) or not isinstance(row.get("unresolved_targets", []), list):
+                continue
+            for field in ("target_ids", "technical_target_ids"):
+                values = row.get(field)
+                if not isinstance(values, list) or not all(isinstance(v,str) for v in values):
+                    continue
+                invalid = [v for v in values if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]*",v)]
+                if invalid:
+                    row[field] = [v for v in values if v not in invalid]
+                    row["unresolved_targets"] = row.get("unresolved_targets", []) + [
+                        {"target_id":v,"proposed_field":field} for v in invalid]
     validate("control-inventory", document)
     technical = set(technical_targets(discovery))
     business = {r["id"] for key in ("functions", "agents", "workflows") for r in discovery[key]}

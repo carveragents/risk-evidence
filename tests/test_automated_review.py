@@ -54,6 +54,27 @@ class AutomatedReviewTests(unittest.TestCase):
         self.assertNotIn('https://',content)
         self.assertIn('<table>',content)
 
+    def test_html_index_links_unique_headings_and_escapes_titles(self):
+        from html.parser import HTMLParser
+        class Links(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.ids=[]; self.hrefs=[]
+            def handle_starttag(self, tag, attrs):
+                values=dict(attrs)
+                if 'id' in values: self.ids.append(values['id'])
+                if tag=='a' and values.get('href','').startswith('#'):
+                    self.hrefs.append(values['href'][1:])
+        brief='## Workflow\n### Same\n### Same\n```\n## Not a heading\n```\n## <script>bad</script>'
+        page=r.html_view(brief,'## Review','## Requests').decode()
+        parser=Links(); parser.feed(page)
+        self.assertEqual(len(parser.ids),len(set(parser.ids)))
+        self.assertTrue(set(parser.hrefs)<=set(parser.ids))
+        self.assertIn('aria-label="Page index"',page)
+        self.assertIn('&lt;script&gt;bad&lt;/script&gt;',page)
+        self.assertNotIn('<script>',page)
+        self.assertNotIn('href="#brief-heading-4">Not a heading',page)
+        self.assertNotIn('Page index',r.html_view(brief,'## Review','## Requests',_indexed=False).decode())
+
     def test_html_risk_register_renders_bold_and_separates_attributions(self):
         brief = ("## Risk register\n| ID / priority | Risk and source observation | Conditional consequence | What to confirm |\n"
                  "|---|---|---|---|\n| R1 / high | **Incomplete record** — A request may have reached the broker. "

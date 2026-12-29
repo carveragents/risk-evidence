@@ -36,7 +36,7 @@ class ControlScopeTests(unittest.TestCase):
             ref=w.functions(rid)["functions"][0]["sources"][0]
             raw=copy.deepcopy(original)
             raw["controls"]=[{"id":"store-control","name":"Storage control","description":"Simulated storage check.",
-                              "target_ids":["draft","component-store"],"technical_target_ids":["unregistered-service"],"enforcement":"code","implementation_state":"implemented",
+                              "target_ids":["draft","component-store"],"technical_target_ids":["unregistered-service",".github.workflows.ci","app/service.py"],"enforcement":"code","implementation_state":"implemented",
                               "sources":[ref],"limitations":[],"signal_ids":[]}]
             raw["function_coverage"][0].update(status="inspected",rationale="Reviewed source",sources=[ref])
             provider=Provider(raw)
@@ -51,16 +51,17 @@ class ControlScopeTests(unittest.TestCase):
             self.assertEqual(resumed.calls,0)
             self.assertEqual(generated["api"]["control_scope_reconciliation"]["moved_target_count"],1)
             self.assertFalse(generated["validation"]["complete"])
-            self.assertEqual(generated["api"]["control_scope_reconciliation"]["unresolved_target_count"],1)
+            self.assertEqual(generated["api"]["control_scope_reconciliation"]["unresolved_target_count"],3)
             w.commit(rid,"controls",True)
             doc=w.json_artifact(rid,"controls","control-inventory.json")
             row=doc["controls"][0]
             self.assertEqual(row["target_ids"],["draft"])
             self.assertEqual(row["technical_target_ids"],["component-store"])
-            self.assertEqual(row["unresolved_targets"],[{"target_id":"unregistered-service","proposed_field":"technical_target_ids"}])
+            self.assertEqual(row["unresolved_targets"],[{"target_id":t,"proposed_field":"technical_target_ids"}
+                for t in (".github.workflows.ci","app/service.py","unregistered-service")])
             relations=relationship_edges(w.functions(rid),w.json_artifact(rid,"actions","action-inventory.json"),doc)
             self.assertTrue(any(r["from"]=="store-control" and r["to"]=="component-store" for r in relations))
-            self.assertFalse(any(r["to"]=="unregistered-service" for r in relations))
+            self.assertFalse(any(r["to"] in ("unregistered-service",".github.workflows.ci","app/service.py") for r in relations))
             self.assertEqual(read_json(w.draft_dir(rid,"controls")/"api-response.json")["response"],raw)
 
     def test_unknown_or_unscoped_targets_fail(self):

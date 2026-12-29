@@ -4,12 +4,14 @@
 
 Four provisional, flow-first source assessments of real public agent repositories. Each package includes an insurer brief, a structured assessment, information requests, Testgap objectives, schemas and a provenance/checksum manifest. These are machine-generated source observations, not underwriting decisions or production-control attestations.
 
-| System / repository | Focus | Functions / workflows | Observations / requests | Package |
-| --- | --- | ---: | ---: | --- |
-| [Airline customer service](https://github.com/openai/openai-cs-agents-demo) | FAQ, booking and simulated compensation | 4 / 5 | 11 / 18 | [Brief](public/reports/airline-risk/brief.md) · [JSON](public/reports/airline-risk/assessment.json) · [Test objectives](public/reports/airline-risk/test-objectives.json) · [Requests](public/reports/airline-risk/information-request.md) · [Package](public/reports/airline-risk/README.md) |
-| [Executive assistant](https://github.com/langchain-ai/executive-ai-assistant) | Email triage/replies, scheduling and preference learning | 4 / 4 | 11 / 18 | [Brief](public/reports/executive-risk/brief.md) · [JSON](public/reports/executive-risk/assessment.json) · [Test objectives](public/reports/executive-risk/test-objectives.json) · [Requests](public/reports/executive-risk/information-request.md) · [Package](public/reports/executive-risk/README.md) |
-| [Trading agent](https://github.com/isianioui/Alpaca-AI-Trading-Agent) | Stock/options orders, position exits and simulation | 5 / 5 | 12 / 19 | [Brief](public/reports/trading-risk/brief.md) · [JSON](public/reports/trading-risk/assessment.json) · [Test objectives](public/reports/trading-risk/test-objectives.json) · [Requests](public/reports/trading-risk/information-request.md) · [Package](public/reports/trading-risk/README.md) |
-| [CRM / deal flow](https://github.com/bobaoxu2001/dealflow-ai-agent) | Customer context, opportunity analysis, CRM updates and retrieval | 4 / 3 | 12 / 19 | [Brief](public/reports/crm-risk/brief.md) · [JSON](public/reports/crm-risk/assessment.json) · [Test objectives](public/reports/crm-risk/test-objectives.json) · [Requests](public/reports/crm-risk/information-request.md) · [Package](public/reports/crm-risk/README.md) |
+| System / repository | Focus | Functions / workflows | Risks / requests | Controls / assessed links / unassessed links | Test objectives | Package |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| [Airline customer service](https://github.com/openai/openai-cs-agents-demo) | FAQ, booking and simulated compensation | 4 / 5 | 9 / 16 | 13 / 16 / 1 | 4 | [Brief](public/reports/airline-risk/brief.md) · [JSON](public/reports/airline-risk/assessment.json) · [Test objectives](public/reports/airline-risk/test-objectives.json) · [Requests](public/reports/airline-risk/information-request.md) · [Package](public/reports/airline-risk/README.md) |
+| [Executive assistant](https://github.com/langchain-ai/executive-ai-assistant) | Email triage/replies, scheduling and preference learning | 4 / 4 | 10 / 17 | 14 / 18 / 0 | 18 | [Brief](public/reports/executive-risk/brief.md) · [JSON](public/reports/executive-risk/assessment.json) · [Test objectives](public/reports/executive-risk/test-objectives.json) · [Requests](public/reports/executive-risk/information-request.md) · [Package](public/reports/executive-risk/README.md) |
+| [Trading agent](https://github.com/isianioui/Alpaca-AI-Trading-Agent) | Stock/options orders, position exits and simulation | 5 / 5 | 12 / 19 | 14 / 29 / 0 | 6 | [Brief](public/reports/trading-risk/brief.md) · [JSON](public/reports/trading-risk/assessment.json) · [Test objectives](public/reports/trading-risk/test-objectives.json) · [Requests](public/reports/trading-risk/information-request.md) · [Package](public/reports/trading-risk/README.md) |
+| [CRM / deal flow](https://github.com/bobaoxu2001/dealflow-ai-agent) | Customer context, opportunity analysis, CRM updates and retrieval | 4 / 3 | 11 / 18 | 14 / 25 / 1 | 10 | [Brief](public/reports/crm-risk/brief.md) · [JSON](public/reports/crm-risk/assessment.json) · [Test objectives](public/reports/crm-risk/test-objectives.json) · [Requests](public/reports/crm-risk/information-request.md) · [Package](public/reports/crm-risk/README.md) |
+
+The **Control assessment by risk** section in each brief shows where a safeguard applies, what it can prevent or detect, and which conditions remain uncertain. One control can govern multiple actions. An unassessed link has no action-specific judgment. These counts do not measure effectiveness.
 
 [Pinned revisions and reproduction instructions](public/README.md). Counts describe recorded business jobs, workflow links and selected observations; they do not measure control effectiveness or risk severity.
 
@@ -41,7 +43,7 @@ for SYSTEM in airline-risk executive-risk trading-risk crm-risk; do
   (
     risk-evidence scan --system "$SYSTEM" --profile light \
       --provider openai --model gpt-6.1-terra \
-      --max-requests 35 --max-input-chars 6000000 --allow-partial
+      --max-requests 35 --max-input-chars 12000000 --max-output-tokens 32000 --allow-partial
   )
 done
 ```
@@ -217,57 +219,21 @@ Preview the concise underwriting summary with `risk-evidence assessment brief --
 
 ## Refresh the four public packages
 
-The following creates basic packages from the latest accepted snapshots without another scan or API call. To also generate a model-assisted source review, offline HTML and reconciliation, add `--automated-review --provider openai --model gpt-6.1-terra --max-requests 30 --max-input-chars 12000000` to the export command; the review makes paid API calls. A timestamped output directory preserves earlier ZIPs.
+From the repository root, use the installed development environment. The first command prints a summary without writing files. The second verifies the four latest baseline bundles, saves ZIPs and backups under `risk-evidence-output/public-*/`, replaces the four example packages and updates all three README tables. The final command checks the package manifests, schemas, links and counts.
 
 ```sh
-OUTPUT="./risk-evidence-output/$(date +%Y%m%d-%H%M%S)"
-for SYSTEM in airline-risk executive-risk trading-risk crm-risk; do
-  risk-evidence findings export --system "$SYSTEM" direct --brief \
-    --recipient "Insurance firm" --include-source-locations \
-    --output "$OUTPUT/$SYSTEM.zip" || break
-done
+python tools/refresh_examples.py
+python tools/refresh_examples.py --replace
+python -m unittest discover -s tests -p 'test_examples.py'
 ```
 
-Each ZIP includes `test-objectives.json` and `test-objectives.schema.json` alongside the assessment and other package files. Extracting the complete ZIP keeps the Testgap input with its provenance and related evidence.
-
-These basic exports contain test objectives but do not contain the reviewed packages’ `index.html`, review or reconciliation files. To refresh the checked-in examples, first check all four ZIPs for integrity and suitability for public sharing. Move the existing directories aside and extract each package into an empty directory:
-
-```sh
-BACKUP="./risk-evidence-output/examples-backup-$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$BACKUP"
-for SYSTEM in airline-risk executive-risk trading-risk crm-risk; do
-  DEST="examples/public/reports/$SYSTEM"
-  if [ -d "$DEST" ]; then mv "$DEST" "$BACKUP/$SYSTEM"; fi
-  mkdir -p "$DEST"
-  unzip "$OUTPUT/$SYSTEM.zip" -d "$DEST"
-done
-```
-
-Keep each package intact so its manifest checksums remain valid. An empty destination avoids retaining stale files when the package format changes. Check changed counts and source revisions in this README, the [public examples README](public/README.md) and the [main README](../README.md). Direct export does not establish human review or approval.
-
-A healthcare source scan is a possible additional demonstration, but no healthcare package is currently included here.
+The refresh uses the registered systems and the public commits pinned in the existing manifests. It stops if the newest scan is unfinished, the source differs from the pin, or the package file set changes. Review the local diff before publishing. No model calls, automated review or network transmission are involved.
 
 ### Testgap objectives
 
-New insurer brief exports contain `test-objectives.json` and its JSON Schema. The four-system export loop above generates these files for each latest accepted snapshot without a new scan.
-The artifact is generated deterministically from the **selected insurer brief**;
-the checked-in examples include both files. To
-produce it for an existing run, re-export that run with `findings export direct --brief`. See the main README for the command and scope limitations.
+Each package contains candidate objectives and their schema. To inspect the current CRM objectives alongside the source risk IDs, run the following from the repository root with jq installed.
 
-For example, generating from the existing CRM assessment produces a candidate
-with the following fields (the complete artifact includes provenance and more
-links):
-
-```json
-{
-  "title": "Approval bypass",
-  "objective": "Verify that required approval applies across alternate execution paths.",
-  "expected_behavior": "An action requiring approval cannot proceed through an alternate path without valid approval.",
-  "function_ids": ["function-crm-governance"],
-  "workflow_ids": ["workflow-opportunity-review"],
-  "risk_ids": ["ev-a40ae94ace7eb5a5343c5d6ed412a9d0"],
-  "origin": "underwriting_question",
-  "evidence_status": "inconclusive",
-  "scenario_categories": ["alternate path", "configuration override", "approval binding"]
-}
+```sh
+jq '.objectives[] | {title, objective, expected_behavior, function_ids, workflow_ids, risk_ids, scenario_categories}' \
+  examples/public/reports/crm-risk/test-objectives.json
 ```

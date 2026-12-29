@@ -135,7 +135,7 @@ def verify(z, payload, meta):
         review_md=markdown(review,payload)
         require(z.read("review.md")==review_md.encode(), "Review Markdown differs")
         brief_text=z.read("brief.md").decode(); request_text=z.read("information-request.md").decode()
-        require(z.read("index.html") in (html_view(brief_text,review_md,request_text), html_view(brief_text,review_md,request_text,_legacy=True)), "HTML view differs")
+        require(z.read("index.html") in (html_view(brief_text,review_md,request_text), html_view(brief_text,review_md,request_text,_legacy=True), html_view(brief_text,review_md,request_text,_indexed=False)), "HTML view differs")
         if reconciled:
             from .reconciled_assessment import check as check_reconciled
             reconciled_doc=json.loads(z.read("reconciled-assessment.json"))

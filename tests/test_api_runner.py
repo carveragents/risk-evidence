@@ -46,6 +46,218 @@ class ApiRunnerTests(unittest.TestCase):
         for monkey in (patch("pathlib.Path.home",return_value=self.home),patch("pathlib.Path.cwd",return_value=self.cwd),patch.dict(os.environ,{},clear=True)):
             monkey.start();self.addCleanup(monkey.stop)
 
+    def test_control_hash_omission_requires_verified_index_and_range(self):
+        from risk_evidence.api_output import restore_control_hashes
+        with Workflow(self.config) as w:
+            reader=SourceReader(w.index(self.rid),w.config)
+            ref=next(r for r in reader.catalog if r["path"]=="main.py")
+            ref={**reader.dependency(ref),"line_start":1,"line_end":2}
+            sha=ref["content_hash"]
+            short={**ref,"content_hash":sha[:40]+sha[43:]}
+            for group in ("controls","function_coverage"):
+                original=[{"sources":[short]}]
+                doc={group:original}
+                self.assertEqual(restore_control_hashes(doc,reader),[{"location":group+"[0].sources[0]","omitted_chars":3}])
+                self.assertEqual(doc[group][0]["sources"],[ref])
+                self.assertEqual(original[0]["sources"],[short])
+            for override in ({"path":"missing"},{"source_id":"wrong"},{"content_hash":"0"*61},{"content_hash":"0"*64}):
+                self.assertEqual(restore_control_hashes({"controls":[{"sources":[{**short,**override}]}]},reader),[])
+            with self.assertRaisesRegex(EvidenceError,"line range"):
+                restore_control_hashes({"controls":[{"sources":[{**short,"line_end":999}]}]},reader)
+
+    def test_ontology_review_and_pinned_discovery(self):
+        from risk_evidence.ontology import bound_version
+        with Workflow(self.config) as w:
+            run_stage(w,self.rid,"semantic",model="chosen",provider=FakeProvider())
+            w.commit(self.rid,"semantic")
+
+        def cli(*args, error=None):
+            out,err=StringIO(),StringIO()
+            with redirect_stdout(out),redirect_stderr(err):
+                code=main(["ontology","--config",str(self.config),"--format","json",*args])
+            if error:
+                self.assertNotEqual(code,0)
+                self.assertIn(error,err.getvalue())
+            else:
+                self.assertEqual(code,0,err.getvalue())
+                return json.loads(out.getvalue())
+
+        def generate(payload):
+            context=json.loads(payload["input"][0]["content"])
+            self.assertIn("domain ontology",payload["instructions"])
+            source=next(r for r in context["source_catalog"] if r["path"]=="main.py")
+            ref={"reference_id":source["reference_id"],"line_start":1,"line_end":2,
+                 "evidence_type":"IMPLEMENTATION","explanation":"Draft returns text"}
+            concept={"key":"draft","type":"ACTION","canonical_name":"Draft message",
+                     "definition":"Produce draft text","aliases":[],"evidence_status":"IMPLEMENTED","evidence":[ref]}
+            self.assertTrue(source["reference_id"].startswith("REF_"))
+            notes={"ambiguities":[],"contradictions":[],"limitations":[context["phase"],source["reference_id"]+" line 1"]}
+            if context["phase"]=="relationships":
+                self.assertEqual(context["concept_inventory"],[concept])
+                return response(dict(notes,relationships=[],unmapped_evidence=[]))
+            return response(dict(notes,concepts=[concept]))
+
+        provider=FakeProvider()
+        def truncated(payload):
+            if json.loads(payload["input"][0]["content"])["phase"]=="relationships":
+                return {"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},
+                        "usage":{"output_tokens":16000},"output":[]}
+            return generate(payload)
+        with patch("risk_evidence.api_provider.make_provider",return_value=provider),patch.object(provider,"request",side_effect=truncated):
+            cli("extract","--model","mock",error="max_output_tokens")
+            self.assertEqual(cli("history"),[])
+        with patch("risk_evidence.api_provider.make_provider",return_value=provider),patch.object(provider,"request",side_effect=generate):
+            first=cli("extract","--model","mock")
+        self.assertEqual(first["state"],"DRAFT")
+        self.assertIn(":main.py@",first["payload"]["graph"]["limitations"][1])
+        self.assertEqual(first["payload"]["graph"]["limitations"][::2],["concepts","relationships"])
+        self.assertIn(":main.py@",first["payload"]["graph"]["concepts"][0]["evidence"][0]["reference_id"])
+        screen=StringIO()
+        with redirect_stdout(screen):
+            self.assertEqual(main(["ontology","show","--config",str(self.config),"--concept","draft"]),0)
+        self.assertIn("Draft message",screen.getvalue())
+        self.assertIn("main.py:1-2",screen.getvalue())
+        self.assertIn("Ontology v1",screen.getvalue())
+        review=["--reviewer","Reviewer","--reason","Checked source"]
+        cli("approve","--version","1",*review,error="review first")
+        cli("review","--version","1",*review)
+        cli("approve","--version","1",*review)
+        with Workflow(self.config) as w:
+            w.begin(self.rid,"discover")
+            hint=read_json(w.draft_dir(self.rid,"discover")/"prior-snapshot-hint.json")
+            self.assertEqual(hint["approved_ontology"]["version"],1)
+        graph=json.loads(json.dumps(first["payload"]["graph"]))
+        path=self.root/"edit.json"
+        def submit(error=None):
+            path.write_text(json.dumps(graph))
+            return cli("extract","--file",str(path),error=error)
+        c=graph["concepts"][0]
+        graph["concepts"].append(dict(c,key="other"))
+        submit("Duplicate concept")
+        graph["concepts"].pop()
+        graph["relationships"]=[dict(source="draft",relationship="PRODUCES",target="missing",evidence=c["evidence"])]
+        submit("endpoints")
+        graph["relationships"]=[]
+        c["evidence"][0]["line_end"]=99
+        submit("line range")
+        c["evidence"][0]["line_end"]=2
+        graph["contradictions"]=["Disputed effect"]
+        submit()
+        cli("review","--version","2",*review)
+        cli("approve","--version","2",*review,error="Resolve conflicts")
+        cli("reject","--version","2",*review)
+        graph["contradictions"]=[]
+        c["canonical_name"]="Compose message"
+        updated=submit()
+        self.assertEqual(updated["payload"]["ids"],first["payload"]["ids"])
+        self.assertEqual(cli("compare","--version","1","--other","3")["MODIFY"],["draft"])
+        cli("review","--version","3",*review)
+        cli("approve","--version","3",*review)
+        self.assertEqual(cli("show","--version","1")["payload"],first["payload"])
+        self.assertEqual([r["state"] for r in cli("history")],["APPROVED","REJECTED","SUPERSEDED"])
+        with Workflow(self.config) as w:
+            self.assertEqual(bound_version(w.registry.db,self.rid),1)
+            def discover(payload):
+                ctx=json.loads(payload["input"][0]["content"])
+                self.assertEqual(ctx["prior_snapshot_hint"]["approved_ontology"]["version"],1)
+                doc=ctx["draft_templates"]["function-discovery.json"]
+                doc["ontology_mapping"]={"version":1,"links":[]}
+                doc["limitations"]=["No business outcomes in mock"]
+                return response(doc)
+            with patch.object(provider,"request",side_effect=discover):
+                result=run_stage(w,self.rid,"discover",model="chosen",provider=provider,allow_partial=True)
+            self.assertEqual(result["api"]["ontology_version"],1)
+
+    def test_scan_ontology_selection_order(self):
+        from risk_evidence.ontology import ensure_scan_input
+        with Workflow(self.config) as w:
+            db=w.registry.db
+            for version,state in enumerate(("APPROVED","IN_REVIEW","DRAFT"),1):
+                db.execute("INSERT INTO ontology_versions(version,run_id,created,payload) VALUES (?,?,'today','{}')",
+                           (version,self.rid))
+                if state!="DRAFT":
+                    db.execute("INSERT INTO ontology_events(version,state,reviewer,reason,created) VALUES (?,?,'r','test','today')",
+                               (version,state))
+            self.assertEqual(ensure_scan_input(w,self.rid,None),(1,"APPROVED","reusing"))
+            self.assertEqual(ensure_scan_input(w,self.rid,None),(1,"APPROVED","resuming"))
+            db.execute("DELETE FROM ontology_events WHERE version=1")
+            new=build_index(self.config)["run_id"]
+            self.assertEqual(ensure_scan_input(w,new,None),(2,"IN_REVIEW","reusing"))
+
+    def test_scan_generates_then_reuses_candidate_without_approval(self):
+        from risk_evidence.scan import scan
+        from risk_evidence.ontology import latest, scan_input
+        provider=FakeProvider()
+        def generate(payload):
+            context=json.loads(payload["input"][0]["content"])
+            if "chunks" in context:
+                return FakeProvider().request(payload)
+            if "schema" in context:
+                if context["phase"]=="relationships":
+                    return response({"relationships":[],"ambiguities":[],"contradictions":[],"limitations":[],"unmapped_evidence":[]})
+                source=next(r for r in context["source_catalog"] if r["path"]=="main.py")
+                ref={"reference_id":source["reference_id"],"evidence_type":"IMPLEMENTATION","explanation":"Draft returns text"}
+                return response({"concepts":[{"key":"draft","type":"ACTION","canonical_name":"Draft message",
+                    "definition":"Produce text","aliases":[],"evidence_status":"IMPLEMENTED","evidence":[ref]}],
+                    "ambiguities":[],"contradictions":[],"limitations":[]})
+            self.assertIn("candidate_ontology",context["prior_snapshot_hint"])
+            self.assertNotIn("approved_ontology",context["prior_snapshot_hint"])
+            self.assertEqual(context["prior_snapshot_hint"]["candidate_ontology"]["version"],1)
+            raise EvidenceError("stop after ontology")
+        with patch("risk_evidence.api_provider.make_provider",return_value=provider), \
+             patch("risk_evidence.api_runner.make_provider",return_value=provider), \
+             patch.object(provider,"request",side_effect=generate) as requests:
+            second=build_index(self.config)["run_id"]
+            for rid in (self.rid,self.rid,second):
+                with self.assertRaisesRegex(EvidenceError,"stop after ontology"):
+                    scan(self.config,run_id=rid,profile="light",model="mock",allow_partial=True,retries=0)
+                with Workflow(self.config) as w:
+                    self.assertIsNone(latest(w.registry.db))
+                    self.assertEqual(scan_input(w.registry.db,rid)["version"],1)
+            from risk_evidence.assessment_execution import _events
+            with Workflow(self.config) as w:
+                original=[e for e in _events(w,self.rid) if e["stage"]=="ontology"]
+                reused=[e for e in _events(w,second) if e["stage"]=="ontology"]
+                self.assertEqual(sum(e["event"]=="response_received" for e in original),2)
+                self.assertEqual([e["event"] for e in reused],["ontology_selected"])
+            contexts=[json.loads(call.args[0]["input"][0]["content"]) for call in requests.call_args_list]
+            self.assertEqual(sum("schema" in c for c in contexts),2)
+        with Workflow(self.config) as w:
+            from risk_evidence.ontology import ensure_scan_input
+            db=w.registry.db
+            db.execute("INSERT INTO ontology_events(version,state,reviewer,reason,created) VALUES (1,'REJECTED','a','test','today')")
+            third=build_index(self.config)["run_id"]
+            with patch("risk_evidence.ontology.extract",side_effect=EvidenceError("fresh extraction")):
+                with self.assertRaisesRegex(EvidenceError,"fresh extraction"):
+                    ensure_scan_input(w,third,None)
+
+    def test_ontology_reuses_matching_closed_runs_without_reopening(self):
+        from risk_evidence.ontology import source_index
+        with Workflow(self.config) as w:
+            for status in ("provisional", "sealed"):
+                w.registry.db.execute("UPDATE runs SET status=? WHERE id=?", (status,self.rid))
+                before = w.registry.run(self.rid)
+                self.assertEqual(source_index(w,self.rid),w.index(self.rid))
+                self.assertEqual(before,w.registry.run(self.rid))
+            (self.repo/"main.py").write_text("changed")
+            with self.assertRaisesRegex(EvidenceError,"stale"):
+                source_index(w,self.rid)
+            self.assertEqual(before,w.registry.run(self.rid))
+
+    def test_ontology_mapping_integrity(self):
+        from risk_evidence.ontology import check_mapping
+        approved={"version":1,"concepts":[{"id":"concept-mail","type":"BUSINESS_FUNCTION"}]}
+        link={"group":"functions","node_id":"mail","concept_ids":["concept-mail"],"rationale":"Mail service"}
+        doc={"functions":[{"id":"mail"}],"agents":[],"workflows":[],
+             "ontology_mapping":{"version":1,"links":[link]}}
+        check_mapping(doc,approved)
+        link["concept_ids"]=["unknown"]
+        with self.assertRaisesRegex(EvidenceError,"incompatible"):
+            check_mapping(doc,approved)
+        doc["ontology_mapping"]["links"]=[]
+        with self.assertRaisesRegex(EvidenceError,"Missing discovery"):
+            check_mapping(doc,approved)
+
     def test_dotenv_precedence_and_no_source_dotenv(self):
         global_dir=self.home/".risk-evidence";global_dir.mkdir()
         (global_dir/".env").write_text("OPENAI_API_KEY=global\nOPENAI_MODEL=global-model\n")

@@ -1,10 +1,10 @@
 # AI risk evidence — insurer review package
 
 System: airline-risk
-Run: 20261228T135200Z-b7f40f03e178
+Run: 20261229T112251Z-f0a58d50d778
 Assessment: baseline
 Prepared for: Insurance firm
-Assessment date (UTC): 2026-12-28T15:11:42.257310+00:00
+Assessment date (UTC): 2026-12-29T11:54:16.070120+00:00
 Snapshot: provisional
 
 This is a machine-generated, source-scoped preliminary assessment. It is not an underwriting decision, a production audit, or a human-verified statement of control effectiveness.

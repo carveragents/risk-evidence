@@ -31,6 +31,9 @@ class FlowProvider:
             assert "criteria" not in data and "tools" not in payload
             return response({"risks":[{"key":"simulated-success","title":"Simulated success can be misinterpreted",
                 "function_ids":["draft"],"action_ids":["sim-send"],"workflow_ids":["draft-flow"],"control_ids":["local-only"],
+                "control_assessments":[{"control_id":"local-only","action_id":"sim-send","purpose":"prevent",
+                    "applicability":"conditional","enforcement":"conditional","conditions":"Only on the simulation route.",
+                    "rationale":"Local return cannot confirm delivery.","source_refs":[data["excerpts"][0]["ref"]]}],
                 "steps":["Accept draft text","Return text instead of sending"],"observation":"The tool returns text; no send is implemented.",
                 "conditional_consequence":"If treated as a delivery confirmation, a user could rely on an unsent message.",
                 "source_refs":[data["excerpts"][0]["ref"]],"follow_up":"Supply delivery reconciliation or the approved simulation mandate.",
@@ -50,6 +53,27 @@ class FlowFirstTests(unittest.TestCase):
         self.config=self.fixture.config
         self.rid=self.fixture.index()["run_id"]
         self.fixture.finish(self.rid,stop_before_evidence=True)
+
+    def test_control_only_citations_join_risk_sources_in_stable_order(self):
+        from risk_evidence.flow_risk import _check_risks
+        from risk_evidence.control_assessment import commit_links
+        payload={"input":[{"content":json.dumps({"excerpts":[{"ref":"S1"}]})}]}
+        raw=json.loads(FlowProvider().request(payload)["output"][0]["content"][0]["text"])
+        risk=raw["risks"][0]
+        link=risk["control_assessments"][0]
+        link["source_refs"]=["S3","S1"]
+        risk["control_assessments"].append(dict(link,purpose="detect",source_refs=["S2","S3"]))
+        inputs=({"functions":[{"id":"draft"}],"workflows":[{"id":"draft-flow"}]},
+                {"actions":[{"id":"sim-send","function_ids":["draft"],"workflow_ids":["draft-flow"]}]},
+                {"controls":[{"id":"local-only"}]},{"S1":{},"S2":{},"S3":{}})
+        invalid=copy.deepcopy(raw)
+        invalid["risks"][0]["control_assessments"][0]["source_refs"]=["S999"]
+        with self.assertRaisesRegex(EvidenceError,"outside the supplied source context"):
+            _check_risks(invalid,*inputs)
+        result=_check_risks(raw,*inputs)
+        self.assertEqual(risk["source_refs"],["S1","S3","S2"])
+        self.assertEqual([l["source_positions"] for l in commit_links(risk)],[[2,1],[3,2]])
+        self.assertEqual(_check_risks(copy.deepcopy(result),*inputs),result)
 
     def test_bounded_flow_pass_and_shareable_projection(self):
         provider=FlowProvider(); budget=RequestBudget(2,500_000)
@@ -79,7 +103,12 @@ class FlowFirstTests(unittest.TestCase):
             self.assertIn("Supply delivery reconciliation or the approved simulation mandate.",specific["question"])
             self.assertIn("Which approved communications depend on actual delivery?",specific["question"])
             self.assertEqual(specific["scope"],"deployment_and_business")
-            self.assertEqual(brief["schema_version"],"1.4")
+            self.assertEqual(brief["schema_version"],"1.5")
+            link=brief["risks"][0]["control_assessments"][0]
+            self.assertEqual(link["scope_ids"],["sim-send"])
+            self.assertEqual(link["source_positions"],[1])
+            self.assertIn("Only on the simulation route.",underwriting.render(brief))
+            self.assertIn("Control assessment by risk",underwriting.render(brief))
             self.assertEqual(brief["evidence_quality"]["recognized_report_count"],0)
             self.assertEqual(request["schema_version"],"1.1")
             self.assertEqual(specific["function_names"],[f["name"] for f in brief["functions"] if f["id"] in specific["function_ids"]])
@@ -89,7 +118,9 @@ class FlowFirstTests(unittest.TestCase):
             self.assertEqual(brief["risks"][0]["underwriting"]["materiality_state"],"not_established")
             historical=copy.deepcopy(doc)
             historical["evidence"][0]["record"]["attributes"]["flow_risk"].pop("underwriting")
+            historical["evidence"][0]["record"]["attributes"]["flow_risk"].pop("control_assessments")
             earlier=underwriting.project(historical)
+            self.assertEqual(earlier["risks"][0]["control_assessments"][0]["confidence"],0)
             self.assertEqual(earlier["risks"][0]["underwriting"]["classification"],"underwriting_inquiry")
             self.assertEqual(earlier["risks"][0]["underwriting"]["classification_method"],"conservative_default")
             self.assertIn("insurance materiality not established",underwriting.render(earlier))
@@ -127,6 +158,7 @@ class FlowFirstTests(unittest.TestCase):
             with zipfile.ZipFile(reviewed_package["draft"]) as z:
                 self.assertTrue({"index.html","review.md","review.json"} <= set(z.namelist()))
                 self.assertIn(b"Confirm in deployment",z.read("index.html"))
+                self.assertIn(b"Only on the simulation route.",z.read("index.html"))
                 self.assertIn(b"Review needs attention",z.read("review.md"))
             def fake_v11(_w, _rid, payload, **kwargs):
                 data=fake_review(_w,_rid,payload,**kwargs)
@@ -148,7 +180,14 @@ class FlowFirstTests(unittest.TestCase):
             # Existing packages retain their exact rendered bytes across layout changes.
             from risk_evidence.brief_render_legacy import render_original, render_compact
             for old_renderer in (render_original, render_compact):
-                with patch("risk_evidence.underwriting.render", old_renderer):
+                legacy=copy.deepcopy(reviewed["payload"])
+                legacy["schema_version"]="1.4"
+                for control in legacy["controls"]:
+                    control.pop("technical_target_ids")
+                    control.pop("unresolved_target_count")
+                for risk in legacy["risks"]:
+                    risk.pop("control_assessments")
+                with patch("risk_evidence.underwriting.render", old_renderer), patch("risk_evidence.underwriting.project",return_value=legacy):
                     old_package=disclosure.prepare_brief(w,self.rid,"Test insurer",True)
                 self.assertEqual(disclosure.review(w,old_package["package_id"])["payload"]["run_id"],self.rid)
             from risk_evidence.utility_report import markdown_utility
@@ -182,11 +221,14 @@ class FlowFirstTests(unittest.TestCase):
             for key in ("functions","agents","workflows","capabilities","controls","risks"):
                 for row in prior[key]:
                     row.pop("confidence");row.pop("source_locations",None)
+                    if key=="controls":
+                        row.pop("technical_target_ids")
+                        row.pop("unresolved_target_count")
                     if key=="agents":row.pop("description",None)
                     if key=="capabilities":
                         row.pop("target",None);row.pop("agent_ids",None)
                     if key=="risks":
-                        row.pop("underwriting");row.pop("exposure_confidence")
+                        row.pop("underwriting");row.pop("exposure_confidence");row.pop("control_assessments")
             for row in prior["requests"]:row.pop("function_names")
             validate("underwriting-brief-v1.1",prior)
             old_id="pkg-"+"a"*32

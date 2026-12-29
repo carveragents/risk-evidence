@@ -11,11 +11,12 @@ import sys
 from .contracts import canonical, digest, stable_id, validate, read_json, dump
 from .api_provider import ProviderHTTPError
 from .function_findings import signals
+from .control_assessment import INSTRUCTIONS, check_links, commit_links
 from .materiality import from_draft
 from .security import reject_secrets
 from .workflow import require, now
 
-VERSION = "flow-first-2"
+VERSION = "flow-first-3"
 PREVIOUS_RISK_VERSION = "flow-first-1"
 MAPPING_VERSION = "criteria-map-3"
 MODE = "flow_first"
@@ -51,6 +52,7 @@ Return JSON exactly { "risks": [{ "key": "stable-lowercase-hyphenated-risk-key",
 A risk can span functions. Select only workflow IDs and function IDs linked to its actions.
 Use control IDs only for relevant committed controls; do not infer effectiveness.
 Cite exact supplied excerpt IDs; never copy excerpts, credentials or personal data into output."""
+RISK_PROMPT += INSTRUCTIONS
 MAP_PROMPT = """Map the already identified risk scenarios to potentially relevant insurer signal IDs.
 This is relevance routing only, NOT evaluation, control testing, compliance, applicability determination
 or a claim that a clause is violated. Do not generate new risk scenarios or assess every clause.
@@ -124,6 +126,16 @@ def _check_risks(raw, discovery, actions, controls, lookup):
         require(re.fullmatch(r"[a-z][a-z0-9-]{1,100}",r["key"]) and r["key"] not in seen,"Invalid or duplicate stable risk key")
         seen.add(r["key"])
         require(set(r["action_ids"])<=acts.keys() and set(r["function_ids"])<=fids and set(r["workflow_ids"])<=wfids and set(r["control_ids"])<=ctrls,"Unknown flow-risk topology reference")
+        # The evidence record stores one ordered source list for the risk and
+        # all its control links. Preserve original positions and append only
+        # supplied excerpts explicitly cited by a link on this risk.
+        refs = dict.fromkeys(r["source_refs"])
+        for link in r.get("control_assessments", []):
+            for ref in link["source_refs"]:
+                require(ref in lookup, f"Risk {r['key']}: control {link['control_id']} cites an excerpt outside the supplied source context")
+                refs.setdefault(ref, None)
+        r["source_refs"] = list(refs)
+        check_links(r,{c["id"]:c for c in controls["controls"]})
         linked_functions={f for a in r["action_ids"] for f in acts[a]["function_ids"]}
         linked_workflows={f for a in r["action_ids"] for f in acts[a]["workflow_ids"]}
         require(set(r["function_ids"])<=linked_functions and set(r["workflow_ids"])<=linked_workflows,"Risk is not linked to its actions' function/workflow")
@@ -172,7 +184,7 @@ def collect(w,rid,prior,session,reader,draft,binding):
         require(checkpoint.is_file() and not checkpoint.is_symlink(),"Unsafe risk checkpoint")
         saved=read_json(checkpoint)
         risk_version=saved["binding"].get("flow_version")
-        require(risk_version in (VERSION,PREVIOUS_RISK_VERSION) and saved["binding"]=={**binding,"flow_version":risk_version} and saved["sha256"]==digest(canonical(saved["response"])),"Flow-risk checkpoint binding differs; create a new index run")
+        require(risk_version in (VERSION,"flow-first-2",PREVIOUS_RISK_VERSION) and saved["binding"]=={**binding,"flow_version":risk_version} and saved["sha256"]==digest(canonical(saved["response"])),"Flow-risk checkpoint binding differs; create a new index run")
         raw=_check_risks(saved["response"],dis,actions,controls,lookup)
         print(f"Evidence: reused {len(raw['risks'])} checkpointed risk scenarios",file=sys.stderr,flush=True)
     else:
@@ -215,6 +227,8 @@ def collect(w,rid,prior,session,reader,draft,binding):
     for r in raw["risks"]:
         identity="flow:"+r["key"]
         scenario={k:v for k,v in r.items() if k!="source_refs"}
+        if "control_assessments" in r:
+            scenario["control_assessments"]=commit_links(r)
         scenario["schema_version"]="1.0"
         scenario["triggered_signals"]=mapping[r["key"]]
         scenario["criteria_mapping_state"]=mapping_state
@@ -254,6 +268,7 @@ def validate_context(records, report, discovery, actions, controls):
         require(set(r["function_ids"])<=fids and set(r["action_ids"])<=acts.keys() and set(r["workflow_ids"])<=wids and set(r["control_ids"])<=cids,"Unknown flow-risk topology link")
         require(set(r["function_ids"])<={f for a in r["action_ids"] for f in acts[a]["function_ids"]} and set(r["workflow_ids"])<={f for a in r["action_ids"] for f in acts[a]["workflow_ids"]},"Unlinked flow risk")
         require(set(e["entity_ids"])==set(r["function_ids"]+r["action_ids"]+r["workflow_ids"]+r["control_ids"]) and e["claim"]==r["observation"] and e["sources"] and all("line_start" in s and "line_end" in s for s in e["sources"]),"Flow-risk source or entity binding mismatch")
+        check_links(r,{c["id"]:c for c in controls["controls"]},sources=e["sources"])
         ids=[m["signal_id"] for m in r["triggered_signals"]]
         if r.get("criteria_mapping_state")=="unavailable":
             require(not ids and MAPPING_UNAVAILABLE in report["flow_limitations"] and MAPPING_UNAVAILABLE in e["limitations"],"Unavailable criteria mapping must be explicitly documented and have no links")

@@ -32,6 +32,8 @@ def project(doc, *, recipient=None, include_locations=False):
     index=brief_workflows.indexed_sources(doc)
     risks=[]; flow=doc.get("analysis_mode")=="flow_first"
     if flow:
+        from .control_assessment import project_links
+        controls={c["id"]:c for c in doc["controls"]["controls"]}
         ranked=sorted((e for e in evidence.values() if "flow_risk" in e["attributes"]),
                       key=lambda e:(for_flow(e["attributes"]["flow_risk"])["classification"]!=FAILURE,
                                     e["attributes"]["flow_risk"]["review_priority"]!="high",e["id"]))
@@ -45,6 +47,8 @@ def project(doc, *, recipient=None, include_locations=False):
                           "triggered_criteria":[{**criteria[m["signal_id"]],"rationale":m["rationale"]} for m in r["triggered_signals"]],
                           "proof":_proof([e],include_locations),
                           "confidence":brief_workflows.evidence_confidence(e["sources"],index)})
+            if doc.get("evidence_quality") is not None:
+                risks[-1]["control_assessments"]=project_links(r,e["sources"],controls,index)
         selection_count=len(ranked)
     else:
         states={"adverse_behavior":0,"absent_on_inspected_path":1,"partial":2}
@@ -78,7 +82,7 @@ def project(doc, *, recipient=None, include_locations=False):
     names={f["id"]:f["name"] for f in functions}
     for request in requested:request["function_names"]=[names[i] for i in request["function_ids"]]
     quality=deepcopy(doc.get("evidence_quality"))
-    result=versioned_artifact({"schema_version":"1.4" if quality is not None else "1.3","report_kind":"underwriting_brief","recipient":recipient,
+    result=versioned_artifact({"schema_version":("1.5" if flow else "1.4") if quality is not None else "1.3","report_kind":"underwriting_brief","recipient":recipient,
             "system_id":doc["system_id"],"run_id":doc["run_id"],"assessment_id":doc["assessment_id"],
             "mode":"flow_first" if flow else "selected_legacy_observations","catalog_version":doc["criteria"]["version"],
             "created_at":doc["created_at"],"snapshot_status":doc["baseline_snapshot_status"],
@@ -102,6 +106,9 @@ def project(doc, *, recipient=None, include_locations=False):
     technical_by_control={c["id"]:c.get("technical_target_ids",[]) for c in doc["controls"].get("controls",[])}
     for c in result["controls"]:
         targets=technical_by_control[c["id"]]
+        if result["schema_version"]=="1.5":
+            c["technical_target_ids"]=targets
+            c["unresolved_target_count"]=len(controls[c["id"]].get("unresolved_targets",[]))
         if targets:
             c["description"] += " Technical targets: "+", ".join(technical_names.get(t,t) for t in targets)+"."
     if quality is not None:
@@ -111,13 +118,17 @@ def project(doc, *, recipient=None, include_locations=False):
     result["confidence_rubric"]=brief_workflows.RUBRIC
     result["function_assessments"]=brief_workflows.workflow_links(result)
     reject_secrets(result)
-    validate("underwriting-brief" if quality is not None else "underwriting-brief-v1.3",result)
+    validate(brief_schema(result["schema_version"]),result)
     brief_workflows.validate_links(result)
     document(result)  # Validate the standalone request projection and scenario links.
     return result
 
+def brief_schema(version):
+    return "underwriting-brief" if version=="1.4" else "underwriting-brief-v"+version
+
+
 def render(doc, *, private=False, portable=False):
-    if doc["schema_version"] in ("1.3","1.4"):return brief_workflows.render(doc,private=private,portable=portable)
+    if doc["schema_version"] in ("1.3","1.4","1.5"):return brief_workflows.render(doc,private=private,portable=portable)
     from .flow_risk import MAPPING_UNAVAILABLE
     mapping_unavailable=MAPPING_UNAVAILABLE in doc["limitations"]
     names={f["id"]:f["name"] for f in doc["functions"]}
