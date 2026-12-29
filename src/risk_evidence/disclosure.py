@@ -43,7 +43,7 @@ def prepare(w,rid,recipient,evidence_ids):
          "sha256":sha,"created_at":now(),"level":"summary"})
     return {"package_id":pid,"status":"pending_approval","draft":str(package),"sha256":sha}
 
-def brief_package_files(doc,events,recipient,include_locations,pid,created,*,portable=False,review=None):
+def brief_package_files(doc,events,recipient,include_locations,pid,created,*,portable=False,review=None,ontology=None):
     """Build the exact package members from an already verified assessment."""
     from .underwriting import project,render,brief_schema
     from .information_request import document,render as render_request
@@ -64,7 +64,7 @@ def brief_package_files(doc,events,recipient,include_locations,pid,created,*,por
            "information-request.schema.json":canonical(schema("information-request"))+b"\n"}
     if portable:
         from .insurer_package import package_metadata,extend_package
-        files=extend_package(files,package_metadata(payload,doc,events,pid,created),review=review)
+        files=extend_package(files,package_metadata(payload,doc,events,pid,created),review=review,ontology=ontology)
     return files
 
 
@@ -115,8 +115,8 @@ def review(w,pid):
             from .information_request import document,render as render_request
             legacy=["brief.md","assessment.json","underwriting-brief.schema.json"]
             members=z.namelist()
-            from .insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, REVIEW_MEMBERS, RECONCILIATION_MEMBERS, OBJECTIVE_MEMBERS, verify
-            portable=members in [list(BASE_MEMBERS+review+reconciliation+objectives+EXTRA_MEMBERS) for review,reconciliation in (((),()),(REVIEW_MEMBERS,()),(REVIEW_MEMBERS,RECONCILIATION_MEMBERS)) for objectives in ((),OBJECTIVE_MEMBERS)]
+            from .insurer_package import BASE_MEMBERS, EXTRA_MEMBERS, REVIEW_MEMBERS, RECONCILIATION_MEMBERS, OBJECTIVE_MEMBERS, ONTOLOGY_MEMBERS, verify
+            portable=members in [list(BASE_MEMBERS+review+reconciliation+objectives+graph+EXTRA_MEMBERS) for review,reconciliation in (((),()),(REVIEW_MEMBERS,()),(REVIEW_MEMBERS,RECONCILIATION_MEMBERS)) for objectives in ((),OBJECTIVE_MEMBERS) for graph in ((),ONTOLOGY_MEMBERS)]
             require(portable or members in (legacy,list(BASE_MEMBERS)),"Unexpected disclosure members")
             payload=__import__("json").loads(z.read("assessment.json"))
             old=payload.get("schema_version")=="1.0"

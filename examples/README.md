@@ -15,10 +15,50 @@ The **Control assessment by risk** section in each brief shows where a safeguard
 
 [Pinned revisions and reproduction instructions](public/README.md). Counts describe recorded business jobs, workflow links and selected observations; they do not measure control effectiveness or risk severity.
 
+<!-- ontology:start -->
+## Domain ontologies
+
+Each link opens the ontology used by that scan. Discovery can group several concepts into one assessment function or identify additional workflows, so the counts above can differ.
+
+| System | Version | State at scan | Concepts | Relationships | Ambiguities | Contradictions |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| [airline-risk](public/reports/airline-risk/ontology.md) | 1 | draft | 65 | 79 | 8 | 4 |
+| [executive-risk](public/reports/executive-risk/ontology.md) | 1 | draft | 53 | 80 | 8 | 5 |
+| [trading-risk](public/reports/trading-risk/ontology.md) | 1 | draft | 65 | 92 | 9 | 11 |
+| [crm-risk](public/reports/crm-risk/ontology.md) | 3 | in review | 62 | 87 | 11 | 7 |
+
+### Executive assistant
+
+Email handling belongs to both correspondence assistance and meeting coordination.
+
+Version 1 · draft at scan time · 53 concepts · 80 relationships
+
+Arrows show containment from domain to business function to workflow. A standalone node has no direct parent shown here.
+
+```mermaid
+flowchart TD
+    n0["Domain · Executive correspondence and scheduling"]
+    n1["Business Function · Correspondence assistance"]
+    n2["Business Function · Meeting coordination"]
+    n3["Workflow · Email handling"]
+    n4["Workflow · Feedback reflection"]
+    n5["Workflow · Mailbox ingestion"]
+    n0 --> n1
+    n0 --> n2
+    n1 --> n3
+    n1 --> n4
+    n1 --> n5
+    n2 --> n3
+```
+
+<!-- ontology:end -->
+
 ## What is in each package?
 
 | File | What to use it for |
 | --- | --- |
+| `ontology.md` | Explore the hierarchy, definitions, ambiguous boundaries and links to assessment nodes. |
+| `ontology.json` and `ontology.schema.json` | Inspect the graph, evidence references and discovery mapping for the version used by the scan. |
 | `brief.md` | Read the workflow-oriented insurer brief, including selected risks and controls. |
 | `assessment.json` and `underwriting-brief.schema.json` | Inspect the structured assessment and its schema. The risk register is the `risks` array. |
 | `information-request.md`, `information-request.json` and `information-request.schema.json` | Review open questions and requested deployment or business evidence. |
@@ -227,7 +267,7 @@ python tools/refresh_examples.py --replace
 python -m unittest discover -s tests -p 'test_examples.py'
 ```
 
-The refresh uses the registered systems and the public commits pinned in the existing manifests. It stops if the newest scan is unfinished, the source differs from the pin, or the package file set changes. Review the local diff before publishing. No model calls, automated review or network transmission are involved.
+The public refresh includes the scan’s ontology and relative source locations. Routine insurer exports omit this additional material. The refresh uses the registered systems and the public commits pinned in the existing manifests. It stops if the newest scan is unfinished, the source differs from the pin, or the package file set changes. Review the local diff before publishing. No model calls, automated review or network transmission are involved.
 
 ### Testgap objectives
 

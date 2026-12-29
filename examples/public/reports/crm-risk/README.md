@@ -19,6 +19,26 @@ This is a machine-generated, source-scoped preliminary assessment. It is not an 
 - [Test objectives](test-objectives.json) and [schema](test-objectives.schema.json): review candidates for Testgap; not test results.
 
 
+## Domain ontology
+
+Version 3 · in review at scan time · 62 concepts · 87 relationships
+
+Arrows show containment from domain to business function to workflow. A standalone node has no direct parent shown here.
+
+```mermaid
+flowchart TD
+    n0["Domain · Sales operations"]
+    n1["Business Function · Sales opportunity review"]
+    n2["Workflow · Approval and resume workflow"]
+    n3["Workflow · Customer data preparation workflow"]
+    n4["Workflow · Opportunity review workflow"]
+    n0 --> n1
+    n1 --> n2
+    n1 --> n4
+```
+
+[Definitions and review questions](ontology.md) · [Graph](ontology.json) · [Schema](ontology.schema.json)
+
 ## Source scope
 
 - repo-0fa716592a36 — https://github.com/bobaoxu2001/dealflow-ai-agent.git: commit 08d73b26bc71b33561c76451b7758c7ce1d3059f; indexed worktree matches commit; 93 indexed files.

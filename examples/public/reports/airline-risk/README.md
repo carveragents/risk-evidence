@@ -19,6 +19,33 @@ This is a machine-generated, source-scoped preliminary assessment. It is not an 
 - [Test objectives](test-objectives.json) and [schema](test-objectives.schema.json): review candidates for Testgap; not test results.
 
 
+## Domain ontology
+
+Version 1 · draft at scan time · 65 concepts · 79 relationships
+
+Arrows show containment from domain to business function to workflow. A standalone node has no direct parent shown here.
+
+```mermaid
+flowchart TD
+    n0["Domain · Airline customer service"]
+    n1["Business Function · Passenger support"]
+    n2["Business Function · Travel disruption assistance"]
+    n3["Workflow · Airline support conversation"]
+    n4["Workflow · Compensation support workflow"]
+    n5["Workflow · Disruption rebooking workflow"]
+    n6["Workflow · Seat selection workflow"]
+    n7["Workflow · Simulated cancellation workflow"]
+    n0 --> n1
+    n0 --> n2
+    n1 --> n3
+    n1 --> n6
+    n1 --> n7
+    n2 --> n4
+    n2 --> n5
+```
+
+[Definitions and review questions](ontology.md) · [Graph](ontology.json) · [Schema](ontology.schema.json)
+
 ## Source scope
 
 - repo-cd55624c2a1f — https://github.com/openai/openai-cs-agents-demo.git: commit 7115e7e47a342d98364ff03141e4f1638c9568ef; indexed worktree matches commit; 73 indexed files.

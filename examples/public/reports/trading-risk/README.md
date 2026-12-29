@@ -19,6 +19,33 @@ This is a machine-generated, source-scoped preliminary assessment. It is not an 
 - [Test objectives](test-objectives.json) and [schema](test-objectives.schema.json): review candidates for Testgap; not test results.
 
 
+## Domain ontology
+
+Version 1 · draft at scan time · 65 concepts · 92 relationships
+
+Arrows show containment from domain to business function to workflow. A standalone node has no direct parent shown here.
+
+```mermaid
+flowchart TD
+    n0["Domain · Securities trading"]
+    n1["Business Function · Position exit management"]
+    n2["Business Function · Trade decision and order management"]
+    n3["Business Function · Trading performance analysis"]
+    n4["Workflow · Historical stock backtest"]
+    n5["Workflow · Options trading cycle"]
+    n6["Workflow · Position exit sweep"]
+    n7["Workflow · Stock trading cycle"]
+    n0 --> n1
+    n0 --> n2
+    n0 --> n3
+    n1 --> n6
+    n2 --> n5
+    n2 --> n7
+    n3 --> n4
+```
+
+[Definitions and review questions](ontology.md) · [Graph](ontology.json) · [Schema](ontology.schema.json)
+
 ## Source scope
 
 - repo-6fca700c9a32 — https://github.com/isianioui/Alpaca-AI-Trading-Agent.git: commit 312f490eaa0b1b6cf2ee902c7f36971618eb205a; indexed worktree matches commit; 42 indexed files.

@@ -20,6 +20,8 @@ Packages can have different contents depending on when and how they were exporte
 | Output | Purpose |
 | --- | --- |
 | `README.md` | Package scope, provenance and where to start. |
+| `ontology.md` | Explore the hierarchy, definitions, ambiguous boundaries and links to assessment nodes. |
+| `ontology.json` and `ontology.schema.json` | Inspect the graph, evidence references and discovery mapping for the version used by the scan. |
 | `brief.md` | Workflow-oriented insurer brief, with selected risks and controls. |
 | `assessment.json` and `underwriting-brief.schema.json` | Structured brief, including the `risks` array, evidence references and workflow relationships, with its schema. |
 | `information-request.md`, `information-request.json` and `information-request.schema.json` | Questions and requested evidence for deployment and business context, in readable and structured forms. |

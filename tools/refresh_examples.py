@@ -10,7 +10,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 from risk_evidence import assessment, disclosure
 from risk_evidence.contracts import read_json
-from risk_evidence.insurer_package import verify
+from risk_evidence.insurer_package import verify, ONTOLOGY_MEMBERS
+from risk_evidence.ontology_package import snapshot, overview
 from risk_evidence.systems import resolve_system
 from risk_evidence.workflow import Workflow, now, require
 
@@ -31,7 +32,8 @@ def package(system):
         require(source["commit"]==old["commit"] and source["url"].removesuffix(".git")==old["url"].removesuffix(".git")
                 and source["working_tree"]["dirty"] is False, f"{system}: checkout differs from public pin")
         meta = {"package_id":"pkg-"+uuid4().hex,"created_at":now()}
-        files = disclosure.brief_package_files(doc,events,"Insurance firm",True,meta["package_id"],meta["created_at"],portable=True)
+        files = disclosure.brief_package_files(doc,events,"Insurance firm",True,meta["package_id"],meta["created_at"],portable=True,
+                                               ontology=snapshot(w.registry.db,run["id"],doc))
     buffer = io.BytesIO()
     with ZipFile(buffer,"w",compression=ZIP_DEFLATED) as z:
         for name, data in files.items():
@@ -57,7 +59,24 @@ def updated_page(page,packages):
         f,w,r,q,c,a,u,t = counts
         fields[3:-2] = [f" {f} / {w} ",f" {r} / {q} ",f" {c} / {a} / {u} ",f" {t} "]
         lines[i] = "|".join(fields)
-    return "".join(lines)
+    text = "".join(lines)
+    if page == ROOT/"examples/README.md":
+        before, rest = text.split("<!-- ontology:start -->")
+        _, after = rest.split("<!-- ontology:end -->")
+        snapshots = {s:json.loads(files["ontology.json"]) for s,(files,_,_) in packages.items()}
+        rows = ["<!-- ontology:start -->", "## Domain ontologies", "",
+                "Each link opens the ontology used by that scan. Discovery can group several concepts into one assessment function or identify additional workflows, so the counts above can differ.", "",
+                "| System | Version | State at scan | Concepts | Relationships | Ambiguities | Contradictions |",
+                "| --- | ---: | --- | ---: | ---: | ---: | ---: |"]
+        for system,data in snapshots.items():
+            counts = [len(data["graph"][k]) for k in ("concepts","relationships","ambiguities","contradictions")]
+            rows.append(f"| [{system}](public/reports/{system}/ontology.md) | {data['version']} | "
+                        + data["state_at_scan"].lower().replace("_"," ") + " | " + " | ".join(map(str,counts)) + " |")
+        rows.extend(["", "### Executive assistant", "",
+                     "Email handling belongs to both correspondence assistance and meeting coordination.", "",
+                     *overview(snapshots["executive-risk"]), "<!-- ontology:end -->"])
+        text = before + "\n".join(rows) + after
+    return text
 
 
 def main():
@@ -79,7 +98,9 @@ def main():
         backup = batch/"backup"/path.relative_to(ROOT)
         backup.parent.mkdir(parents=True,exist_ok=True)
         if path.is_dir():
-            require(set(p.name for p in path.iterdir())==set(packages[path.name][0]),
+            expected = set(packages[path.name][0])
+            require(set(p.name for p in path.iterdir()) in (expected, expected-set(ONTOLOGY_MEMBERS))
+                    and all(p.is_file() and not p.is_symlink() for p in path.iterdir()),
                     f"Unexpected files in {path}. Check package format before replacing.")
             shutil.copytree(path,backup)
         else:
@@ -88,7 +109,7 @@ def main():
         (batch/f"{system}.zip").write_bytes(data)
         for name,content in files.items():
             dest = REPORTS/system/name
-            require(dest.is_file() and not dest.is_symlink(),f"Unexpected destination: {dest}")
+            require((dest.is_file() or name in ONTOLOGY_MEMBERS) and not dest.is_symlink(),f"Unexpected destination: {dest}")
             dest.write_bytes(content)
     for page,text in pages.items():
         page.write_text(text)

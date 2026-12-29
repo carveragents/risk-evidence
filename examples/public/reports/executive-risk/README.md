@@ -19,6 +19,30 @@ This is a machine-generated, source-scoped preliminary assessment. It is not an 
 - [Test objectives](test-objectives.json) and [schema](test-objectives.schema.json): review candidates for Testgap; not test results.
 
 
+## Domain ontology
+
+Version 1 · draft at scan time · 53 concepts · 80 relationships
+
+Arrows show containment from domain to business function to workflow. A standalone node has no direct parent shown here.
+
+```mermaid
+flowchart TD
+    n0["Domain · Executive correspondence and scheduling"]
+    n1["Business Function · Correspondence assistance"]
+    n2["Business Function · Meeting coordination"]
+    n3["Workflow · Email handling"]
+    n4["Workflow · Feedback reflection"]
+    n5["Workflow · Mailbox ingestion"]
+    n0 --> n1
+    n0 --> n2
+    n1 --> n3
+    n1 --> n4
+    n1 --> n5
+    n2 --> n3
+```
+
+[Definitions and review questions](ontology.md) · [Graph](ontology.json) · [Schema](ontology.schema.json)
+
 ## Source scope
 
 - repo-14199e9db5e1 — https://github.com/langchain-ai/executive-ai-assistant.git: commit 758db7174223da7864feea7c9f8d1aba12923037; indexed worktree matches commit; 27 indexed files.
