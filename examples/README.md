@@ -18,18 +18,18 @@ The **Control assessment by risk** section in each brief shows where a safeguard
 <!-- ontology:start -->
 ## Domain ontologies
 
-Each link opens the ontology used by that scan. Discovery can group several concepts into one assessment function or identify additional workflows, so the counts above can differ.
+Each public example includes the ontology used by its scan. Open the report for definitions, source references and ambiguous boundaries. The JSON contains the full graph and its mapping to assessment nodes.
 
-| System | Version | State at scan | Concepts | Relationships | Ambiguities | Contradictions |
-| --- | ---: | --- | ---: | ---: | ---: | ---: |
-| [airline-risk](public/reports/airline-risk/ontology.md) | 1 | draft | 65 | 79 | 8 | 4 |
-| [executive-risk](public/reports/executive-risk/ontology.md) | 1 | draft | 53 | 80 | 8 | 5 |
-| [trading-risk](public/reports/trading-risk/ontology.md) | 1 | draft | 65 | 92 | 9 | 11 |
-| [crm-risk](public/reports/crm-risk/ontology.md) | 3 | in review | 62 | 87 | 11 | 7 |
+Discovery can group several concepts into one business function or identify additional workflows. This can change the counts in the assessment.
 
-### Executive assistant
+| Ontology report | Version | State at scan | Concepts | Relationships | Ambiguities | Contradictions | Data |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | --- |
+| [airline-risk](public/reports/airline-risk/ontology.md) | 1 | draft | 65 | 79 | 8 | 4 | [JSON](public/reports/airline-risk/ontology.json) · [Schema](public/reports/airline-risk/ontology.schema.json) |
+| [executive-risk](public/reports/executive-risk/ontology.md) | 1 | draft | 53 | 80 | 8 | 5 | [JSON](public/reports/executive-risk/ontology.json) · [Schema](public/reports/executive-risk/ontology.schema.json) |
+| [trading-risk](public/reports/trading-risk/ontology.md) | 1 | draft | 65 | 92 | 9 | 11 | [JSON](public/reports/trading-risk/ontology.json) · [Schema](public/reports/trading-risk/ontology.schema.json) |
+| [crm-risk](public/reports/crm-risk/ontology.md) | 3 | in review | 62 | 87 | 11 | 7 | [JSON](public/reports/crm-risk/ontology.json) · [Schema](public/reports/crm-risk/ontology.schema.json) |
 
-Email handling belongs to both correspondence assistance and meeting coordination.
+### Executive assistant hierarchy
 
 Version 1 · draft at scan time · 53 concepts · 80 relationships
 

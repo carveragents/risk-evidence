@@ -41,12 +41,17 @@ def package(system):
     brief = json.loads(files["assessment.json"])
     with ZipFile(buffer) as z:
         verify(z,brief,meta)
+    return files,buffer.getvalue(),assessment_counts(files)
+
+
+def assessment_counts(files):
+    brief = json.loads(files["assessment.json"])
     links = [link for r in brief["risks"] for link in r["control_assessments"]]
     counts = [len(brief[k]) for k in ("functions","workflows","risks","requests","controls")]
     counts.extend([sum(l["action_id"] is not None for l in links),
                    sum(l["action_id"] is None for l in links),
                    len(json.loads(files["test-objectives.json"])["objectives"])])
-    return files,buffer.getvalue(),counts
+    return counts
 
 
 def updated_page(page,packages):
@@ -60,20 +65,26 @@ def updated_page(page,packages):
         fields[3:-2] = [f" {f} / {w} ",f" {r} / {q} ",f" {c} / {a} / {u} ",f" {t} "]
         lines[i] = "|".join(fields)
     text = "".join(lines)
-    if page == ROOT/"examples/README.md":
+    if page in (ROOT/"README.md", ROOT/"examples/README.md"):
+        reports = REPORTS.relative_to(page.parent).as_posix()
+        require(text.count("<!-- ontology:start -->") == text.count("<!-- ontology:end -->") == 1
+                and text.index("<!-- ontology:start -->") < text.index("<!-- ontology:end -->"),
+                f"Missing or misplaced ontology markers in {page}")
         before, rest = text.split("<!-- ontology:start -->")
         _, after = rest.split("<!-- ontology:end -->")
         snapshots = {s:json.loads(files["ontology.json"]) for s,(files,_,_) in packages.items()}
         rows = ["<!-- ontology:start -->", "## Domain ontologies", "",
-                "Each link opens the ontology used by that scan. Discovery can group several concepts into one assessment function or identify additional workflows, so the counts above can differ.", "",
-                "| System | Version | State at scan | Concepts | Relationships | Ambiguities | Contradictions |",
-                "| --- | ---: | --- | ---: | ---: | ---: | ---: |"]
+                "Each public example includes the ontology used by its scan. Open the report for definitions, source references and ambiguous boundaries. The JSON contains the full graph and its mapping to assessment nodes.", "",
+                "Discovery can group several concepts into one business function or identify additional workflows. This can change the counts in the assessment.", "",
+                "| Ontology report | Version | State at scan | Concepts | Relationships | Ambiguities | Contradictions | Data |",
+                "| --- | ---: | --- | ---: | ---: | ---: | ---: | --- |"]
         for system,data in snapshots.items():
             counts = [len(data["graph"][k]) for k in ("concepts","relationships","ambiguities","contradictions")]
-            rows.append(f"| [{system}](public/reports/{system}/ontology.md) | {data['version']} | "
-                        + data["state_at_scan"].lower().replace("_"," ") + " | " + " | ".join(map(str,counts)) + " |")
-        rows.extend(["", "### Executive assistant", "",
-                     "Email handling belongs to both correspondence assistance and meeting coordination.", "",
+            folder = f"{reports}/{system}"
+            rows.append(f"| [{system}]({folder}/ontology.md) | {data['version']} | "
+                        + data["state_at_scan"].lower().replace("_"," ") + " | " + " | ".join(map(str,counts))
+                        + f" | [JSON]({folder}/ontology.json) · [Schema]({folder}/ontology.schema.json) |")
+        rows.extend(["", "### Executive assistant hierarchy", "",
                      *overview(snapshots["executive-risk"]), "<!-- ontology:end -->"])
         text = before + "\n".join(rows) + after
     return text

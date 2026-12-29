@@ -72,6 +72,44 @@ The **Control assessment by risk** section in each brief shows where a safeguard
 
 [Complete example CLI walkthrough](examples/README.md) · [Pinned revisions and reproducibility](examples/public/README.md).
 
+<!-- ontology:start -->
+## Domain ontologies
+
+Each public example includes the ontology used by its scan. Open the report for definitions, source references and ambiguous boundaries. The JSON contains the full graph and its mapping to assessment nodes.
+
+Discovery can group several concepts into one business function or identify additional workflows. This can change the counts in the assessment.
+
+| Ontology report | Version | State at scan | Concepts | Relationships | Ambiguities | Contradictions | Data |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | --- |
+| [airline-risk](examples/public/reports/airline-risk/ontology.md) | 1 | draft | 65 | 79 | 8 | 4 | [JSON](examples/public/reports/airline-risk/ontology.json) · [Schema](examples/public/reports/airline-risk/ontology.schema.json) |
+| [executive-risk](examples/public/reports/executive-risk/ontology.md) | 1 | draft | 53 | 80 | 8 | 5 | [JSON](examples/public/reports/executive-risk/ontology.json) · [Schema](examples/public/reports/executive-risk/ontology.schema.json) |
+| [trading-risk](examples/public/reports/trading-risk/ontology.md) | 1 | draft | 65 | 92 | 9 | 11 | [JSON](examples/public/reports/trading-risk/ontology.json) · [Schema](examples/public/reports/trading-risk/ontology.schema.json) |
+| [crm-risk](examples/public/reports/crm-risk/ontology.md) | 3 | in review | 62 | 87 | 11 | 7 | [JSON](examples/public/reports/crm-risk/ontology.json) · [Schema](examples/public/reports/crm-risk/ontology.schema.json) |
+
+### Executive assistant hierarchy
+
+Version 1 · draft at scan time · 53 concepts · 80 relationships
+
+Arrows show containment from domain to business function to workflow. A standalone node has no direct parent shown here.
+
+```mermaid
+flowchart TD
+    n0["Domain · Executive correspondence and scheduling"]
+    n1["Business Function · Correspondence assistance"]
+    n2["Business Function · Meeting coordination"]
+    n3["Workflow · Email handling"]
+    n4["Workflow · Feedback reflection"]
+    n5["Workflow · Mailbox ingestion"]
+    n0 --> n1
+    n0 --> n2
+    n1 --> n3
+    n1 --> n4
+    n1 --> n5
+    n2 --> n3
+```
+
+<!-- ontology:end -->
+
 ## Install
 
 Python 3.10+ and Git (for Git-backed sources). PyYAML is required; the optional standards extra enables full JSON Schema validation and is recommended for assessment runs.

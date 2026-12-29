@@ -93,6 +93,23 @@ class ExampleTests(unittest.TestCase):
                                     for collection in ("functions","agents","workflows","capabilities","controls","risks")
                                     for row in brief[collection] for ref in row.get("source_locations",[])))
 
+    def test_refresh_reproduces_readmes_from_checked_in_packages(self):
+        refresh = runpy.run_path(str(ROOT/"tools/refresh_examples.py"))
+        packages = {}
+        for system in refresh["SYSTEMS"]:
+            folder = refresh["REPORTS"]/system
+            files = {p.name:p.read_bytes() for p in folder.glob("*.json")}
+            packages[system] = (files, None, refresh["assessment_counts"](files))
+        for page in refresh["PAGES"]:
+            self.assertEqual(refresh["updated_page"](page, packages), page.read_text())
+            if page.parent == refresh["REPORTS"].parent:
+                continue
+            prefix = refresh["REPORTS"].relative_to(page.parent).as_posix()
+            for system in packages:
+                for member in ("ontology.md", "ontology.json", "ontology.schema.json"):
+                    self.assertIn(f"]({prefix}/{system}/{member})", page.read_text())
+            self.assertIn("```mermaid\nflowchart TD", page.read_text().split("<!-- ontology:start -->")[1])
+
     def test_example_readmes_link_to_current_packages(self):
         from re import findall
         for page in (ROOT/"README.md",ROOT/"examples/README.md",ROOT/"examples/public/README.md"):
